@@ -215,6 +215,41 @@
       "archivo": "024_retirar_revision_documental.sql",
       "sha256": "3d0a010f7c7a1aaedbc790cd6ae29a51fb6209e5bf2b3eb0fab4c9835f8ed104",
       "antecedentes": []
+    },
+    {
+      "archivo": "025_area_albergue.sql",
+      "sha256": "5c18badf2cc0aa35a66ad666cc50577b9333904ae13043bdfea0022c5a436373",
+      "antecedentes": [
+        {
+          "archivo": "007_area_albergue.sql",
+          "sha256": "61076d93b339cfa34fcfe27c5ad56469836804af6e219836f27b46b8076b9431"
+        }
+      ]
+    },
+    {
+      "archivo": "026_creador_ficha_inicial.sql",
+      "sha256": "bca1b1b7bed601f13b7bc7403ea72e4491cb1ed698a7c99e3f8aa08893bc0af5",
+      "antecedentes": [
+        {
+          "archivo": "015_creador_ficha_inicial.sql",
+          "sha256": "2fe712f1750624e6639938aa077327b29de5174e29d1eedf0bfaef4bde1ecacc"
+        }
+      ]
+    },
+    {
+      "archivo": "027_reconciliacion_documental.sql",
+      "sha256": "258c1a1c6f79ed33a0cbb53ce97e65c41dacaea2adac6ae9d2df2f401ffc8025",
+      "antecedentes": []
+    },
+    {
+      "archivo": "028_permisos_ficha_inicial.sql",
+      "sha256": "dae66cb7cbaef410377d1fc85ed74dcc32efa01542da4314cdc9ee613ef60c49",
+      "antecedentes": []
+    },
+    {
+      "archivo": "029_autorizaciones_ficha_inicial.sql",
+      "sha256": "a475de8cbf90cd35ddbf94f1ad8e5e9c81c5cfa95e460a096fda6933a65c406d",
+      "antecedentes": []
     }
   ]
 }

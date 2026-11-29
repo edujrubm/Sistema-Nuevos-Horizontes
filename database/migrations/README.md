@@ -2,7 +2,7 @@
 
 La API no aplica scripts al arrancar: synchronize y migrationsRun permanecen
 desactivados. El esquema base institucional aprobado se prepara por separado;
-las migraciones incrementales de este directorio van de 003 a 024.
+las migraciones incrementales de este directorio van de 003 a 029.
 
 ## Inventario y cambios de nombre
 
@@ -20,30 +20,46 @@ anteriores sólo documentan procedencia; no son módulos ni scripts adicionales.
 Los comentarios numéricos internos de otros SQL históricos conservan su texto
 original; el orden operativo vigente es el del manifiesto y los nombres actuales.
 
-| Archivo vigente | Procedencia |
-| --- | --- |
-| `003_persona1_soporte_operativo.sql` | Sin nombre anterior distinto |
-| `004_ninos_estado_operativo.sql` | Sin nombre anterior distinto |
-| `005_ficha_inicial_borrador_unico.sql` | Sin nombre anterior distinto |
-| `006_nino_cui_unico.sql` | Sin nombre anterior distinto |
-| `007_estado_formulario_descartado.sql` | Sin nombre anterior distinto |
-| `008_formularios_campos_complementarios.sql` | Consultar equivalencias en el manifiesto |
-| `009_documentos_integracion.sql` | Consultar equivalencias en el manifiesto |
-| `010_sesiones_usuario.sql` | Consultar equivalencias en el manifiesto |
-| `011_albergue_trazabilidad.sql` | Consultar equivalencias en el manifiesto |
-| `012_habilitar_usuarios.sql` | Consultar equivalencias en el manifiesto |
-| `013_usuario_estado_operativo.sql` | Consultar equivalencias en el manifiesto |
-| `014_auditoria_estado_usuarios.sql` | Consultar equivalencias en el manifiesto |
-| `015_guarderia_responsables.sql` | Consultar equivalencias en el manifiesto |
-| `016_padre_nino.sql` | Consultar equivalencias en el manifiesto |
-| `017_usuario_empleado_unico.sql` | Consultar equivalencias en el manifiesto |
-| `018_albergue_estado_inactivo.sql` | Consultar equivalencias en el manifiesto |
-| `019_auditoria_creacion_usuarios.sql` | Consultar equivalencias en el manifiesto |
-| `020_restringir_restablecimiento_usuarios.sql` | Consultar equivalencias en el manifiesto |
-| `021_cambio_contrasena_obligatorio.sql` | Consultar equivalencias en el manifiesto |
-| `022_ficha_inicial_descarte_logico.sql` | Consultar equivalencias en el manifiesto |
-| `023_catalogo_geografico_guatemala.sql` | Consultar equivalencias en el manifiesto |
-| `024_retirar_revision_documental.sql` | Sin nombre anterior distinto |
+| Archivo vigente                                | Procedencia                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `003_persona1_soporte_operativo.sql`           | Sin nombre anterior distinto                                                                                             |
+| `004_ninos_estado_operativo.sql`               | Sin nombre anterior distinto                                                                                             |
+| `005_ficha_inicial_borrador_unico.sql`         | Sin nombre anterior distinto                                                                                             |
+| `006_nino_cui_unico.sql`                       | Sin nombre anterior distinto                                                                                             |
+| `007_estado_formulario_descartado.sql`         | Sin nombre anterior distinto                                                                                             |
+| `008_formularios_campos_complementarios.sql`   | Consultar equivalencias en el manifiesto                                                                                 |
+| `009_documentos_integracion.sql`               | Consultar equivalencias en el manifiesto                                                                                 |
+| `010_sesiones_usuario.sql`                     | Consultar equivalencias en el manifiesto                                                                                 |
+| `011_albergue_trazabilidad.sql`                | Consultar equivalencias en el manifiesto                                                                                 |
+| `012_habilitar_usuarios.sql`                   | Consultar equivalencias en el manifiesto                                                                                 |
+| `013_usuario_estado_operativo.sql`             | Consultar equivalencias en el manifiesto                                                                                 |
+| `014_auditoria_estado_usuarios.sql`            | Consultar equivalencias en el manifiesto                                                                                 |
+| `015_guarderia_responsables.sql`               | Consultar equivalencias en el manifiesto                                                                                 |
+| `016_padre_nino.sql`                           | Consultar equivalencias en el manifiesto                                                                                 |
+| `017_usuario_empleado_unico.sql`               | Consultar equivalencias en el manifiesto                                                                                 |
+| `018_albergue_estado_inactivo.sql`             | Consultar equivalencias en el manifiesto                                                                                 |
+| `019_auditoria_creacion_usuarios.sql`          | Consultar equivalencias en el manifiesto                                                                                 |
+| `020_restringir_restablecimiento_usuarios.sql` | Consultar equivalencias en el manifiesto                                                                                 |
+| `021_cambio_contrasena_obligatorio.sql`        | Consultar equivalencias en el manifiesto                                                                                 |
+| `022_ficha_inicial_descarte_logico.sql`        | Consultar equivalencias en el manifiesto                                                                                 |
+| `023_catalogo_geografico_guatemala.sql`        | Consultar equivalencias en el manifiesto                                                                                 |
+| `024_retirar_revision_documental.sql`          | Sin nombre anterior distinto                                                                                             |
+| `025_area_albergue.sql`                        | Anteriormente `007_area_albergue.sql`. Registra el área institucional Albergue y asocia sus roles.                       |
+| `026_creador_ficha_inicial.sql`                | Basada en `015_creador_ficha_inicial.sql`. Registra al usuario creador de cada ficha inicial, su clave foránea e índice. |
+| `027_reconciliacion_documental.sql` | Reconciliación de columnas, restricciones y funciones documentales sin reintroducir la revisión retirada. |
+| `028_permisos_ficha_inicial.sql` | Permisos institucionales de consulta, registro, confirmación y gestión de solicitudes de corrección. |
+| `029_autorizaciones_ficha_inicial.sql` | Coordinación de usuarios y registro de autorizaciones para modificar fichas iniciales. |
+
+Las migraciones 025 y 026 incorporan cambios desarrollados previamente
+en la rama de autenticación. En la base de datos local de desarrollo
+estos cambios ya existen y fueron comprobados el 25 de noviembre de 2026.
+
+La migración 026 incorpora una comprobación de existencia de la
+restricción de clave foránea, por lo que su contenido difiere de
+la migración histórica 015.
+
+No se deben reaplicar automáticamente las migraciones históricas
+ni ejecutar las nuevas sin verificar previamente el estado del ambiente.
 
 ## Verificación sin ejecutar SQL
 
@@ -58,7 +74,14 @@ El primer comando valida archivos, hashes y secuencia; no certifica la BD.
 El segundo compara un registro aportado por el encargado, con este formato:
 
 ```json
-{"aplicadas":[{"archivo":"nombre-completo.sql","sha256":"hash-de-los-bytes-aplicados"}]}
+{
+  "aplicadas": [
+    {
+      "archivo": "nombre-completo.sql",
+      "sha256": "hash-de-los-bytes-aplicados"
+    }
+  ]
+}
 ```
 
 Incluir sólo las migraciones incrementales de este directorio (003 en adelante).
