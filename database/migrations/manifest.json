@@ -250,6 +250,11 @@
       "archivo": "029_autorizaciones_ficha_inicial.sql",
       "sha256": "a475de8cbf90cd35ddbf94f1ad8e5e9c81c5cfa95e460a096fda6933a65c406d",
       "antecedentes": []
+    },
+    {
+      "archivo": "030_control_intentos_autenticacion.sql",
+      "sha256": "752a52fd665dc081e57ceaa0b95afc4cf01f9bb0bc1a0dead058328be66083cf",
+      "antecedentes": []
     }
   ]
 }
