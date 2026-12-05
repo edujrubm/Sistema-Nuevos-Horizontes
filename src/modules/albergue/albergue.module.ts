@@ -1,7 +1,7 @@
 import { EstanciaNino } from "./entities/estancia-nino.entity";
 import { MovimientoNino } from "./entities/movimiento-nino.entity";
 import { EventoAlbergue } from "./entities/evento-albergue.entity";
-import { EstadoAlbergue } from "./entities/estado-albergue.entity";
+import { Usuario } from "../seguridad/entities/usuario.entity";
 import { BeneficiariaEntity, ExpedienteEntity } from "../beneficiarias";
 import { NinoEntity } from "../ninos";
 import { AlbergueRepository } from "./repositories/albergue.repository";
@@ -22,7 +22,7 @@ import { MovimientoAlbergue } from "./entities/movimiento-albergue.entity";
       EventoAlbergue,
       ActivoAlbergue,
       MovimientoAlbergue,
-      EstadoAlbergue,
+      Usuario,
       BeneficiariaEntity,
       ExpedienteEntity,
       NinoEntity,

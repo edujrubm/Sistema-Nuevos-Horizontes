@@ -11,7 +11,6 @@ export class FormularioAreaEntity {
   @Column({ name: "expediente_id", type: "bigint" }) expedienteId!: string;
   @Column({ name: "nino_id", type: "bigint", nullable: true }) ninoId!:
     string | null;
-  @Column({ name: "area_id", type: "bigint" }) areaId!: string;
   @Column({ type: "text" }) tipo!: string;
   @Column({ name: "estado_codigo", type: "text" }) estadoCodigo!: string;
   @Column({ name: "fecha_atencion", type: "timestamptz" }) fechaAtencion!: Date;
@@ -22,8 +21,29 @@ export class FormularioAreaEntity {
   @Column({ type: "integer" }) version!: number;
   @Column({ name: "motivo_cambio", type: "text", nullable: true })
   motivoCambio!: string | null;
-  @Column({ name: "identidad_al_atender", type: "jsonb" })
-  identidadAlAtender!: Record<string, unknown>;
+  @Column({ name: "nombre_atencion", type: "text", nullable: true })
+  nombreAtencion!: string | null;
+  @Column({
+    name: "documento_identificacion_atencion",
+    type: "text",
+    nullable: true,
+  })
+  documentoIdentificacionAtencion!: string | null;
+  @Column({
+    name: "tipo_documento_atencion",
+    type: "varchar",
+    length: 20,
+    nullable: true,
+  })
+  tipoDocumentoAtencion!: string | null;
+  @Column({
+    name: "otro_tipo_documento_atencion",
+    type: "text",
+    nullable: true,
+  })
+  otroTipoDocumentoAtencion!: string | null;
+  @Column({ name: "fecha_nacimiento_atencion", type: "date", nullable: true })
+  fechaNacimientoAtencion!: string | null;
   @Column({ name: "firma_documento_id", type: "bigint", nullable: true })
   firmaDocumentoId!: string | null;
 }

@@ -8,16 +8,16 @@ interface ErrorCampoReporteria {
 type SeccionesFicha = Record<string, Record<string, unknown>>;
 
 interface HijoReporteria {
-  nombre?: string;
-  fechaNacimiento?: string;
-  genero?: string;
+  nombre?: string | null;
+  fechaNacimiento?: string | null;
+  genero?: string | null;
 }
 
 const CAMPOS_REQUERIDOS: Partial<
   Record<PaginaFicha, Record<string, readonly string[]>>
 > = {
   identificacion: {
-    identificacion: ["sexoDeclarado", "nacionalidadDeclarada"],
+    identificacion: ["sexoDeclarado", "fechaNacimiento", "nacionalidadDeclarada", "nacionalidadPaisId"],
   },
   residencia: {
     residencia: [
@@ -30,10 +30,10 @@ const CAMPOS_REQUERIDOS: Partial<
   },
   "datos-salud": {
     "datos-generales": [
-      "estadoCivilDeclarado",
-      "etniaDeclarada",
-      "ocupacionDeclarada",
-      "nivelEscolaridadDeclarado",
+      "estadoCivilId",
+      "etniaId",
+      "ocupacionId",
+      "nivelEstudioId",
     ],
   },
   familia: {
@@ -126,4 +126,18 @@ export function validarCamposReporteriaPagina(
     });
   }
   return errores;
+}
+
+/**
+ * La ficha puede guardarse incompleta mientras es borrador. Esta validación se
+ * ejecuta al confirmar para que los indicadores se calculen solo con fuentes
+ * completas, sin impedir el trabajo por etapas.
+ */
+export function validarCamposReporteriaFicha(
+  secciones: SeccionesFicha,
+  hijos: HijoReporteria[] = [],
+): ErrorCampoReporteria[] {
+  return (Object.keys(CAMPOS_REQUERIDOS) as PaginaFicha[]).flatMap((pagina) =>
+    validarCamposReporteriaPagina(pagina, secciones, hijos),
+  );
 }

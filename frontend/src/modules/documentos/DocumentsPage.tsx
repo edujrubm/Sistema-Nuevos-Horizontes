@@ -66,8 +66,6 @@ export function DocumentsCase({
   const initialForm = initialGuarderiaForm ?? initialSocialForm;
   const directedType =
     initialGuarderiaForm !== undefined ? "GUARDERIA" : "SOCIAL";
-  const directedLabel =
-    directedType === "GUARDERIA" ? "La ficha de Guardería" : "La ficha social";
   const client = useQueryClient();
   const [filtros, setFiltros] = useState({
     pagina: 1,
@@ -95,8 +93,7 @@ export function DocumentsCase({
   });
   const [panel, setPanel] = useState(false),
     [anterior, setAnterior] = useState<Documento>();
-  const [formulario, setFormulario] = useState(""),
-    [categoria, setCategoria] = useState(""),
+  const [categoria, setCategoria] = useState(""),
     [dia, setDia] = useState(""),
     [descripcion, setDescripcion] = useState(""),
     [motivo, setMotivo] = useState("");
@@ -140,9 +137,7 @@ export function DocumentsCase({
   }
   function abrir(d?: Documento) {
     if (ocupado) return;
-    if (!d && initialForm !== undefined && !directedForm) return;
     setAnterior(d);
-    setFormulario(d?.formularioId || directedForm?.id || "");
     setCategoria(d?.categoria || "");
     setDia("");
     setDescripcion("");
@@ -164,30 +159,12 @@ export function DocumentsCase({
       setError(invalid);
       return;
     }
-    if (
-      !formulario ||
-      !categoria.trim() ||
-      !dia ||
-      (anterior && !motivo.trim())
-    ) {
-      setError(
-        "Completa la ficha, el tipo, la fecha y el motivo cuando corresponda.",
-      );
-      return;
-    }
-    if (
-      !anterior &&
-      initialForm !== undefined &&
-      (!directedForm || formulario !== directedForm.id)
-    ) {
-      setError(
-        `${directedLabel} no está disponible o no está confirmada. Vuelve a consultar su estado.`,
-      );
+    if (!categoria.trim() || !dia || (anterior && !motivo.trim())) {
+      setError("Completa el tipo, la fecha y el motivo cuando corresponda.");
       return;
     }
     const datos = new FormData();
     datos.append("archivo", archivo);
-    datos.append("formularioId", formulario);
     datos.append("categoria", categoria.trim());
     datos.append(
       "nombreDocumento",
@@ -267,10 +244,7 @@ export function DocumentsCase({
   const c = contexto.data;
   // El parámetro de navegación no concede acceso: debe existir en el contexto del servidor.
   const directedForm = c?.formularios.find(
-    (f) =>
-      f.id === initialForm &&
-      f.tipo === directedType &&
-      f.estadoCodigo?.endsWith("CONFIRMADO"),
+    (f) => f.id === initialForm && f.tipo === directedType,
   );
   const loadError = contexto.error || lista.error || persona.error;
   return (
@@ -289,11 +263,7 @@ export function DocumentsCase({
         </div>
         <button
           className="btn primary"
-          disabled={
-            !c?.capacidades.cargar ||
-            ocupado ||
-            (initialForm !== undefined && !directedForm)
-          }
+          disabled={!c?.capacidades.cargar || ocupado}
           onClick={() => abrir()}
         >
           + Agregar documento
@@ -302,10 +272,8 @@ export function DocumentsCase({
       {initialForm !== undefined && c && (
         <div className="notice" role="status">
           {directedForm
-            ? directedType === "GUARDERIA"
-              ? `Carga vinculada a la ficha de Guardería #${directedForm.id}.`
-              : `Carga vinculada a la ficha social #${directedForm.id}. Adjunta el PDF firmado en papel.`
-            : `${directedLabel} solicitada no está confirmada o no pertenece a las fichas autorizadas del área.`}
+            ? `Llegaste desde la ficha ${directedType} #${directedForm.id}. El documento se conservará en el expediente y área actuales.`
+            : "La ficha de origen ya no está disponible en el contexto; el manejo documental continúa a nivel de expediente y área."}
         </div>
       )}
       {!!error && (
@@ -374,27 +342,6 @@ export function DocumentsCase({
           <h2>{anterior ? "Nueva versión" : "Nuevo documento"}</h2>
           <fieldset disabled={ocupado || incierto}>
             <div className="grid three">
-              <div>
-                <label htmlFor="doc-ficha">Ficha correspondiente</label>
-                <select
-                  id="doc-ficha"
-                  required
-                  disabled={!!anterior || initialForm !== undefined}
-                  value={formulario}
-                  onChange={(e) => setFormulario(e.target.value)}
-                >
-                  <option value="">Selecciona una ficha</option>
-                  {c?.formularios.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.tipo} · #{f.id}
-                      {f.ninoId ? ` · Niño #${f.ninoId}` : ""}
-                    </option>
-                  ))}
-                </select>
-                {!c?.formularios.length && (
-                  <p>No hay fichas autorizadas para adjuntar documentos.</p>
-                )}
-              </div>
               <div>
                 <label htmlFor="doc-tipo">Tipo de documento</label>
                 <input
@@ -585,9 +532,7 @@ export function DocumentsCase({
                   <td>v{d.versionDocumento}</td>
                   <td>{fecha(d.fechaDocumento || d.cargadoEn)}</td>
                   <td>
-                    <span
-                      className={`tag ${d.anuladoEn ? "danger" : "ok"}`}
-                    >
+                    <span className={`tag ${d.anuladoEn ? "danger" : "ok"}`}>
                       {d.anuladoEn ? "Anulado" : "Vigente"}
                     </span>
                   </td>

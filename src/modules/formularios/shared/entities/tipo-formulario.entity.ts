@@ -5,4 +5,5 @@ import { Column, Entity, PrimaryColumn } from "typeorm";
 export class TipoFormularioEntity {
   @PrimaryColumn({ type: "text" }) codigo!: string;
   @Column({ name: "area_id", type: "bigint" }) areaId!: string;
+  @Column({ type: "text" }) descripcion!: string;
 }

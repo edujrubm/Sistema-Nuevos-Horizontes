@@ -15,8 +15,10 @@ import { BeneficiariasRepository } from "./repositories/beneficiarias.repository
 import { esSeccionFicha } from "../ficha-inicial/ficha-inicial.constants";
 
 // La visualización completa fue aprobada expresamente por el equipo para este ciclo.
-function presentarCui(cui: string | null): string | null {
-  return cui?.replace(/\s/g, "") || null;
+function presentarCui(beneficiaria: BeneficiariaEntity): string | null {
+  return beneficiaria.tipoDocumento === "DPI_CUI"
+    ? (beneficiaria.documentoIdentificacion?.replace(/\s/g, "") ?? null)
+    : null;
 }
 
 function resumen(beneficiaria: BeneficiariaEntity) {
@@ -24,7 +26,7 @@ function resumen(beneficiaria: BeneficiariaEntity) {
     id: beneficiaria.id,
     nombre: beneficiaria.nombre,
     fechaNacimiento: beneficiaria.fechaNacimiento,
-    cuiEnmascarado: presentarCui(beneficiaria.cui),
+    cuiEnmascarado: presentarCui(beneficiaria),
   };
 }
 
@@ -50,10 +52,13 @@ export class BeneficiariasService {
     if (!detalle) {
       throw new NotFoundException("Beneficiaria no encontrada.");
     }
-    const { cui, ...perfil } = detalle.beneficiaria;
+    const { documentoIdentificacion, tipoDocumento, ...perfil } =
+      detalle.beneficiaria;
     return {
       ...perfil,
-      cuiEnmascarado: presentarCui(cui),
+      tipoDocumento,
+      documentoIdentificacion,
+      cuiEnmascarado: presentarCui(detalle.beneficiaria),
       residencia: detalle.residencia ?? null,
       lugarOcupacion: detalle.lugarOcupacion ?? null,
       expediente: detalle.expediente ?? null,
@@ -139,11 +144,14 @@ export class BeneficiariasService {
       throw new NotFoundException(
         "No fue posible recuperar la admisión creada.",
       );
-    const { cui, ...perfil } = detalle.beneficiaria;
+    const { documentoIdentificacion, tipoDocumento, ...perfil } =
+      detalle.beneficiaria;
     return {
       data: {
         ...perfil,
-        cuiEnmascarado: presentarCui(cui),
+        tipoDocumento,
+        documentoIdentificacion,
+        cuiEnmascarado: presentarCui(detalle.beneficiaria),
         residencia: detalle.residencia ?? null,
         lugarOcupacion: detalle.lugarOcupacion ?? null,
         expediente: detalle.expediente,
@@ -154,6 +162,21 @@ export class BeneficiariasService {
 
   private validarEstructuraAdmision(entrada: CrearBeneficiariaDto) {
     const errores: Array<{ campo: string; mensaje: string }> = [];
+    if (Boolean(entrada.tipoDocumento) !== Boolean(entrada.numeroDocumento)) {
+      errores.push({
+        campo: entrada.tipoDocumento ? "numeroDocumento" : "tipoDocumento",
+        mensaje: "Completa el tipo y número del documento de identificación.",
+      });
+    }
+    if (
+      entrada.tipoDocumento === "OTRO" &&
+      !entrada.otroTipoDocumento?.trim()
+    ) {
+      errores.push({
+        campo: "otroTipoDocumento",
+        mensaje: "Especifica el tipo de documento.",
+      });
+    }
     const exigirPareja = (
       primero: string | undefined,
       campoPrimero: string,

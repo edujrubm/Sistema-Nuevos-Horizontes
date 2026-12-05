@@ -14,7 +14,7 @@ export interface ShelterStay {
   beneficiariaId: string;
   beneficiariaNombre?: string;
   salidaPendiente?: boolean;
-  trabajadorAsignado?: string | null;
+  personaAsignadaNombre?: string | null;
   menoresActivos?: number;
   acompanantes?: {
     id: string;
@@ -24,7 +24,7 @@ export interface ShelterStay {
   }[];
   fechaIngreso: string;
   fechaEgreso: string | null;
-  estadoAlbergueId: string | null;
+  estado: "ACTIVA" | "FINALIZADA";
 }
 
 export interface ShelterStaysResponse {
@@ -44,7 +44,8 @@ export interface CreateShelterStayInput {
 
 export interface CreateTemporaryExitInput {
   destino: string;
-  trabajadorAsignado: string;
+  usuarioAsignadoId?: string;
+  personaExternaNombre?: string;
   ninoIds?: string[];
 }
 
@@ -55,7 +56,9 @@ export interface PendingTemporaryExit {
   beneficiariaNombre: string;
   fechaSalida: string;
   destino: string;
-  trabajadorAsignado: string | null;
+  usuarioAsignadoId: string | null;
+  personaExternaNombre: string | null;
+  personaAsignadaNombre: string;
 }
 
 export interface CreateShelterBirthInput {
@@ -74,7 +77,9 @@ export interface ShelterMovement {
   fechaSalida: string;
   fechaRetorno: string | null;
   destino: string;
-  trabajadorAsignado: string | null;
+  usuarioAsignadoId: string | null;
+  personaExternaNombre: string | null;
+  personaAsignadaNombre: string;
   estadoMovimiento: "PENDIENTE" | "COMPLETADO";
 }
 

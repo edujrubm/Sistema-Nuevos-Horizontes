@@ -2,6 +2,7 @@ import {
   IsBoolean,
   IsDateString,
   IsDefined,
+  IsIn,
   IsObject,
   IsOptional,
   IsString,
@@ -22,9 +23,11 @@ export class IniciarFichaInicialDto {
   nombre!: string;
 
   @IsOptional()
-  @IsString()
-  @Length(4, 20)
-  cui?: string;
+  @IsIn(["DPI_CUI", "PASAPORTE", "OTRO"])
+  tipoDocumento?: "DPI_CUI" | "PASAPORTE" | "OTRO";
+  @IsOptional() @IsString() @Length(2, 40) numeroDocumento?: string;
+  @IsOptional() @IsString() @Length(2, 40) otroTipoDocumento?: string;
+  @IsOptional() @Matches(/^\d+$/) paisEmisorId?: string;
 
   @IsOptional()
   @IsDateString({ strict: true })
@@ -54,11 +57,9 @@ export class IniciarFichaInicialDto {
   @IsOptional() @IsString() @Length(1, 50) nombreEnfermedad?: string;
   @IsOptional() @IsString() @Length(1, 100) tipoTratamiento?: string;
   @IsOptional() @IsString() @Length(1, 100) otrosPadecimientos?: string;
-  @IsOptional() @Matches(/^\d+$/) paisCuiId?: string;
-  @IsOptional() @Matches(/^\d+$/) tipoAcompananteId?: string;
   @IsOptional() @Matches(/^\d+$/) estadoCivilId?: string;
   @IsOptional() @Matches(/^\d+$/) nivelEstudioId?: string;
-  @IsOptional() @Matches(/^\d+$/) estadoEstudioId?: string;
+  @IsOptional() @IsBoolean() estudiaActualmente?: boolean;
 
   @IsOptional()
   @IsObject()

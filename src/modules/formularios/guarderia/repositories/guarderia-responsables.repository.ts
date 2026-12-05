@@ -6,6 +6,7 @@ import { ListaDto } from "../../../../common/dto/pagina.dto";
 import { ExpedienteEntity } from "../../../beneficiarias";
 import { FormularioAreaEntity } from "../../shared/entities/formulario-area.entity";
 import { AreaFormularioEntity } from "../../shared/entities/formulario-catalogos.entity";
+import { TipoFormularioEntity } from "../../shared/entities/tipo-formulario.entity";
 import { GuarderiaResponsable } from "../entities/guarderia-responsable.entity";
 import { GuardarResponsableGuarderiaDto } from "../dto/responsable-guarderia.dto";
 
@@ -19,21 +20,24 @@ export class GuarderiaResponsablesRepository {
     id: string,
     bloquear = false,
   ) {
-    const expediente = await manager
-      .getRepository(ExpedienteEntity)
-      .findOne({
-        where: { beneficiariaId },
-        ...(bloquear ? { lock: { mode: "pessimistic_read" as const } } : {}),
-      });
+    const expediente = await manager.getRepository(ExpedienteEntity).findOne({
+      where: { beneficiariaId },
+      ...(bloquear ? { lock: { mode: "pessimistic_read" as const } } : {}),
+    });
     if (!expediente) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
     const ficha = await manager.getRepository(FormularioAreaEntity).findOne({
       where: { id, expedienteId: expediente.id, tipo: "GUARDERIA" },
       ...(bloquear ? { lock: { mode: "pessimistic_write" as const } } : {}),
     });
     if (!ficha?.ninoId) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    const area = await manager
-      .getRepository(AreaFormularioEntity)
-      .findOneBy({ id: ficha.areaId });
+    const tipo = await manager
+      .getRepository(TipoFormularioEntity)
+      .findOneBy({ codigo: ficha.tipo });
+    const area = tipo
+      ? await manager
+          .getRepository(AreaFormularioEntity)
+          .findOneBy({ id: tipo.areaId })
+      : null;
     if (area?.nombre !== process.env.AREA_TEST_NOMBRE)
       throw new ErrorApi("AREA_NO_AUTORIZADA");
     return { ficha, expediente };

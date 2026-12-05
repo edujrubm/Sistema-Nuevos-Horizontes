@@ -63,8 +63,4 @@ export class AlbergueService {
   historial(q: HistorialAlbergueDto) {
     return this.consultas.historial(q);
   }
-
-  listarEstados() {
-    return this.consultas.listarEstados();
-  }
 }

@@ -6,4 +6,6 @@ INSERT INTO new_horizons.empleado (id_empleado,nombre,rol_id) VALUES (1,'Emplead
 INSERT INTO new_horizons.usuario(id_usuario,nombre_usuario,contrasena_hash,id_empleado) VALUES(1,'laboratorio-local','CUENTA_SIN_LOGIN_SOLO_PRUEBAS',1);
 INSERT INTO new_horizons.tipo_violencia (tipo_violencia_id,tipo) VALUES (1,'Catálogo sintético');
 SELECT setval(pg_get_serial_sequence('new_horizons.area','id_area'),(SELECT max(id_area) FROM new_horizons.area));
+-- El catálogo usa IDs explícitos: la siguiente inserción debe evitar el ID 1.
+SELECT setval(pg_get_serial_sequence('new_horizons.tipo_violencia','tipo_violencia_id'),(SELECT max(tipo_violencia_id) FROM new_horizons.tipo_violencia));
 COMMIT;

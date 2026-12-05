@@ -5,13 +5,12 @@ import {
   MaxLength,
   MinLength,
 } from "class-validator";
+import { IsPgId } from "../../../common/validation/pg-id.validator";
 
 export class CrearUsuarioDto {
   @IsString()
   @IsNotEmpty()
-  @Matches(/^[1-9]\d*$/, {
-    message: "id_empleado debe ser un identificador positivo válido",
-  })
+  @IsPgId()
   id_empleado!: string;
 
   @IsString()

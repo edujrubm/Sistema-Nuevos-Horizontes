@@ -1932,6 +1932,44 @@
         }
       }
     },
+    "/tipos-acciones-evolutivas": {
+      "get": {
+        "summary": "Catálogo de tipos de acciones evolutivas",
+        "description": "Devuelve los tipos activos disponibles para clasificar una entrada evolutiva.",
+        "responses": {
+          "200": {
+            "description": "Catálogo activo ordenado por nombre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "codigo": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["codigo", "nombre"]
+                      }
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/beneficiarias/{id}/hoja-evolutiva": {
       "post": {
         "summary": "Crear entrada",
@@ -2119,7 +2157,7 @@
       },
       "get": {
         "summary": "Hoja evolutiva",
-        "description": "Limitada al área activa del servidor, manteniendo filtros por área, formulario e hijo. Legal corresponde solo a la beneficiaria.",
+        "description": "Limitada al área activa del servidor, con filtro opcional por niño o niña. El expediente se deriva de la beneficiaria indicada en la ruta.",
         "parameters": [
           {
             "name": "id",
@@ -2157,15 +2195,6 @@
             "schema": {
               "type": "string",
               "description": "Nombre exacto del área, provisional"
-            }
-          },
-          {
-            "name": "formularioId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "bigint PostgreSQL hasta 9223372036854775807; nunca number"
             }
           },
           {
@@ -2736,7 +2765,7 @@
     },
     "/beneficiarias/{id}/documentos/cargas": {
       "post": {
-        "summary": "Adjuntar PDF a la ficha del área",
+        "summary": "Adjuntar PDF al expediente en el área activa",
         "description": "Ruta documental del PDF añadida al alcance por el usuario; funcionamiento propio sin servicio externo de compañeros. Original privado, máximo 20 MiB.",
         "parameters": [
           {
@@ -2757,20 +2786,11 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "archivo",
-                  "formularioId",
-                  "categoria"
-                ],
+                "required": ["archivo", "categoria"],
                 "properties": {
                   "archivo": {
                     "type": "string",
                     "format": "binary"
-                  },
-                  "formularioId": {
-                    "type": "string",
-                    "pattern": "^[1-9][0-9]{0,18}$",
-                    "description": "bigint PostgreSQL hasta 9223372036854775807; nunca number"
                   },
                   "categoria": {
                     "type": "string",
@@ -3074,6 +3094,55 @@
         }
       }
     },
+    "/reportes/administracion": {
+      "get": {
+        "summary": "Consultar consolidado administrativo",
+        "description": "Devuelve los 17 bloques aprobados. Requiere autenticación de Administración General; mes es opcional y siempre depende del año.",
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$",
+              "example": "2026"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]|1[0-2])$",
+              "example": "11"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consolidado anual o mensual con cortes de America/Guatemala.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteAdministracion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Año o mes inválido."
+          },
+          "401": {
+            "description": "Autenticación requerida o sesión inválida."
+          },
+          "403": {
+            "description": "Acceso reservado a Administración General."
+          }
+        }
+      }
+    },
     "/documentos/{id}/anular": {
       "post": {
         "summary": "Anular sin borrar archivo",
@@ -3109,6 +3178,36 @@
   },
   "components": {
     "schemas": {
+      "ReporteAdministracion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["periodo", "data"],
+        "properties": {
+          "periodo": {
+            "type": "object",
+            "required": ["anio", "mes", "inicio", "finExclusivo", "zonaHoraria"],
+            "properties": {
+              "anio": { "type": "integer" },
+              "mes": { "type": "integer", "nullable": true },
+              "inicio": { "type": "string", "format": "date" },
+              "finExclusivo": { "type": "string", "format": "date" },
+              "zonaHoraria": { "type": "string", "enum": ["America/Guatemala"] }
+            }
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "mujeresAtendidas", "edades", "hijasHijosGestacion",
+              "estadoCivil", "escolaridad", "ocupaciones", "etnias",
+              "nacionalidades", "procedencias", "areasResidencia",
+              "origenReferencia", "personasAgresoras", "tiposViolencia",
+              "motivosVisita", "referenciasExternas", "referenciasInternas",
+              "accionesPrimeraAtencion"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
       "CrearReferencia": {
         "type": "object",
         "additionalProperties": false,
@@ -3156,10 +3255,7 @@
             "description": "Opcional al crear borrador; se genera un detalle vacío cuando se omite."
           }
         },
-        "required": [
-          "fechaAtencion",
-          "profesionalId"
-        ]
+        "required": ["fechaAtencion", "profesionalId"]
       },
       "EditarReferencia": {
         "type": "object",
@@ -3206,11 +3302,7 @@
             "required": []
           }
         },
-        "required": [
-          "version",
-          "motivo",
-          "detalle"
-        ]
+        "required": ["version", "motivo", "detalle"]
       },
       "Transicion": {
         "type": "object",
@@ -3226,19 +3318,22 @@
             "pattern": "\\S"
           }
         },
-        "required": [
-          "version",
-          "motivo"
-        ]
+        "required": ["version", "motivo"]
       },
       "CrearEntrada": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "formularioId": {
+          "tipoAccionCodigo": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Z0-9_]+$",
+            "description": "Código estable de un tipo activo de acción evolutiva"
+          },
+          "hijoId": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "bigint PostgreSQL hasta 9223372036854775807; nunca number"
+            "description": "Niño o niña del mismo expediente; bigint PostgreSQL, nunca number"
           },
           "accion": {
             "type": "string",
@@ -3272,7 +3367,7 @@
           }
         },
         "required": [
-          "formularioId",
+          "tipoAccionCodigo",
           "accion",
           "contenido",
           "fechaAtencion",
@@ -3323,20 +3418,12 @@
             "pattern": "\\S"
           }
         },
-        "required": [
-          "version",
-          "motivo"
-        ]
+        "required": ["version", "motivo"]
       },
       "ListaPaginada": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "datos",
-          "pagina",
-          "limite",
-          "total"
-        ],
+        "required": ["datos", "pagina", "limite", "total"],
         "properties": {
           "datos": {
             "type": "array",
@@ -3364,13 +3451,7 @@
       "ErrorApi": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "estado",
-          "codigo",
-          "mensaje",
-          "errores",
-          "idSolicitud"
-        ],
+        "required": ["estado", "codigo", "mensaje", "errores", "idSolicitud"],
         "properties": {
           "estado": {
             "type": "integer",
@@ -3456,10 +3537,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "campo",
-                "mensaje"
-              ],
+              "required": ["campo", "mensaje"],
               "properties": {
                 "campo": {
                   "type": "string"

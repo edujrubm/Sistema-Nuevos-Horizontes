@@ -1,35 +1,23 @@
 import { ConfigService } from "@nestjs/config";
-import { DataSource } from "typeorm";
-
 import { BorradoresExpiradosService } from "./borradores-expirados.service";
+import { BorradoresExpiradosRepository } from "./borradores-expirados.repository";
 
 describe("BorradoresExpiradosService", () => {
   it("descarta únicamente los formularios sin actividad por 24 horas", async () => {
-    const manager = {
-      query: jest
-        .fn()
-        .mockResolvedValueOnce([{ id: "2" }])
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ id: "14" }]),
-    };
-    const dataSource = {
-      transaction: jest.fn((callback) => callback(manager)),
-    } as unknown as DataSource;
+    const repository = {
+      descartar: jest.fn().mockResolvedValue([{ id: "14" }]),
+    } as unknown as BorradoresExpiradosRepository;
     const config = {
       get: jest.fn((_: string, fallback: string) => fallback),
     } as unknown as ConfigService;
-    const service = new BorradoresExpiradosService(dataSource, config);
+    const service = new BorradoresExpiradosService(repository, config);
 
     await expect(service.descartarVencidos()).resolves.toBe(1);
-    expect(manager.query).toHaveBeenLastCalledWith(
-      expect.stringContaining(
-        "actualizado_en <= clock_timestamp() - INTERVAL '24 hours'",
-      ),
-      [
-        "DESCARTADO",
-        "Descarte automático: borrador sin actividad durante 24 horas",
-        "BORRADOR",
-      ],
+    expect(repository.descartar).toHaveBeenCalledWith(
+      "actor_pruebas_persona1",
+      "BORRADOR",
+      "DESCARTADO",
+      "Descarte automático: borrador sin actividad durante 24 horas",
     );
   });
 });

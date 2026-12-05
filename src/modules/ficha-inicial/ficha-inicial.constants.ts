@@ -15,7 +15,6 @@ export const SECCIONES_FICHA = [
   "plan-seguridad",
   "evaluacion",
   "entrevista-inicial",
-  "seguimiento",
   "observaciones",
 ] as const;
 
@@ -39,7 +38,6 @@ export const PAGINAS_FICHA = {
     "plan-seguridad",
     "evaluacion",
     "entrevista-inicial",
-    "seguimiento",
     "observaciones",
   ],
 } as const satisfies Record<

@@ -22,8 +22,7 @@ export interface AdmissionField {
     | "estados-civiles"
     | "etnias"
     | "ocupaciones"
-    | "niveles-estudio"
-    | "estados-estudio";
+    | "niveles-estudio";
   inputMode?: "numeric";
   maxLength?: number;
   fullWidth?: boolean;
@@ -116,10 +115,34 @@ export const admissionPages: AdmissionPageDefinition[] = [
             label: "Nacionalidad declarada",
             required: true,
           },
+          {
+            name: "nacionalidadPaisId",
+            label: "País de nacionalidad",
+            type: "select",
+            catalog: "countries",
+            required: true,
+          },
           { name: "personaAcompanante", label: "Persona acompañante" },
           {
             name: "parentescoAcompanante",
             label: "Parentesco de la persona acompañante",
+            type: "select",
+            options: [
+              ["MADRE", "Madre"],
+              ["PADRE", "Padre"],
+              ["ABUELA", "Abuela"],
+              ["ABUELO", "Abuelo"],
+              ["HERMANA", "Hermana"],
+              ["HERMANO", "Hermano"],
+              ["TIA", "Tía"],
+              ["TIO", "Tío"],
+              ["OTRO", "Otro"],
+            ].map(([value, label]) => ({ value, label })),
+          },
+          {
+            name: "otroParentescoAcompanante",
+            label: "Especificar otro parentesco",
+            showWhen: { field: "parentescoAcompanante", equals: "OTRO" },
           },
           {
             name: "cuiAcompanante",
@@ -227,76 +250,37 @@ export const admissionPages: AdmissionPageDefinition[] = [
         title: "Datos generales",
         fields: [
           {
-            name: "estadoCivilDeclarado",
+            name: "estadoCivilId",
             label: "Estado civil",
             type: "select",
             required: true,
-            options: [
-              "Casada",
-              "Divorciada",
-              "Separada",
-              "Soltera",
-              "Unida",
-              "Viuda",
-            ].map((label) => ({ value: label, label })),
+            catalog: "estados-civiles",
           },
           {
-            name: "etniaDeclarada",
+            name: "etniaId",
             label: "Etnia",
             type: "select",
             required: true,
-            options: ["Mestiza", "Maya", "Garífuna", "Xinca", "Otra"].map(
-              (label) => ({ value: label, label }),
-            ),
+            catalog: "etnias",
           },
           {
             name: "otraEtnia",
             label: "Especificar otra etnia",
             required: true,
-            showWhen: { field: "etniaDeclarada", equals: "Otra" },
+            showWhen: { field: "etniaId", equals: "OTRO_CATALOGO" },
           },
           {
-            name: "ocupacionDeclarada",
+            name: "ocupacionId",
             label: "Ocupación",
             type: "select",
             required: true,
-            options: [
-              "Trabajo de casa no remunerado",
-              "Comerciante",
-              "Trabajo de casa particular",
-              "Supervisora",
-              "Mesera",
-              "Vendedora",
-              "Cocinera",
-              "Niñera",
-              "Tortillera",
-              "Bordadora",
-              "Tejedora",
-              "Inspectora de microbús",
-              "Comadrona",
-              "Conserje",
-              "Agricultora",
-              "Dependiente de mostrador",
-              "Costurera o modista",
-              "Misionera",
-              "Estilista",
-              "MTS",
-              "Agente PNC",
-              "Estudiante",
-              "Maestra",
-              "Perita contadora",
-              "Médica",
-              "Administradora de empresas",
-              "Secretaria oficinista",
-              "Enfermera",
-              "Licenciada",
-              "Licenciada en trabajo social",
-              "Ingeniera agrónoma",
-              "Asesora de ventas",
-              "Psicóloga",
-              "Profesional con maestría",
-              "Procuradora jurídica",
-            ].map((label) => ({ value: label, label })),
+            catalog: "ocupaciones",
+          },
+          {
+            name: "otraOcupacion",
+            label: "Especificar otra ocupación",
+            required: true,
+            showWhen: { field: "ocupacionId", equals: "OTRO_CATALOGO" },
           },
           {
             name: "situacionSocioeconomica",
@@ -349,28 +333,17 @@ export const admissionPages: AdmissionPageDefinition[] = [
             ],
           },
           {
-            name: "nivelEscolaridadDeclarado",
+            name: "nivelEstudioId",
             label: "Nivel de escolaridad alcanzado",
             type: "select",
             required: true,
-            options: [
-              "Sin escolaridad",
-              "Primaria incompleta",
-              "Primaria completa",
-              "Secundaria incompleta",
-              "Secundaria completa",
-              "Diversificado incompleto",
-              "Diversificado completo",
-              "Universidad incompleta",
-              "Universidad completa",
-              "Otros",
-            ].map((label) => ({ value: label, label })),
+            catalog: "niveles-estudio",
           },
           {
             name: "otroNivelEscolaridad",
             label: "Especificar otro nivel de escolaridad",
             required: true,
-            showWhen: { field: "nivelEscolaridadDeclarado", equals: "Otros" },
+            showWhen: { field: "nivelEstudioId", equals: "OTRO_CATALOGO" },
           },
         ],
       },
@@ -387,13 +360,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
               { value: "LACTANCIA", label: "En lactancia" },
               { value: "NINGUNA", label: "Ninguna" },
             ],
-          },
-          {
-            name: "tiempoGestacionSemanas",
-            label: "Tiempo de gestación (semanas)",
-            type: "number",
-            showWhen: { field: "enGestacion", equals: "GESTACION" },
-            hint: "Registra las semanas de gestación informadas al momento de la atención.",
           },
           {
             name: "tiposDiscapacidad",
@@ -907,17 +873,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "detalle",
             label: "Síntesis de entrevista",
-            type: "textarea",
-          },
-        ],
-      },
-      {
-        key: "seguimiento",
-        title: "Seguimiento inmediato",
-        fields: [
-          {
-            name: "detalle",
-            label: "Acciones de seguimiento",
             type: "textarea",
           },
         ],

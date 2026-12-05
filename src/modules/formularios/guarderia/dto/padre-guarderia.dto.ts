@@ -12,8 +12,11 @@ const limpiar = ({ value }: { value: unknown }) =>
   typeof value === "string" ? value.trim() || null : value;
 export class CrearPadreGuarderiaDto {
   @IsIn(["BIOLOGICO", "LEGAL"]) tipoVinculo!: "BIOLOGICO" | "LEGAL";
-  @Transform(limpiar) @IsOptional() @IsString() @MaxLength(20000) nombre?:
-    string | null;
+  @Transform(limpiar)
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(20000)
+  nombre!: string;
   @Transform(limpiar) @IsOptional() @IsString() @MaxLength(20000) cui?:
     string | null;
   @Transform(limpiar) @IsOptional() @IsString() @MaxLength(20000) telefono?:

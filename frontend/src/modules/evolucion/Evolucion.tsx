@@ -20,7 +20,6 @@ export function Evolucion() {
   const [parametros, setParametros] = useSearchParams();
   const [pagina, setPagina] = useState(1);
   const [area, setArea] = useState("");
-  const [formularioId, setFormulario] = useState("");
   const [hijo, setHijo] = useState("");
   const [actual, setActual] = useState<Entrada | null | undefined>(
     parametros.has("historial") ? undefined : null,
@@ -35,7 +34,6 @@ export function Evolucion() {
   const filtro = new URLSearchParams({
     pagina: String(pagina),
     ...(area ? { area } : {}),
-    ...(formularioId ? { formularioId } : {}),
     ...(hijo ? { hijoId: hijo } : {}),
   }).toString();
   const q = useConsulta(
@@ -89,28 +87,16 @@ export function Evolucion() {
           </select>
         </label>
         <label>
-          Identificador de ficha
+          Identificador del niño o niña (opcional)
           <input
-            value={formularioId}
+            value={hijo}
             onChange={(e) => {
-              setFormulario(e.target.value);
+              setHijo(e.target.value);
               setPagina(1);
             }}
             pattern="[1-9][0-9]*"
           />
         </label>
-        {area === "Guardería" && (
-          <label>
-            Identificador del niño o niña
-            <input
-              value={hijo}
-              onChange={(e) => {
-                setHijo(e.target.value);
-                setPagina(1);
-              }}
-            />
-          </label>
-        )}
       </section>
       <div className="evo-layout">
         <section>
@@ -150,8 +136,8 @@ export function Evolucion() {
                     </div>
                     <h3>{e.accion}</h3>
                     <p>
-                      Profesional: {e.profesionalNombre || e.profesionalId} ·
-                      Ficha {e.formularioId}
+                      Profesional: {e.profesionalNombre || e.profesionalId} ·{" "}
+                      {e.tipoAccionNombre || e.tipoAccionCodigo}
                     </p>
                     <details>
                       <summary>Consultar contenido</summary>
@@ -227,7 +213,8 @@ export function EditorEntrada({
   cerrar: () => void;
   guardar: () => void;
 }) {
-  const [formulario, setFormulario] = useState(entrada?.formularioId || "");
+  const [tipoAccion, setTipoAccion] = useState(entrada?.tipoAccionCodigo || "");
+  const [hijoId, setHijoId] = useState(entrada?.ninoId || "");
   const [accion, setAccion] = useState(entrada?.accion || "");
   const [contenido, setContenido] = useState(entrada?.contenido || "");
   const [atencion, setAtencion] = useState(
@@ -249,6 +236,9 @@ export function EditorEntrada({
   const lock = useRef(false);
   const [dirty, setDirty] = useState(false);
   const permitirNavegacion = useCambiosPendientes(dirty);
+  const tipos = useConsulta(
+    useCallback((signal: AbortSignal) => api.tiposAccion(signal), []),
+  );
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (lock.current) return;
@@ -273,7 +263,8 @@ export function EditorEntrada({
       else
         await api.crearEntrada(beneficiariaId, {
           ...body,
-          formularioId: formulario,
+          tipoAccionCodigo: tipoAccion,
+          ...(hijoId ? { hijoId } : {}),
         });
       permitirNavegacion();
       setDirty(false);
@@ -291,16 +282,33 @@ export function EditorEntrada({
       <ErrorVista error={error} />
       <fieldset disabled={ocupado}>
         <div className="grid">
-          <label>
-            Identificador de ficha confirmada
-            <input
-              required
-              disabled={!!entrada}
-              pattern="[1-9][0-9]*"
-              value={formulario}
-              onChange={(e) => setFormulario(e.target.value)}
-            />
-          </label>
+          {!entrada && (
+            <>
+              <label>
+                Tipo de acción
+                <select
+                  required
+                  value={tipoAccion}
+                  onChange={(e) => setTipoAccion(e.target.value)}
+                >
+                  <option value="">Selecciona una acción</option>
+                  {tipos.datos?.data.map((tipo) => (
+                    <option key={tipo.codigo} value={tipo.codigo}>
+                      {tipo.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Identificador del niño o niña (opcional)
+                <input
+                  pattern="[1-9][0-9]*"
+                  value={hijoId}
+                  onChange={(e) => setHijoId(e.target.value)}
+                />
+              </label>
+            </>
+          )}
           <label>
             Fecha de atención
             <input

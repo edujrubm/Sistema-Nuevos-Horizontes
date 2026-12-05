@@ -5,7 +5,6 @@ type CatalogoPermitido = { tabla: string; id: string; etiqueta: string };
 
 export const CATALOGOS_PERMITIDOS: Record<string, CatalogoPermitido> = {
   etnias: { tabla: "etnia", id: "etnia_id", etiqueta: "nombre" },
-  parentescos: { tabla: "parentesco", id: "parentesco_id", etiqueta: "nombre" },
   ocupaciones: { tabla: "ocupacion", id: "ocupacion_id", etiqueta: "nombre" },
   "estados-civiles": {
     tabla: "estado_civil",
@@ -15,16 +14,6 @@ export const CATALOGOS_PERMITIDOS: Record<string, CatalogoPermitido> = {
   "niveles-estudio": {
     tabla: "nivel_estudio",
     id: "nivel_estudio_id",
-    etiqueta: "nombre",
-  },
-  "tipos-acompanante": {
-    tabla: "tipo_acompanante",
-    id: "tipo_acompanante_id",
-    etiqueta: "nombre",
-  },
-  "estados-estudio": {
-    tabla: "estado_estudio",
-    id: "estado_estudio_id",
     etiqueta: "nombre",
   },
   "tipos-violencia": {

@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { admissionPages, requiredSectionKeys } from "./admission-pages";
 
 describe("admissionPages", () => {
-  it("representa las ocho páginas y las dieciocho secciones del contrato", () => {
+  it("representa las ocho páginas y las diecisiete secciones del contrato", () => {
     expect(admissionPages).toHaveLength(8);
-    expect(requiredSectionKeys).toHaveLength(18);
-    expect(new Set(requiredSectionKeys).size).toBe(18);
+    expect(requiredSectionKeys).toHaveLength(17);
+    expect(new Set(requiredSectionKeys).size).toBe(17);
   });
 
   it("usa exactamente los identificadores de página aceptados por la API", () => {
@@ -38,33 +38,26 @@ describe("admissionPages", () => {
     );
   });
 
-  it("usa las opciones declaradas del formulario para datos generales", () => {
+  it("usa catálogos estructurados para datos generales", () => {
     const fields = admissionPages
       .find((page) => page.key === "datos-salud")
       ?.sections.find((section) => section.key === "datos-generales")?.fields;
 
     expect(
-      fields
-        ?.find((field) => field.name === "estadoCivilDeclarado")
-        ?.options?.map((item) => item.value),
-    ).toEqual([
-      "Casada",
-      "Divorciada",
-      "Separada",
-      "Soltera",
-      "Unida",
-      "Viuda",
-    ]);
-    expect(
-      fields?.find((field) => field.name === "ocupacionDeclarada")?.type,
-    ).toBe("select");
+      fields?.find((field) => field.name === "estadoCivilId")?.catalog,
+    ).toBe("estados-civiles");
+    expect(fields?.find((field) => field.name === "etniaId")?.catalog).toBe(
+      "etnias",
+    );
+    expect(fields?.find((field) => field.name === "ocupacionId")?.catalog).toBe(
+      "ocupaciones",
+    );
     expect(
       fields?.find((field) => field.name === "situacionSocioeconomica")?.type,
     ).toBe("checkboxGroup");
     expect(
-      fields?.find((field) => field.name === "nivelEscolaridadDeclarado")
-        ?.options,
-    ).toHaveLength(10);
+      fields?.find((field) => field.name === "nivelEstudioId")?.catalog,
+    ).toBe("niveles-estudio");
   });
 
   it("incluye los nuevos datos de atención, salud y referencia interna", () => {
@@ -90,13 +83,15 @@ describe("admissionPages", () => {
     expect(health).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "enGestacion" }),
-        expect.objectContaining({ name: "tiempoGestacionSemanas" }),
         expect.objectContaining({
           name: "tiposDiscapacidad",
           type: "checkboxGroup",
         }),
       ]),
     );
+    expect(
+      health?.some((field) => field.name === "tiempoGestacionSemanas"),
+    ).toBe(false);
     expect(
       references
         ?.find((field) => field.name === "referenciasInternas")
@@ -148,15 +143,16 @@ describe("admissionPages", () => {
       expect.arrayContaining([
         "identificacion.sexoDeclarado",
         "identificacion.nacionalidadDeclarada",
+        "identificacion.nacionalidadPaisId",
         "residencia.paisResidenciaId",
         "residencia.departamentoResidenciaId",
         "residencia.municipioResidenciaId",
         "residencia.direccionActual",
         "residencia.areaResidencial",
-        "datos-generales.estadoCivilDeclarado",
-        "datos-generales.etniaDeclarada",
-        "datos-generales.ocupacionDeclarada",
-        "datos-generales.nivelEscolaridadDeclarado",
+        "datos-generales.estadoCivilId",
+        "datos-generales.etniaId",
+        "datos-generales.ocupacionId",
+        "datos-generales.nivelEstudioId",
         "agresores.relacionParentesco",
         "motivo-consulta.seleccion",
         "tipos-violencia.seleccion",

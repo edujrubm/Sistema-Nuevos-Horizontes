@@ -1,4 +1,3 @@
-import { ErrorApi, type ErrorCampo } from "../../../common/errors/error-api";
 import {
   BadRequestException,
   ConflictException,
@@ -7,41 +6,26 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 
+import { ErrorApi } from "../../../common/errors/error-api";
 import { ActualizarFormularioDto } from "./dto/actualizar-formulario.dto";
 import { ConfirmarFormularioDto } from "./dto/confirmar-formulario.dto";
 import { CrearFormularioDto } from "./dto/crear-formulario.dto";
 import { DescartarFormularioDto } from "./dto/descartar-formulario.dto";
 import { ListarFormulariosDto } from "./dto/listar-formularios.dto";
+import { presentarFormulario } from "./formulario-shared.presenter";
 import { FormularioSharedRepository } from "./formulario-shared.repository";
-import type { FormularioAreaRow } from "./contracts/formulario-area-row";
 import {
-  aCamelCase,
-  CAMPOS_EXAMEN_MENTAL,
+  definicionFormulario,
+  validarContenidoFormulario,
+} from "./formulario-shared.validation";
+import {
   CodigoTipoFormulario,
   DefinicionTipoFormulario,
   esCodigoTipoFormulario,
-  TipoCampoFormulario,
   TIPOS_FORMULARIO,
 } from "./formulario-tipos";
 
-function transformarClaves(
-  objeto: Record<string, unknown> | null,
-): Record<string, unknown> | null {
-  if (!objeto) return null;
-  return Object.fromEntries(
-    Object.entries(objeto).map(([clave, valor]) => [aCamelCase(clave), valor]),
-  );
-}
-
-function presentar(formulario: FormularioAreaRow | null) {
-  if (!formulario) return null;
-  return {
-    ...formulario,
-    detalle: transformarClaves(formulario.detalle),
-    examenMental: transformarClaves(formulario.examenMental),
-  };
-}
-
+/** Orquesta los casos de uso comunes de los formularios de área. */
 @Injectable()
 export class FormularioSharedService {
   constructor(private readonly repository: FormularioSharedRepository) {}
@@ -54,128 +38,13 @@ export class FormularioSharedService {
     });
   }
 
-  private validarValor(
-    campo: string,
-    valor: unknown,
-    tipo: TipoCampoFormulario,
-  ) {
-    if (valor === null) return;
-    const nombreCampo = campo.split(".").at(-1) ?? campo;
-    const numerosPositivos = new Set([
-      "frecuenciaCardiacaLpm",
-      "frecuenciaRespiratoriaRpm",
-      "tallaCm",
-      "pesoKg",
-      "presionSistolicaMmhg",
-      "presionDiastolicaMmhg",
-    ]);
-    const invalido = (() => {
-      switch (tipo) {
-        case "texto":
-          return typeof valor !== "string";
-        case "booleano":
-          return typeof valor !== "boolean";
-        case "entero":
-          return (
-            !Number.isInteger(valor) ||
-            (valor as number) < 0 ||
-            (nombreCampo === "ordenEntreHermanos" && valor === 0)
-          );
-        case "numero":
-          return (
-            typeof valor !== "number" ||
-            !Number.isFinite(valor) ||
-            (numerosPositivos.has(nombreCampo) && valor <= 0) ||
-            (!numerosPositivos.has(nombreCampo) &&
-              nombreCampo !== "temperaturaC" &&
-              valor < 0) ||
-            (nombreCampo === "horasSueno" && valor > 24)
-          );
-        case "id":
-          return typeof valor !== "string" || !/^\d+$/.test(valor);
-        case "fecha":
-          return (
-            typeof valor !== "string" ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(valor) ||
-            Number.isNaN(Date.parse(`${valor}T00:00:00Z`)) ||
-            new Date(`${valor}T00:00:00Z`).toISOString().slice(0, 10) !== valor
-          );
-        case "instante":
-          return typeof valor !== "string" || Number.isNaN(Date.parse(valor));
-      }
-    })();
-    if (invalido)
-      throw new ErrorApi("DATOS_INVALIDOS", [
-        {
-          campo,
-          mensaje:
-            tipo === "fecha"
-              ? "Ingresa una fecha válida con el formato año-mes-día."
-              : "Revisa el formato de este campo.",
-        },
-      ]);
-  }
-
-  private validarObjeto(
-    objeto: Record<string, unknown>,
-    permitidos: Readonly<Record<string, TipoCampoFormulario>>,
-    nombre: string,
-  ) {
-    const errores: ErrorCampo[] = [];
-    for (const [campo, valor] of Object.entries(objeto)) {
-      const tipo = permitidos[campo];
-      if (!tipo) {
-        errores.push({
-          campo: `${nombre}.${campo}`,
-          mensaje: "Este campo no está permitido en este formulario.",
-        });
-        continue;
-      }
-      try {
-        this.validarValor(`${nombre}.${campo}`, valor, tipo);
-      } catch (error) {
-        if (!(error instanceof ErrorApi)) throw error;
-        errores.push(...error.errores);
-      }
-    }
-    if (errores.length) throw new ErrorApi("DATOS_INVALIDOS", errores);
-  }
-
-  private definicion(tipo: string): DefinicionTipoFormulario {
-    if (!esCodigoTipoFormulario(tipo))
-      throw new BadRequestException({
-        code: "INVALID_FORM_TYPE",
-        message: "El tipo de formulario no es válido.",
-        allowed: Object.keys(TIPOS_FORMULARIO),
-      });
-    return TIPOS_FORMULARIO[tipo];
-  }
-
-  private validarContenido(
-    tipo: string,
-    detalle: Record<string, unknown> | undefined,
-    examenMental: Record<string, unknown> | undefined,
-  ) {
-    const definicion = this.definicion(tipo);
-    if (detalle) this.validarObjeto(detalle, definicion.campos, "detalle");
-    if (examenMental) {
-      if (!definicion.admiteExamenMental)
-        throw new BadRequestException({
-          code: "MENTAL_EXAM_NOT_ALLOWED",
-          message: "El examen mental solo corresponde a Psicología.",
-        });
-      this.validarObjeto(examenMental, CAMPOS_EXAMEN_MENTAL, "examenMental");
-    }
-    return definicion;
-  }
-
   async listar(beneficiariaId: string, filtro: ListarFormulariosDto) {
-    if (filtro.tipo) this.definicion(filtro.tipo);
+    if (filtro.tipo) definicionFormulario(filtro.tipo);
     const filas = await this.repository.listar(beneficiariaId, filtro);
     const tieneMas = filas.length > filtro.limite;
     const data = filas.slice(0, filtro.limite);
     return {
-      data: data.map(presentar),
+      data: data.map(presentarFormulario),
       page: {
         nextCursor: tieneMas ? (data.at(-1)?.id ?? null) : null,
         hasMore: tieneMas,
@@ -187,11 +56,11 @@ export class FormularioSharedService {
     const formulario = await this.repository.obtener(id);
     if (!formulario)
       throw new NotFoundException("Formulario de área no encontrado.");
-    return { data: presentar(formulario) };
+    return { data: presentarFormulario(formulario) };
   }
 
   async crear(beneficiariaId: string, entrada: CrearFormularioDto) {
-    const definicion = this.validarContenido(
+    const definicion = validarContenidoFormulario(
       entrada.tipo,
       entrada.detalle,
       entrada.examenMental,
@@ -229,10 +98,9 @@ export class FormularioSharedService {
             "El profesional seleccionado no existe. Usa su identificador interno registrado en el sistema.",
         },
       ]);
-    if (resultado.formulario === undefined) {
+    if (resultado.formulario === undefined)
       throw new ErrorApi("CONFIGURACION_INCOMPLETA");
-    }
-    return { data: presentar(resultado.formulario) };
+    return { data: presentarFormulario(resultado.formulario) };
   }
 
   async actualizar(id: string, entrada: ActualizarFormularioDto) {
@@ -256,7 +124,11 @@ export class FormularioSharedService {
     const actual = await this.repository.obtener(id);
     if (!actual)
       throw new NotFoundException("Formulario de área no encontrado.");
-    this.validarContenido(actual.tipo, entrada.detalle, entrada.examenMental);
+    validarContenidoFormulario(
+      actual.tipo,
+      entrada.detalle,
+      entrada.examenMental,
+    );
     const resultado = await this.repository.actualizar(id, entrada);
     if (resultado.estado === "NO_ENCONTRADO")
       throw new NotFoundException("Formulario de área no encontrado.");
@@ -278,10 +150,9 @@ export class FormularioSharedService {
             "El profesional seleccionado no existe. Usa su identificador interno registrado en el sistema.",
         },
       ]);
-    if (resultado.formulario === undefined) {
+    if (resultado.formulario === undefined)
       throw new ErrorApi("CONFIGURACION_INCOMPLETA");
-    }
-    return { data: presentar(resultado.formulario) };
+    return { data: presentarFormulario(resultado.formulario) };
   }
 
   async confirmar(id: string, entrada: ConfirmarFormularioDto) {
@@ -304,10 +175,9 @@ export class FormularioSharedService {
         code: "VERSION_CONFLICT",
         message: "El formulario cambió desde que fue consultado.",
       });
-    if (resultado.formulario === undefined) {
+    if (resultado.formulario === undefined)
       throw new ErrorApi("CONFIGURACION_INCOMPLETA");
-    }
-    return { data: presentar(resultado.formulario) };
+    return { data: presentarFormulario(resultado.formulario) };
   }
 
   async descartar(id: string, entrada: DescartarFormularioDto) {
@@ -330,10 +200,9 @@ export class FormularioSharedService {
         code: "VERSION_CONFLICT",
         message: "El formulario cambió desde que fue consultado.",
       });
-    if (resultado.formulario === undefined) {
+    if (resultado.formulario === undefined)
       throw new ErrorApi("CONFIGURACION_INCOMPLETA");
-    }
-    return { data: presentar(resultado.formulario) };
+    return { data: presentarFormulario(resultado.formulario) };
   }
 
   async tipos() {

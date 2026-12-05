@@ -21,10 +21,9 @@ function configuracion(database = process.env.LEGAL_TEST_DATABASE) {
 
 function aplicar(database, sql) {
   const config = configuracion(database);
-  const bin = path.join(
-    process.env.QA_POSTGRES_BIN || "C:/Program Files/PostgreSQL/18/bin",
-    "psql.exe",
-  );
+  const bin = process.env.QA_POSTGRES_BIN
+    ? path.join(process.env.QA_POSTGRES_BIN, process.platform === "win32" ? "psql.exe" : "psql")
+    : process.platform === "win32" ? "C:/Program Files/PostgreSQL/18/bin/psql.exe" : "psql";
   const archivo = path.resolve(
     "test-results",
     `actualizacion-${randomUUID()}.sql`,
@@ -99,14 +98,17 @@ async function estructura(client) {
 
 test("Actualización: el esquema histórico se limpia sin alterar datos operativos y coincide con una instalación nueva", async () => {
   const nombre = "legal_orm_test_" + randomUUID().replaceAll("-", "");
+  const nombreReferencia = "legal_orm_test_" + randomUUID().replaceAll("-", "");
   const admin = new Client(configuracion());
   let historica;
+  let referencia;
   let app;
   const databaseAnterior = process.env.DATABASE_NAME;
   await admin.connect();
   try {
     // Se crea una base propia en el clúster desechable, nunca sobre la base del equipo.
     await admin.query(`CREATE DATABASE ${nombre}`);
+    await admin.query(`CREATE DATABASE ${nombreReferencia}`);
     for (const file of [
       "01_new_horizons_postgresql.sql",
       "seed-local.sql",
@@ -114,9 +116,10 @@ test("Actualización: el esquema histórico se limpia sin alterar datos operativ
       "02_ampliacion_formularios.sql",
     ]) {
       aplicar(nombre, fs.readFileSync("test/fixtures/" + file));
+      aplicar(nombreReferencia, fs.readFileSync("test/fixtures/" + file));
     }
     for (const migracion of manifest.migraciones.filter(
-      (m) => !m.archivo.startsWith("024_"),
+      (m) => Number(m.archivo.slice(0, 3)) < 24,
     )) {
       const anterior = migracion.antecedentes[0] ?? migracion;
       const sql = execFileSync("git", [
@@ -128,7 +131,11 @@ test("Actualización: el esquema histórico se limpia sin alterar datos operativ
         anterior.sha256,
       );
       aplicar(nombre, sql);
+      aplicar(nombreReferencia, fs.readFileSync("database/migrations/" + migracion.archivo));
     }
+    aplicar(nombreReferencia, fs.readFileSync("database/migrations/024_retirar_revision_documental.sql"));
+    referencia = new Client(configuracion(nombreReferencia));
+    await referencia.connect();
     aplicar(nombre, fs.readFileSync("test/fixtures/registros-area.sql"));
     historica = new Client(configuracion(nombre));
     await historica.connect();
@@ -203,7 +210,7 @@ test("Actualización: el esquema histórico se limpia sin alterar datos operativ
     );
     assert.deepEqual(
       await estructura(historica),
-      await estructura(admin),
+      await estructura(referencia),
       "Instalación nueva y actualización difieren",
     );
   } finally {
@@ -211,7 +218,9 @@ test("Actualización: el esquema histórico se limpia sin alterar datos operativ
     if (databaseAnterior === undefined) delete process.env.DATABASE_NAME;
     else process.env.DATABASE_NAME = databaseAnterior;
     if (historica) await historica.end();
+    if (referencia) await referencia.end();
     await admin.query(`DROP DATABASE IF EXISTS ${nombre}`);
+    await admin.query(`DROP DATABASE IF EXISTS ${nombreReferencia}`);
     await admin.end();
   }
 });

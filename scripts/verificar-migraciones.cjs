@@ -19,6 +19,8 @@ function verificar(root, registro) {
     throw new Error("El inventario SQL no coincide con el manifiesto.");
   }
   const equivalencias = new Map();
+  const componentes = new Set();
+  const componentesPorMigracion = new Map();
   for (const [indice, migracion] of migraciones.entries()) {
     if (
       !migracion.archivo.startsWith(String(indice + 3).padStart(3, "0") + "_")
@@ -30,6 +32,29 @@ function verificar(root, registro) {
       .digest("hex");
     if (hash !== migracion.sha256)
       throw new Error(`Contenido modificado: ${migracion.archivo}`);
+    const nombresComponentes = new Set();
+    for (const componente of migracion.componentes ?? []) {
+      if (
+        !componente ||
+        typeof componente.archivo !== "string" ||
+        !/^[a-f0-9]{64}$/.test(componente.sha256)
+      )
+        throw new Error(`Componente histórico inválido: ${migracion.archivo}`);
+      if (componentes.has(componente.archivo))
+        throw new Error(
+          `Componente histórico duplicado: ${componente.archivo}`,
+        );
+      componentes.add(componente.archivo);
+      nombresComponentes.add(componente.archivo);
+      if (equivalencias.has(componente.archivo))
+        throw new Error("Nombre ambiguo en las equivalencias.");
+      equivalencias.set(componente.archivo, {
+        actual: migracion.archivo,
+        sha256: componente.sha256,
+        componente: true,
+      });
+    }
+    componentesPorMigracion.set(migracion.archivo, nombresComponentes);
     for (const identidad of [
       { archivo: migracion.archivo, sha256: hash },
       ...migracion.antecedentes,
@@ -39,6 +64,7 @@ function verificar(root, registro) {
       equivalencias.set(identidad.archivo, {
         actual: migracion.archivo,
         sha256: identidad.sha256,
+        componente: false,
       });
     }
   }
@@ -48,16 +74,27 @@ function verificar(root, registro) {
       total: migraciones.length,
       estadoBD: "NO_VERIFICADO",
     };
-  return compararRegistro(migraciones, equivalencias, registro);
+  return compararRegistro(
+    migraciones,
+    equivalencias,
+    componentesPorMigracion,
+    registro,
+  );
 }
 
 /** Reconoce nombres anteriores sin convertirlos en una ejecución pendiente. */
-function compararRegistro(migraciones, equivalencias, registro) {
+function compararRegistro(
+  migraciones,
+  equivalencias,
+  componentesPorMigracion,
+  registro,
+) {
   if (!registro || !Array.isArray(registro.aplicadas))
     throw new Error(
       "El registro debe contener aplicadas: [{archivo, sha256}].",
     );
   const aplicadas = new Set();
+  const componentesAplicados = new Map();
   for (const entrada of registro.aplicadas) {
     if (
       !entrada ||
@@ -69,11 +106,35 @@ function compararRegistro(migraciones, equivalencias, registro) {
     if (!identidad || identidad.sha256 !== entrada.sha256?.toLowerCase()) {
       throw new Error(`Nombre o hash no reconocido: ${entrada.archivo}`);
     }
-    if (aplicadas.has(identidad.actual))
+    if (identidad.componente) {
+      if (aplicadas.has(identidad.actual))
+        throw new Error(
+          `Registro duplicado o consolidado reaplicado: ${identidad.actual}`,
+        );
+      if (!componentesAplicados.has(identidad.actual))
+        componentesAplicados.set(identidad.actual, new Set());
+      const registrados = componentesAplicados.get(identidad.actual);
+      if (registrados.has(entrada.archivo))
+        throw new Error(`Componente histórico duplicado: ${entrada.archivo}`);
+      registrados.add(entrada.archivo);
+      continue;
+    }
+    if (
+      aplicadas.has(identidad.actual) ||
+      componentesAplicados.has(identidad.actual)
+    )
       throw new Error(
         `Registro duplicado o renombre reaplicado: ${identidad.actual}`,
       );
     aplicadas.add(identidad.actual);
+  }
+  for (const [actual, registrados] of componentesAplicados) {
+    const esperados = componentesPorMigracion.get(actual);
+    if (registrados.size !== esperados.size)
+      throw new Error(
+        `Serie histórica parcial para ${actual}: ${registrados.size}/${esperados.size} componentes.`,
+      );
+    aplicadas.add(actual);
   }
   // Es una comparación con el registro entregado, no certifica objetos ni dependencias de la BD.
   return {

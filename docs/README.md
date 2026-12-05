@@ -12,7 +12,8 @@ de datos también lo son las migraciones aplicadas en cada ambiente.
 4. [Flujo de ramas](flujo-de-ramas.md): colaboración con Git.
 5. [Integración de módulos](INTEGRACION_MODULOS.md), [planificación técnica](PLANES_TECNICOS.md) y [verificación de calidad](VERIFICACION_CALIDAD.md).
 6. [Historial de cambios y publicaciones](HISTORIAL_DOCUMENTAL.md).
-7. Las guías de [migraciones](../database/migrations/README.md), [Postman](../postman/README.md) y las reglas de cada módulo cuando apliquen.
+7. Las referencias centralizadas de frontend, módulos, Seguridad, migraciones,
+   datos sintéticos y Postman dentro de `GUIA_TECNICA.md`.
 
 ## Cómo mantenerla
 
@@ -22,6 +23,8 @@ de datos también lo son las migraciones aplicadas en cada ambiente.
 - Un agente de IA no decide una duda pendiente: debe formular la pregunta al equipo responsable y detener sólo el trabajo que dependa de esa respuesta. Las reglas completas están en `../AGENTS.md`.
 - Cuando una decisión afecte código, migraciones o contrato, actualiza también el archivo técnico que corresponda en el mismo cambio.
 - Una migración aplicada es inmutable. Su existencia en Git no demuestra que esté aplicada en Neon u otro ambiente: registrar esa comprobación en la decisión o despliegue correspondiente.
+- No crear `README.md` dentro de módulos o carpetas técnicas. El único README de
+  entrada es el de la raíz y este archivo funciona como índice de `docs/`.
 
 | Si el cambio trata de… | Actualizar este único documento |
 | --- | --- |

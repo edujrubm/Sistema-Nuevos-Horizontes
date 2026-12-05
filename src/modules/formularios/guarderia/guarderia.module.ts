@@ -1,4 +1,7 @@
-import { PadreNinoEntity } from "./entities/padre-nino.entity";
+import {
+  PadreNinoEntity,
+  PersonaRelacionadaEntity,
+} from "./entities/padre-nino.entity";
 import { GuarderiaPadresController } from "./guarderia-padres.controller";
 import { GuarderiaPadresService } from "./guarderia-padres.service";
 import { GuarderiaPadresRepository } from "./repositories/guarderia-padres.repository";
@@ -44,6 +47,7 @@ import { GuarderiaRepository } from "./repositories/guarderia.repository";
       EscolaridadGuarderia,
       GuarderiaResponsable,
       PadreNinoEntity,
+      PersonaRelacionadaEntity,
     ]),
   ],
   providers: [

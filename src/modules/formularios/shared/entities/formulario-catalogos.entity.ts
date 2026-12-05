@@ -10,6 +10,7 @@ export class AreaFormularioEntity {
 @Entity({ schema: "new_horizons", name: "estado_formulario" })
 export class EstadoFormularioEntity {
   @PrimaryColumn({ type: "text" }) codigo!: string;
+  @Column({ type: "text" }) descripcion!: string;
 }
 
 @Entity({ schema: "new_horizons", name: "empleado" })

@@ -24,7 +24,7 @@ try {
  $sqlFiles=@('test/fixtures/01_new_horizons_postgresql.sql','test/fixtures/seed-local.sql','test/fixtures/fixture-migracion-test.sql','test/fixtures/02_ampliacion_formularios.sql')
  $sqlFiles+=Get-ChildItem -LiteralPath (Join-Path $root 'database/migrations') -Filter '*.sql' | Sort-Object Name | ForEach-Object { 'database/migrations/'+$_.Name }
  $sqlFiles+='test/fixtures/registros-area.sql'
- $sqlFiles+='test/fixtures/persona4-demo.sql'
+ $sqlFiles+='test/fixtures/identificacion-beneficiaria-demo-local.sql'
  foreach($file in $sqlFiles){
   & (Join-Path $PostgresBin 'psql.exe') -h 127.0.0.1 -p $Port -U areas_test -d areas_test -v ON_ERROR_STOP=1 -q -f (Join-Path $root $file) 2>&1 | Out-File (Join-Path $results ([IO.Path]::GetFileName($file)+'.log'))
   if($LASTEXITCODE -ne 0){throw "Falló $file"}

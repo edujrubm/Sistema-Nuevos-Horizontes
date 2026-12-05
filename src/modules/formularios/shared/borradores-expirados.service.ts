@@ -5,7 +5,7 @@ import {
   OnModuleDestroy,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { DataSource } from "typeorm";
+import { BorradoresExpiradosRepository } from "./borradores-expirados.repository";
 
 const INTERVALO_REVISION_MS = 60 * 60 * 1000;
 const MOTIVO_DESCARTE =
@@ -20,7 +20,7 @@ export class BorradoresExpiradosService
   private temporizador?: NodeJS.Timeout;
 
   constructor(
-    private readonly dataSource: DataSource,
+    private readonly repository: BorradoresExpiradosRepository,
     private readonly config: ConfigService,
   ) {}
 
@@ -51,30 +51,12 @@ export class BorradoresExpiradosService
     );
 
     try {
-      const filas = await this.dataSource.transaction(async (manager) => {
-        const [actor] = await manager.query<Array<{ id: string }>>(
-          `SELECT id_usuario::text AS id
-           FROM new_horizons.usuario WHERE nombre_usuario=$1`,
-          [usuario],
-        );
-        if (!actor)
-          throw new Error(
-            "No existe el actor técnico para el descarte automático.",
-          );
-
-        await manager.query(
-          "SELECT set_config('new_horizons.actor_id',$1,true),set_config('new_horizons.motivo',$2,true)",
-          [actor.id, MOTIVO_DESCARTE],
-        );
-        return manager.query<Array<{ id: string }>>(
-          `UPDATE new_horizons.formulario_area
-           SET estado_codigo=$1,motivo_cambio=$2
-           WHERE estado_codigo=$3
-             AND actualizado_en <= clock_timestamp() - INTERVAL '24 hours'
-           RETURNING id::text AS id`,
-          [descartado, MOTIVO_DESCARTE, borrador],
-        );
-      });
+      const filas = await this.repository.descartar(
+        usuario,
+        borrador,
+        descartado,
+        MOTIVO_DESCARTE,
+      );
 
       if (filas.length > 0)
         this.logger.log(`Se descartaron ${filas.length} borradores vencidos.`);

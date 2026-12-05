@@ -34,9 +34,9 @@ pnpm run check
 pnpm run test:core
 ```
 
-Antes de una migración o despliegue, revisar
-[la guía de migraciones](database/migrations/README.md) y el estado real de la
-base destino. Una migración presente en Git no demuestra que ya esté aplicada.
+Antes de una migración o despliegue, revisar la sección de migraciones de la
+[guía técnica](docs/GUIA_TECNICA.md) y el estado real de la base destino. Una
+migración presente en Git no demuestra que ya esté aplicada.
 
 ## Colaboración
 

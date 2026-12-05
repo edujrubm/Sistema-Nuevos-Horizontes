@@ -37,8 +37,7 @@ export class IniciarFichaInicialDto {
   @Length(2, 40)
   otroTipoDocumento?: string;
   @IsDefined() @IsDateString({ strict: true }) fechaNacimiento!: string;
-  @IsOptional() @Matches(/^\d+$/) paisCuiId?: string;
-  @IsOptional() @Matches(/^\d+$/) tipoAcompananteId?: string;
+  @IsOptional() @Matches(/^\d+$/) paisEmisorId?: string;
   @IsDefined() @Matches(/^\d+$/) paisOrigenId!: string;
   @IsDefined() @Matches(/^\d+$/) departamentoOrigenId!: string;
   @IsDefined() @Matches(/^\d+$/) municipioOrigenId!: string;

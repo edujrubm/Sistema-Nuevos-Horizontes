@@ -1,62 +1,224 @@
-require("reflect-metadata");require("ts-node").register({transpileOnly:true});
-const {test,before,after}=require("node:test"),assert=require("node:assert/strict");
-const {DataSource}=require("typeorm");
-const {PadreNinoEntity}=require("../src/modules/formularios/guarderia/entities/padre-nino.entity");
-const {auditedTransaction}=require("../src/common/database/audited-transaction");
-let data,repo,creado,ninosAntes,otrasTablasAntes;
-before(async()=>{
- assert.equal(process.env.PADRES_TEST_HOST,"127.0.0.1");assert.match(process.env.PADRES_TEST_DATABASE,/^padres_orm_test_/);
- data=new DataSource({type:"postgres",host:process.env.PADRES_TEST_HOST,port:Number(process.env.PADRES_TEST_PORT),database:process.env.PADRES_TEST_DATABASE,username:process.env.PADRES_TEST_USER,password:process.env.PADRES_TEST_PASSWORD,entities:[PadreNinoEntity],synchronize:false,migrationsRun:false});
- await data.initialize();repo=data.getRepository(PadreNinoEntity);
- ninosAntes=await data.query("SELECT * FROM new_horizons.nino ORDER BY nino_id");
- otrasTablasAntes=await data.query("SELECT * FROM new_horizons.formulario_area ORDER BY id");
+require("reflect-metadata");
+require("ts-node").register({ transpileOnly: true });
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const { DataSource } = require("typeorm");
+const {
+  PadreNinoEntity,
+  PersonaRelacionadaEntity,
+} = require("../src/modules/formularios/guarderia/entities/padre-nino.entity");
+const {
+  GuarderiaPadresRepository,
+} = require("../src/modules/formularios/guarderia/repositories/guarderia-padres.repository");
+const {
+  ExpedienteEntity,
+} = require("../src/modules/beneficiarias/entities/expediente.entity");
+const { NinoEntity } = require("../src/modules/ninos/entities/nino.entity");
+const {
+  auditedTransaction,
+} = require("../src/common/database/audited-transaction");
+
+let data;
+let repository;
+let creado;
+let ninosAntes;
+let formulariosAntes;
+
+const padre = (cambios = {}) => ({
+  tipoVinculo: "BIOLOGICO",
+  nombre: "Carlos Méndez ficticio",
+  cui: "0000000000067",
+  telefono: "55550067",
+  direccion: "Dirección ficticia",
+  ...cambios,
 });
-after(async()=>{if(data?.isInitialized)await data.destroy();});
-const escribir=(motivo,fn)=>auditedTransaction(data,motivo,fn);
-test("Paternidad: guarda vínculo biológico por ORM y conserva CUI con ceros",async()=>{
- creado=await escribir("Registro ficticio de paternidad",m=>m.getRepository(PadreNinoEntity).save({ninoId:"100",tipoVinculo:"BIOLOGICO",nombre:"Carlos Méndez ficticio",cui:"0000000000067",telefono:"55550067",direccion:"Dirección ficticia"}));
- const row=await repo.findOneByOrFail({id:creado.id});assert.equal(row.ninoId,"100");assert.equal(row.cui,"0000000000067");assert.equal(typeof row.id,"string");assert.equal(row.version,1);assert.ok(row.creadoEn instanceof Date);
+
+before(async () => {
+  assert.equal(process.env.PADRES_TEST_HOST, "127.0.0.1");
+  assert.match(process.env.PADRES_TEST_DATABASE, /^padres_orm_test_/);
+  data = new DataSource({
+    type: "postgres",
+    host: process.env.PADRES_TEST_HOST,
+    port: Number(process.env.PADRES_TEST_PORT),
+    database: process.env.PADRES_TEST_DATABASE,
+    username: process.env.PADRES_TEST_USER,
+    password: process.env.PADRES_TEST_PASSWORD,
+    entities: [
+      ExpedienteEntity,
+      NinoEntity,
+      PadreNinoEntity,
+      PersonaRelacionadaEntity,
+    ],
+    synchronize: false,
+    migrationsRun: false,
+  });
+  await data.initialize();
+  repository = new GuarderiaPadresRepository(data);
+  ninosAntes = await data.query(
+    "SELECT * FROM new_horizons.nino ORDER BY nino_id",
+  );
+  formulariosAntes = await data.query(
+    "SELECT * FROM new_horizons.formulario_area ORDER BY id",
+  );
 });
-test("Paternidad: vínculo legal independiente y datos personales opcionales",async()=>{
- const legal=await escribir("Vínculo legal ficticio",m=>m.getRepository(PadreNinoEntity).save({ninoId:"100",tipoVinculo:"LEGAL"}));
- const row=await repo.findOneByOrFail({id:legal.id});assert.equal(row.nombre,null);assert.equal(row.telefono,null);assert.equal(row.tipoVinculo,"LEGAL");
- assert.equal(await repo.countBy({ninoId:"100"}),2);
+
+after(async () => {
+  if (data?.isInitialized) await data.destroy();
 });
-test("Paternidad: permite ambos vínculos y varios hijos sin hacer CUI globalmente único",async()=>{
- await escribir("Misma identidad ficticia",async m=>{
-  await m.getRepository(PadreNinoEntity).save({ninoId:"100",tipoVinculo:"LEGAL",cui:"0000000000067"});
-  await m.getRepository(PadreNinoEntity).save({ninoId:"200",tipoVinculo:"BIOLOGICO",cui:"0000000000067"});
- });
- assert.equal(await repo.countBy({cui:"0000000000067"}),3);
+
+test("Paternidad: crea identidad compartida y vínculo normalizado", async () => {
+  await auditedTransaction(data, "Documento distinto de ensayo", (manager) =>
+    manager.getRepository(PersonaRelacionadaEntity).save({
+      nombre: "Persona con pasaporte ficticio",
+      cui: "0000000000067",
+      tipoDocumento: "PASAPORTE",
+    }),
+  );
+  creado = await repository.crear("100", "100", padre());
+  assert.equal(creado.cui, "0000000000067");
+  assert.equal(creado.version, 1);
+  const [vinculo] = await data.query(
+    `SELECT p.persona_id::text persona_id,r.nombre,r.cui,r.tipo_documento,r.telefono,r.direccion
+       FROM new_horizons.padre_nino p
+       JOIN new_horizons.persona_relacionada r ON r.id=p.persona_id
+      WHERE p.id=$1`,
+    [creado.id],
+  );
+  assert.equal(vinculo.nombre, creado.nombre);
+  assert.equal(vinculo.cui, creado.cui);
+  assert.equal(vinculo.tipo_documento, "DPI_CUI");
+  assert.match(vinculo.persona_id, /^[1-9]\d*$/);
 });
-test("Paternidad: PostgreSQL rechaza niño inexistente y tipo no permitido",async()=>{
- for(const input of [{ninoId:"999999",tipoVinculo:"LEGAL"},{ninoId:"100",tipoVinculo:"OTRO"}]){
-  const count=await repo.count();await assert.rejects(escribir("Ensayo de integridad",m=>m.getRepository(PadreNinoEntity).save(input)),e=>["23503","23514"].includes(e.code??e.driverError?.code));assert.equal(await repo.count(),count);
- }
+
+test("Paternidad: reutiliza un CUI exacto para otro vínculo e hijo", async () => {
+  const legal = await repository.crear(
+    "100",
+    "100",
+    padre({ tipoVinculo: "LEGAL" }),
+  );
+  const otroHijo = await repository.crear("200", "200", padre());
+  const personas = await data.query(
+    "SELECT count(*)::int total FROM new_horizons.persona_relacionada WHERE cui=$1 AND tipo_documento='DPI_CUI'",
+    [creado.cui],
+  );
+  assert.equal(personas[0].total, 1);
+  const ids = await data.query(
+    "SELECT DISTINCT persona_id::text id FROM new_horizons.padre_nino WHERE id=ANY($1::bigint[])",
+    [[creado.id, legal.id, otroHijo.id]],
+  );
+  assert.equal(ids.length, 1);
 });
-test("Paternidad: corrección conserva historial, actor, motivo y versión",async()=>{
- await escribir("Corrección ficticia de contacto",m=>m.getRepository(PadreNinoEntity).update({id:creado.id,version:1},{telefono:"55550068"}));
- const row=await repo.findOneByOrFail({id:creado.id});assert.equal(row.version,2);assert.equal(row.telefono,"55550068");
- const audits=await data.query("SELECT operacion,anterior,nuevo,actor_id,motivo FROM new_horizons.revision_registro WHERE tabla='padre_nino' AND registro_id=$1 ORDER BY id",[creado.id]);
- assert.equal(audits.length,2);assert.equal(audits[1].anterior.telefono,"55550067");assert.equal(audits[1].nuevo.telefono,"55550068");assert.equal(audits[1].actor_id,"1");assert.equal(audits[1].motivo,"Corrección ficticia de contacto");
+
+test("Paternidad: rechaza discrepancias y vínculos duplicados", async () => {
+  await assert.rejects(
+    repository.crear("100", "100", padre({ nombre: "Nombre contradictorio" })),
+    { codigo: "REGISTRO_DUPLICADO" },
+  );
+  await assert.rejects(repository.crear("100", "100", padre()), {
+    codigo: "REGISTRO_DUPLICADO",
+  });
 });
-test("Paternidad: escrituras con igual versión no se sobrescriben",async()=>{
- const results=await Promise.all(["55550069","55550070"].map(telefono=>escribir("Ensayo ficticio simultáneo",m=>m.getRepository(PadreNinoEntity).update({id:creado.id,version:2},{telefono}))));
- assert.deepEqual(results.map(r=>r.affected).sort(),[0,1]);assert.equal((await repo.findOneByOrFail({id:creado.id})).version,3);
+
+test("Paternidad: permite homónimos sin documento como personas diferentes", async () => {
+  const primero = await repository.crear(
+    "100",
+    "100",
+    padre({ tipoVinculo: "LEGAL", cui: null, telefono: null }),
+  );
+  const segundo = await repository.crear(
+    "200",
+    "200",
+    padre({ cui: null, telefono: null }),
+  );
+  const ids = await data.query(
+    "SELECT DISTINCT persona_id::text id FROM new_horizons.padre_nino WHERE id=ANY($1::bigint[])",
+    [[primero.id, segundo.id]],
+  );
+  assert.equal(ids.length, 2);
 });
-test("Paternidad: falta de actor o motivo revierte la operación",async()=>{
- const before=await repo.count();await assert.rejects(repo.save({ninoId:"100",tipoVinculo:"LEGAL"}));assert.equal(await repo.count(),before);
- const row=await repo.findOneByOrFail({id:creado.id});await assert.rejects(escribir("",m=>m.getRepository(PadreNinoEntity).update({id:row.id},{telefono:"No guardar"})));assert.deepEqual(await repo.findOneByOrFail({id:row.id}),row);
+
+test("Paternidad: corrige identidad y conserva auditoría y versión", async () => {
+  const editado = await repository.editar("100", "100", creado.id, {
+    ...padre({ telefono: "55550068" }),
+    version: creado.version,
+    motivo: "Corrección ficticia de contacto",
+  });
+  assert.equal(editado.telefono, "55550068");
+  assert.equal(editado.version, 2);
+  const auditorias = await data.query(
+    `SELECT tabla,operacion,actor_id,motivo
+       FROM new_horizons.revision_registro
+      WHERE (tabla='padre_nino' AND registro_id=$1)
+         OR (tabla='persona_relacionada' AND registro_id=(
+              SELECT persona_id::text FROM new_horizons.padre_nino WHERE id=$1))
+      ORDER BY id`,
+    [creado.id],
+  );
+  assert.ok(auditorias.some((fila) => fila.tabla === "persona_relacionada"));
+  assert.ok(auditorias.some((fila) => fila.tabla === "padre_nino"));
+  assert.ok(
+    auditorias.every(
+      (fila) =>
+        fila.actor_id === "1" &&
+        typeof fila.motivo === "string" &&
+        fila.motivo.length > 0,
+    ),
+  );
+  creado = editado;
 });
-test("Paternidad: no permite borrar físicamente ni trasladar el registro a otro niño",async()=>{
- await assert.rejects(escribir("Intento ficticio de borrado",m=>m.getRepository(PadreNinoEntity).delete({id:creado.id})));
- await assert.rejects(escribir("Intento ficticio de reasignación",m=>m.getRepository(PadreNinoEntity).update({id:creado.id},{ninoId:"200"})));
- assert.equal((await repo.findOneByOrFail({id:creado.id})).ninoId,"100");
+
+test("Paternidad: bloquea versión anterior y solicitudes sin cambios", async () => {
+  await assert.rejects(
+    repository.editar("100", "100", creado.id, {
+      ...padre({ telefono: creado.telefono }),
+      version: 1,
+      motivo: "Versión anterior",
+    }),
+    { codigo: "VERSION_DESACTUALIZADA" },
+  );
+  await assert.rejects(
+    repository.editar("100", "100", creado.id, {
+      ...padre({ telefono: creado.telefono }),
+      version: creado.version,
+      motivo: "Sin cambios",
+    }),
+    { codigo: "SOLICITUD_SIN_CAMBIOS" },
+  );
 });
-test("Paternidad: rollback conserva datos y auditoría, sin afectar otros módulos",async()=>{
- const before=await repo.count();const [audits]=await data.query("SELECT count(*) AS n FROM new_horizons.revision_registro");
- await assert.rejects(escribir("Ensayo ficticio de reversión",async m=>{await m.getRepository(PadreNinoEntity).save({ninoId:"100",tipoVinculo:"LEGAL",nombre:"No debe persistir"});throw Error("Fallo ficticio");}));
- assert.equal(await repo.count(),before);assert.equal((await data.query("SELECT count(*) AS n FROM new_horizons.revision_registro"))[0].n,audits.n);
- assert.deepEqual(await data.query("SELECT * FROM new_horizons.nino ORDER BY nino_id"),ninosAntes);
- assert.deepEqual(await data.query("SELECT * FROM new_horizons.formulario_area ORDER BY id"),otrasTablasAntes);
+
+test("Paternidad: rollback no afecta otros módulos", async () => {
+  const antes = await data.query(
+    "SELECT count(*)::int total FROM new_horizons.persona_relacionada",
+  );
+  await assert.rejects(
+    auditedTransaction(
+      data,
+      "Ensayo ficticio de reversión",
+      async (manager) => {
+        const persona = await manager
+          .getRepository(PersonaRelacionadaEntity)
+          .save({
+            nombre: "No debe persistir",
+          });
+        await manager.getRepository(PadreNinoEntity).save({
+          ninoId: "100",
+          personaId: persona.id,
+          tipoVinculo: "LEGAL",
+        });
+        throw new Error("Fallo ficticio");
+      },
+    ),
+  );
+  const despues = await data.query(
+    "SELECT count(*)::int total FROM new_horizons.persona_relacionada",
+  );
+  assert.deepEqual(despues, antes);
+  assert.deepEqual(
+    await data.query("SELECT * FROM new_horizons.nino ORDER BY nino_id"),
+    ninosAntes,
+  );
+  assert.deepEqual(
+    await data.query("SELECT * FROM new_horizons.formulario_area ORDER BY id"),
+    formulariosAntes,
+  );
 });

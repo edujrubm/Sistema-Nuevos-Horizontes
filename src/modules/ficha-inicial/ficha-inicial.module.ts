@@ -8,6 +8,7 @@ import { FichaInicialController } from "./ficha-inicial.controller";
 import { FichaInicialService } from "./ficha-inicial.service";
 import { FichaInicialRepository } from "./repositories/ficha-inicial.repository";
 import { BorradoresFichaExpiradosService } from "./borradores-ficha-expirados.service";
+import { BorradoresFichaExpiradosRepository } from "./repositories/borradores-ficha-expirados.repository";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { BorradoresFichaExpiradosService } from "./borradores-ficha-expirados.se
     FichaInicialService,
     FichaInicialRepository,
     BorradoresFichaExpiradosService,
+    BorradoresFichaExpiradosRepository,
   ],
 })
 export class FichaInicialModule {}

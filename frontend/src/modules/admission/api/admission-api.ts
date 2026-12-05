@@ -41,8 +41,7 @@ export interface StartAdmissionInput {
   documentoAlternativo?: string;
   otroTipoDocumento?: string;
   fechaNacimiento: string;
-  paisCuiId?: string;
-  tipoAcompananteId?: string;
+  paisEmisorId?: string;
   paisOrigenId: string;
   departamentoOrigenId: string;
   municipioOrigenId: string;

@@ -20,7 +20,11 @@ export const api = {
       ocupacionId: string | null;
       estadoCivilId: string | null;
       residencia: Record<string, unknown> | null;
-      fichaInicial: { id: string; correlativo: string | null } | null;
+      fichaInicial: {
+        id: string;
+        correlativo: string | null;
+        tieneDocumentoAlternativo?: boolean;
+      } | null;
     }>(`/beneficiarias/${id}`, { signal }, areaRequestOptions),
   fichas: (id: string, area: string, pagina = 1, signal?: AbortSignal) =>
     apiRequest<Pagina<Ficha>>(
@@ -126,6 +130,12 @@ export const api = {
   evolucion: (id: string, filtro: string, signal?: AbortSignal) =>
     apiRequest<Pagina<Entrada>>(
       `/beneficiarias/${id}/hoja-evolutiva?${filtro}`,
+      { signal },
+      areaRequestOptions,
+    ),
+  tiposAccion: (signal?: AbortSignal) =>
+    apiRequest<{ data: { codigo: string; nombre: string }[] }>(
+      "/tipos-acciones-evolutivas",
       { signal },
       areaRequestOptions,
     ),

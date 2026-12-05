@@ -5,9 +5,6 @@ export class BeneficiariaEntity {
   @PrimaryGeneratedColumn({ name: "id_beneficiaria", type: "bigint" })
   id!: string;
 
-  @Column({ type: "varchar", length: 20, nullable: true })
-  cui!: string | null;
-
   @Column({ type: "varchar", length: 60 })
   nombre!: string;
 
@@ -44,12 +41,6 @@ export class BeneficiariaEntity {
   })
   otrosPadecimientos!: string | null;
 
-  @Column({ name: "pais_cui_id", type: "bigint", nullable: true })
-  paisCuiId!: string | null;
-
-  @Column({ name: "tipo_acompanante_id", type: "bigint", nullable: true })
-  tipoAcompananteId!: string | null;
-
   @Column({ name: "lugar_ocupacion_id", type: "bigint", nullable: true })
   lugarOcupacionId!: string | null;
 
@@ -74,8 +65,12 @@ export class BeneficiariaEntity {
   @Column({ name: "municipio_origen_id", type: "bigint", nullable: true })
   municipioOrigenId!: string | null;
 
-  @Column({ name: "estado_estudio_id", type: "bigint", nullable: true })
-  estadoEstudioId!: string | null;
+  @Column({ name: "estudia_actualmente", type: "boolean", nullable: true })
+  estudiaActualmente!: boolean | null;
+
+  /** Documento prioritario agregado por las consultas de identidad; no es columna. */
+  documentoIdentificacion?: string | null;
+  tipoDocumento?: "DPI_CUI" | "PASAPORTE" | "OTRO" | null;
 
   @Column({ type: "integer", default: 1 })
   version!: number;

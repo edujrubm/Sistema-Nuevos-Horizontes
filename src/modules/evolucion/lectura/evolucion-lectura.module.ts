@@ -1,9 +1,9 @@
 import { Injectable, Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { EntityManager } from "typeorm";
-import { FormularioAreaEntity } from "../../formularios/shared/entities/formulario-area.entity";
 import { ProfesionalFormularioEntity } from "../../formularios/shared/entities/formulario-catalogos.entity";
-import { EntradaEvolutivaLectura } from "./entrada-evolutiva-lectura.entity";
+import { TipoFormularioEntity } from "../../formularios/shared/entities/tipo-formulario.entity";
+import { EntradaEvolutivaEntity } from "../entities/entrada-evolutiva.entity";
 
 export interface EntradaReciente {
   id: string;
@@ -19,11 +19,21 @@ export interface EntradaReciente {
 @Injectable()
 export class EvolucionLecturaService {
   /** Consulta acotada del resumen Social usando la instantánea de su llamador. */
-  recientesSocial(manager: EntityManager, expedienteId: string): Promise<EntradaReciente[]> {
-    return manager.getRepository(EntradaEvolutivaLectura)
+  recientesSocial(
+    manager: EntityManager,
+    expedienteId: string,
+  ): Promise<EntradaReciente[]> {
+    return manager
+      .getRepository(EntradaEvolutivaEntity)
       .createQueryBuilder("entrada")
-      .innerJoin(FormularioAreaEntity, "formulario", "formulario.id = entrada.formularioId")
-      .innerJoin(ProfesionalFormularioEntity, "profesional", "profesional.id = entrada.profesionalId")
+      .innerJoin(TipoFormularioEntity, "tipo", "tipo.codigo = :tipo", {
+        tipo: "SOCIAL",
+      })
+      .innerJoin(
+        ProfesionalFormularioEntity,
+        "profesional",
+        "profesional.id = entrada.profesionalId",
+      )
       .select("entrada.id", "id")
       .addSelect("entrada.accion", "accion")
       .addSelect("entrada.contenido", "contenido")
@@ -32,8 +42,8 @@ export class EvolucionLecturaService {
       .addSelect("entrada.resultado", "resultado")
       .addSelect("entrada.profesionalId", "profesionalId")
       .addSelect("profesional.nombre", "profesionalNombre")
-      .where("formulario.expedienteId = :expedienteId", { expedienteId })
-      .andWhere("formulario.tipo = :tipo", { tipo: "SOCIAL" })
+      .where("entrada.expedienteId = :expedienteId", { expedienteId })
+      .andWhere("entrada.areaId = tipo.areaId")
       .orderBy("entrada.fechaAtencion", "DESC")
       .addOrderBy("entrada.id", "DESC")
       .limit(5)
@@ -42,9 +52,13 @@ export class EvolucionLecturaService {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([
-    EntradaEvolutivaLectura, FormularioAreaEntity, ProfesionalFormularioEntity,
-  ])],
+  imports: [
+    TypeOrmModule.forFeature([
+      EntradaEvolutivaEntity,
+      TipoFormularioEntity,
+      ProfesionalFormularioEntity,
+    ]),
+  ],
   providers: [EvolucionLecturaService],
   exports: [EvolucionLecturaService],
 })

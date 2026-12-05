@@ -15,13 +15,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/catalogos/paises",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "paises"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["catalogos", "paises"]
             },
             "description": "Prueba GET /catalogos/paises"
           },
@@ -68,13 +63,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/catalogos/departamentos?paisId={{paisId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "departamentos?paisId={{paisId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["catalogos", "departamentos?paisId={{paisId}}"]
             },
             "description": "Prueba GET /catalogos/departamentos?paisId={{paisId}}"
           },
@@ -106,9 +96,7 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/catalogos/municipios?departamentoId={{departamentoId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "catalogos",
                 "municipios?departamentoId={{departamentoId}}"
@@ -142,13 +130,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/catalogos/ocupaciones",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "ocupaciones"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["catalogos", "ocupaciones"]
             },
             "description": "Prueba GET /catalogos/ocupaciones"
           },
@@ -178,13 +161,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/catalogos/estados-civiles",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "estados-civiles"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["catalogos", "estados-civiles"]
             },
             "description": "Obtiene estados-civiles y conserva un ID sintético para la admisión completa."
           },
@@ -214,13 +192,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/catalogos/niveles-estudio",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "niveles-estudio"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["catalogos", "niveles-estudio"]
             },
             "description": "Obtiene niveles-estudio y conserva un ID sintético para la admisión completa."
           },
@@ -238,78 +211,6 @@
                   "  pm.response.to.be.json;",
                   "});",
                   "const json=pm.response.json(); pm.expect(json.data).to.be.an(\"array\"); pm.expect(json.data.length).to.be.above(0); pm.collectionVariables.set(\"nivelEstudioId\",json.data[0].id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "07 - Tipos de acompañante",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/catalogos/tipos-acompanante",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "tipos-acompanante"
-              ]
-            },
-            "description": "Obtiene tipos-acompanante y conserva un ID sintético para la admisión completa."
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Estado HTTP esperado\", function () {",
-                  "  pm.expect([200,201]).to.include(pm.response.code);",
-                  "});",
-                  "pm.test(\"Respuesta JSON\", function () {",
-                  "  pm.response.to.be.json;",
-                  "});",
-                  "const json=pm.response.json(); pm.expect(json.data).to.be.an(\"array\"); pm.expect(json.data.length).to.be.above(0); pm.collectionVariables.set(\"tipoAcompananteId\",json.data[0].id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "08 - Estados de estudio",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/catalogos/estados-estudio",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "estados-estudio"
-              ]
-            },
-            "description": "Obtiene estados-estudio y conserva un ID sintético para la admisión completa."
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Estado HTTP esperado\", function () {",
-                  "  pm.expect([200,201]).to.include(pm.response.code);",
-                  "});",
-                  "pm.test(\"Respuesta JSON\", function () {",
-                  "  pm.response.to.be.json;",
-                  "});",
-                  "const json=pm.response.json(); pm.expect(json.data).to.be.an(\"array\"); pm.expect(json.data.length).to.be.above(0); pm.collectionVariables.set(\"estadoEstudioId\",json.data[0].id);"
                 ]
               }
             }
@@ -333,17 +234,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales"]
             },
             "description": "Inicia una sola ficha de admisión. Internamente crea en la misma transacción la beneficiaria, residencia, lugar de ocupación, expediente permanente y ficha inicial en BORRADOR; no existe un alta independiente de beneficiarias.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"{{beneficiariaNombre}}\",\n  \"cui\": \"{{beneficiariaCui}}\",\n  \"fechaNacimiento\": \"1992-06-15\",\n  \"paisCuiId\": \"{{paisId}}\",\n  \"paisOrigenId\": \"{{paisId}}\",\n  \"departamentoOrigenId\": \"{{departamentoId}}\",\n  \"municipioOrigenId\": \"{{municipioId}}\",\n  \"lugar\": \"Centro de pruebas Postman\",\n  \"fechaEntrevista\": \"2026-10-31\"\n}",
+              "raw": "{\n  \"nombre\": \"{{beneficiariaNombre}}\",\n  \"tipoDocumento\": \"DPI_CUI\",\n  \"cui\": \"{{beneficiariaCui}}\",\n  \"fechaNacimiento\": \"1992-06-15\",\n  \"paisEmisorId\": \"{{paisId}}\",\n  \"paisOrigenId\": \"{{paisId}}\",\n  \"departamentoOrigenId\": \"{{departamentoId}}\",\n  \"municipioOrigenId\": \"{{municipioId}}\",\n  \"lugar\": \"Centro de pruebas Postman\",\n  \"fechaEntrevista\": \"2026-10-31\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -377,12 +274,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias?limite=25&nombre={{beneficiariaNombre}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias?limite=25&nombre={{beneficiariaNombre}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias?limite=25&nombre={{beneficiariaNombre}}"]
             },
             "description": "Prueba GET /beneficiarias?limite=25&nombre={{beneficiariaNombre}}"
           },
@@ -418,13 +311,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias/buscar-coincidencias",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias",
-                "buscar-coincidencias"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias", "buscar-coincidencias"]
             },
             "description": "Prueba POST /beneficiarias/buscar-coincidencias",
             "body": {
@@ -463,13 +351,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias/{{beneficiariaId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias",
-                "{{beneficiariaId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias", "{{beneficiariaId}}"]
             },
             "description": "Prueba GET /beneficiarias/{{beneficiariaId}}"
           },
@@ -505,18 +388,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias/{{beneficiariaId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias",
-                "{{beneficiariaId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias", "{{beneficiariaId}}"]
             },
             "description": "Prueba PATCH /beneficiarias/{{beneficiariaId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"{{beneficiariaNombre}} Actualizada\",\n  \"cui\": \"{{beneficiariaCui}}\",\n  \"fechaNacimiento\": \"1992-06-15\",\n  \"alfabetismo\": true,\n  \"paisOrigenId\": \"{{paisId}}\",\n  \"departamentoOrigenId\": \"{{departamentoId}}\",\n  \"municipioOrigenId\": \"{{municipioId}}\",\n  \"ocupacionId\": \"{{ocupacionId}}\",\n  \"version\": {{beneficiariaVersion}},\n  \"motivo\": \"Prueba Postman de actualización completa\",\n  \"enfermedadPermanente\": true,\n  \"nombreEnfermedad\": \"Condición sintética controlada\",\n  \"tipoTratamiento\": \"Tratamiento sintético actualizado\",\n  \"otrosPadecimientos\": \"Ninguno informado\",\n  \"paisCuiId\": \"{{paisId}}\",\n  \"tipoAcompananteId\": \"{{tipoAcompananteId}}\",\n  \"estadoCivilId\": \"{{estadoCivilId}}\",\n  \"nivelEstudioId\": \"{{nivelEstudioId}}\",\n  \"estadoEstudioId\": \"{{estadoEstudioId}}\",\n  \"residencia\": {\n    \"direccionActual\": \"Zona 1, dirección sintética actualizada\",\n    \"numeroCasa\": \"A-12\",\n    \"telefonoCelular\": \"55000009\",\n    \"direccionAlternativa\": \"Zona 2, dirección alternativa sintética\",\n    \"personaEnlace\": \"Contacto Sintético Actualizado\",\n    \"relacionPersonaEnlace\": \"Hermana\",\n    \"urbano\": true,\n    \"paisResidenciaId\": \"{{paisId}}\",\n    \"departamentoResidenciaId\": \"{{departamentoId}}\",\n    \"municipioResidenciaId\": \"{{municipioId}}\",\n    \"areaResidencial\": {\n      \"zona\": \"1\",\n      \"colonia\": \"Colonia actualizada\"\n    }\n  },\n  \"lugarOcupacion\": {\n    \"nombre\": \"Centro educativo sintético actualizado\",\n    \"direccion\": \"Zona 3, dirección sintética\",\n    \"telefono\": \"22000009\",\n    \"personaContacto\": \"Responsable Sintético\",\n    \"cargoPersonaContacto\": \"Coordinación\"\n  }\n}",
+              "raw": "{\n  \"nombre\": \"{{beneficiariaNombre}} Actualizada\",\n  \"tipoDocumento\": \"DPI_CUI\",\n  \"numeroDocumento\": \"{{beneficiariaCui}}\",\n  \"paisEmisorId\": \"{{paisId}}\",\n  \"fechaNacimiento\": \"1992-06-15\",\n  \"alfabetismo\": true,\n  \"paisOrigenId\": \"{{paisId}}\",\n  \"departamentoOrigenId\": \"{{departamentoId}}\",\n  \"municipioOrigenId\": \"{{municipioId}}\",\n  \"ocupacionId\": \"{{ocupacionId}}\",\n  \"version\": {{beneficiariaVersion}},\n  \"motivo\": \"Prueba Postman de actualización completa\",\n  \"enfermedadPermanente\": true,\n  \"nombreEnfermedad\": \"Condición sintética controlada\",\n  \"tipoTratamiento\": \"Tratamiento sintético actualizado\",\n  \"otrosPadecimientos\": \"Ninguno informado\",\n  \"estadoCivilId\": \"{{estadoCivilId}}\",\n  \"nivelEstudioId\": \"{{nivelEstudioId}}\",\n  \"estudiaActualmente\": true,\n  \"residencia\": {\n    \"direccionActual\": \"Zona 1, dirección sintética actualizada\",\n    \"numeroCasa\": \"A-12\",\n    \"telefonoCelular\": \"55000009\",\n    \"direccionAlternativa\": \"Zona 2, dirección alternativa sintética\",\n    \"personaEnlace\": \"Contacto Sintético Actualizado\",\n    \"relacionPersonaEnlace\": \"Hermana\",\n    \"urbano\": true,\n    \"paisResidenciaId\": \"{{paisId}}\",\n    \"departamentoResidenciaId\": \"{{departamentoId}}\",\n    \"municipioResidenciaId\": \"{{municipioId}}\",\n    \"areaResidencial\": {\n      \"zona\": \"1\",\n      \"colonia\": \"Colonia actualizada\"\n    }\n  },\n  \"lugarOcupacion\": {\n    \"nombre\": \"Centro educativo sintético actualizado\",\n    \"direccion\": \"Zona 3, dirección sintética\",\n    \"telefono\": \"22000009\",\n    \"personaContacto\": \"Responsable Sintético\",\n    \"cargoPersonaContacto\": \"Coordinación\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -556,14 +434,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias/{{beneficiariaId}}/inactivar",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias",
-                "{{beneficiariaId}}",
-                "inactivar"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias", "{{beneficiariaId}}", "inactivar"]
             },
             "description": "Prueba POST /beneficiarias/{{beneficiariaId}}/inactivar",
             "body": {
@@ -608,14 +480,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias/{{beneficiariaId}}/reactivar",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias",
-                "{{beneficiariaId}}",
-                "reactivar"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias", "{{beneficiariaId}}", "reactivar"]
             },
             "description": "Prueba POST /beneficiarias/{{beneficiariaId}}/reactivar",
             "body": {
@@ -654,14 +520,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias/{{beneficiariaId}}/historial",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias",
-                "{{beneficiariaId}}",
-                "historial"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias", "{{beneficiariaId}}", "historial"]
             },
             "description": "Prueba GET /beneficiarias/{{beneficiariaId}}/historial"
           },
@@ -696,13 +556,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales",
-                "{{fichaId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales", "{{fichaId}}"]
             },
             "description": "Comprueba que el inicio de admisión ya creó la ficha BORRADOR en la misma operación."
           },
@@ -732,12 +587,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales?estado=BORRADOR&limite=25",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales?estado=BORRADOR&limite=25"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales?estado=BORRADOR&limite=25"]
             },
             "description": "Prueba GET /fichas-iniciales?estado=BORRADOR&limite=25"
           },
@@ -767,13 +618,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales",
-                "{{fichaId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales", "{{fichaId}}"]
             },
             "description": "Prueba GET /fichas-iniciales/{{fichaId}}"
           },
@@ -814,9 +660,7 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/identificacion",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "fichas-iniciales",
                 "{{fichaId}}",
@@ -869,9 +713,7 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/residencia",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "fichas-iniciales",
                 "{{fichaId}}",
@@ -924,9 +766,7 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/datos-salud",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "fichas-iniciales",
                 "{{fichaId}}",
@@ -937,7 +777,7 @@
             "description": "Guarda la página Datos generales y salud de la ficha. Agrupa internamente los apartados institucionales: datos-generales, salud.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"secciones\": {\n    \"datos-generales\": {\n      \"fuente\": \"POSTMAN\",\n      \"completada\": true,\n      \"etnias\": [\n        \"Maya\"\n      ],\n      \"ocupacionId\": \"{{ocupacionId}}\",\n      \"estudiaActualmente\": true,\n      \"lugarTrabajoOEstudio\": \"Centro educativo sintético\",\n      \"direccionTrabajoOEstudio\": \"Zona 3, dirección sintética\",\n      \"telefonoTrabajoOEstudio\": \"22000003\",\n      \"contactoTrabajoOEstudio\": {\n        \"nombreCompleto\": \"Responsable Sintético\",\n        \"cargo\": \"Coordinación\",\n        \"telefono\": \"55000003\"\n      },\n      \"alfabetismo\": true,\n      \"escolaridad\": {\n        \"nivel\": \"Diversificado\",\n        \"ultimoGradoAprobado\": \"Sexto\",\n        \"estudiaActualmente\": true\n      },\n      \"estadoCivilId\": \"{{estadoCivilId}}\",\n      \"nivelEstudioId\": \"{{nivelEstudioId}}\",\n      \"estadoEstudioId\": \"{{estadoEstudioId}}\"\n    },\n    \"salud\": {\n      \"fuente\": \"POSTMAN\",\n      \"completada\": true,\n      \"enfermedadPermanente\": false,\n      \"nombreEnfermedad\": null,\n      \"recibeTratamiento\": false,\n      \"tipoTratamiento\": null,\n      \"otrosPadecimientos\": \"Ninguno informado en datos sintéticos\",\n      \"medicamentosActuales\": [],\n      \"alergiasInformadas\": [],\n      \"observacionesSalud\": \"Ejemplo sintético; no representa información clínica real\"\n    }\n  },\n  \"versionFicha\": {{fichaVersion}},\n  \"motivo\": \"Prueba Postman con ejemplo completo - página datos-salud\"\n}",
+              "raw": "{\n  \"secciones\": {\n    \"datos-generales\": {\n      \"fuente\": \"POSTMAN\",\n      \"completada\": true,\n      \"etnias\": [\n        \"Maya\"\n      ],\n      \"ocupacionId\": \"{{ocupacionId}}\",\n      \"estudiaActualmente\": true,\n      \"lugarTrabajoOEstudio\": \"Centro educativo sintético\",\n      \"direccionTrabajoOEstudio\": \"Zona 3, dirección sintética\",\n      \"telefonoTrabajoOEstudio\": \"22000003\",\n      \"contactoTrabajoOEstudio\": {\n        \"nombreCompleto\": \"Responsable Sintético\",\n        \"cargo\": \"Coordinación\",\n        \"telefono\": \"55000003\"\n      },\n      \"alfabetismo\": true,\n      \"escolaridad\": {\n        \"nivel\": \"Diversificado\",\n        \"ultimoGradoAprobado\": \"Sexto\",\n        \"estudiaActualmente\": true\n      },\n      \"estadoCivilId\": \"{{estadoCivilId}}\",\n      \"nivelEstudioId\": \"{{nivelEstudioId}}\"\n    },\n    \"salud\": {\n      \"fuente\": \"POSTMAN\",\n      \"completada\": true,\n      \"enfermedadPermanente\": false,\n      \"nombreEnfermedad\": null,\n      \"recibeTratamiento\": false,\n      \"tipoTratamiento\": null,\n      \"otrosPadecimientos\": \"Ninguno informado en datos sintéticos\",\n      \"medicamentosActuales\": [],\n      \"alergiasInformadas\": [],\n      \"observacionesSalud\": \"Ejemplo sintético; no representa información clínica real\"\n    }\n  },\n  \"versionFicha\": {{fichaVersion}},\n  \"motivo\": \"Prueba Postman con ejemplo completo - página datos-salud\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -979,15 +819,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/familia",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales",
-                "{{fichaId}}",
-                "paginas",
-                "familia"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales", "{{fichaId}}", "paginas", "familia"]
             },
             "description": "Guarda la página Grupo familiar y personas agresoras de la ficha. Agrupa internamente los apartados institucionales: grupo-familiar, agresores. En esta misma transacción crea o actualiza las hijas e hijos vinculados al expediente.",
             "body": {
@@ -1037,9 +870,7 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/violencia",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "fichas-iniciales",
                 "{{fichaId}}",
@@ -1092,15 +923,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/riesgo",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales",
-                "{{fichaId}}",
-                "paginas",
-                "riesgo"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales", "{{fichaId}}", "paginas", "riesgo"]
             },
             "description": "Guarda la página Situación y análisis de riesgo de la ficha. Agrupa internamente los apartados institucionales: situaciones-riesgo, episodio-reciente, analisis-riesgo, plan-seguridad.",
             "body": {
@@ -1147,9 +971,7 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/referencias",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "fichas-iniciales",
                 "{{fichaId}}",
@@ -1202,9 +1024,7 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/entrevista-cierre",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "fichas-iniciales",
                 "{{fichaId}}",
@@ -1256,14 +1076,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/beneficiarias/{{beneficiariaId}}/hijos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "beneficiarias",
-                "{{beneficiariaId}}",
-                "hijos"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["beneficiarias", "{{beneficiariaId}}", "hijos"]
             },
             "description": "Prueba GET /beneficiarias/{{beneficiariaId}}/hijos"
           },
@@ -1293,13 +1107,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/hijos/{{hijoId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "hijos",
-                "{{hijoId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["hijos", "{{hijoId}}"]
             },
             "description": "Prueba GET /hijos/{{hijoId}}"
           },
@@ -1335,13 +1144,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/hijos/{{hijoId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "hijos",
-                "{{hijoId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["hijos", "{{hijoId}}"]
             },
             "description": "Prueba PATCH /hijos/{{hijoId}}",
             "body": {
@@ -1386,14 +1190,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/hijos/{{hijoId}}/inactivar",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "hijos",
-                "{{hijoId}}",
-                "inactivar"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["hijos", "{{hijoId}}", "inactivar"]
             },
             "description": "Prueba POST /hijos/{{hijoId}}/inactivar",
             "body": {
@@ -1438,14 +1236,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/hijos/{{hijoId}}/reactivar",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "hijos",
-                "{{hijoId}}",
-                "reactivar"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["hijos", "{{hijoId}}", "reactivar"]
             },
             "description": "Prueba POST /hijos/{{hijoId}}/reactivar",
             "body": {
@@ -1495,14 +1287,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/confirmar",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales",
-                "{{fichaId}}",
-                "confirmar"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales", "{{fichaId}}", "confirmar"]
             },
             "description": "Prueba POST /fichas-iniciales/{{fichaId}}/confirmar",
             "body": {
@@ -1541,13 +1327,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales",
-                "{{fichaId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales", "{{fichaId}}"]
             },
             "description": "Prueba GET /fichas-iniciales/{{fichaId}}"
           },
@@ -1582,13 +1363,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/catalogos/no-permitido",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "catalogos",
-                "no-permitido"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["catalogos", "no-permitido"]
             },
             "description": "Prueba GET /catalogos/no-permitido"
           },
@@ -1626,12 +1402,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales"]
             },
             "description": "Prueba que POST /fichas-iniciales rechaza un CUI ya asociado a otra ficha",
             "body": {
@@ -1678,13 +1450,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/hijos/{{hijoId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "hijos",
-                "{{hijoId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["hijos", "{{hijoId}}"]
             },
             "description": "Prueba PATCH /hijos/{{hijoId}}",
             "body": {
@@ -1731,9 +1498,7 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales/{{fichaId}}/paginas/datos-salud",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "fichas-iniciales",
                 "{{fichaId}}",
@@ -1786,12 +1551,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales"]
             },
             "description": "Valida el contrato común: 400 CAMPO_OBLIGATORIO.",
             "body": {
@@ -1838,12 +1599,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales"]
             },
             "description": "Valida el contrato común: 400 DATOS_INVALIDOS.",
             "body": {
@@ -1890,17 +1647,13 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales"]
             },
             "description": "Valida el contrato común: 409 RELACION_INCOMPATIBLE.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Prueba inválida Postman\",\n  \"paisCuiId\": \"999999999\"\n}",
+              "raw": "{\n  \"nombre\": \"Prueba inválida Postman\",\n  \"tipoDocumento\": \"DPI_CUI\",\n  \"cui\": \"1234567890123\",\n  \"fechaNacimiento\": \"1992-06-15\",\n  \"paisEmisorId\": \"999999999\",\n  \"paisOrigenId\": \"{{paisId}}\",\n  \"departamentoOrigenId\": \"{{departamentoId}}\",\n  \"municipioOrigenId\": \"{{municipioId}}\",\n  \"fechaEntrevista\": \"2026-10-31\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1930,7 +1683,7 @@
           ]
         },
         {
-            "name": "08 - Campo no permitido al iniciar",
+          "name": "08 - Campo no permitido al iniciar",
           "request": {
             "method": "POST",
             "header": [
@@ -1942,12 +1695,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales"]
             },
             "description": "Valida el contrato común: 400 DATOS_INVALIDOS.",
             "body": {
@@ -1994,12 +1743,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/fichas-iniciales",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "fichas-iniciales"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["fichas-iniciales"]
             },
             "description": "Valida el contrato común: 400 JSON_INVALIDO.",
             "body": {
@@ -2118,12 +1863,8 @@
       "value": ""
     },
     {
-      "key": "tipoAcompananteId",
-      "value": ""
-    },
-    {
-      "key": "estadoEstudioId",
-      "value": ""
+      "key": "documentoTipo",
+      "value": "DPI_CUI"
     }
   ]
 }

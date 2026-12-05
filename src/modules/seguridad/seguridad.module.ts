@@ -12,6 +12,9 @@ import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PermisosGuard } from "./guards/permisos.guard";
 import { AmbitoGuard } from "./guards/ambito.guard";
 import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
+import { AutorizacionRepository } from "./repositories/autorizacion.repository";
+import { SesionesRepository } from "./repositories/sesiones.repository";
+import { UsuariosSeguridadRepository } from "./repositories/usuarios-seguridad.repository";
 
 @Module({
   imports: [
@@ -36,6 +39,9 @@ import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
     PermisosGuard,
     AmbitoGuard,
     BeneficiariaAmbitoGuard,
+    AutorizacionRepository,
+    SesionesRepository,
+    UsuariosSeguridadRepository,
   ],
   controllers: [SeguridadController],
   providers: [
@@ -44,6 +50,9 @@ import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
     PermisosGuard,
     AmbitoGuard,
     BeneficiariaAmbitoGuard,
+    AutorizacionRepository,
+    SesionesRepository,
+    UsuariosSeguridadRepository,
   ],
 })
 export class SeguridadModule {}

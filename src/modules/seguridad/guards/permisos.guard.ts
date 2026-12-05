@@ -6,9 +6,8 @@ import {
 } from "@nestjs/common";
 
 import { Reflector } from "@nestjs/core";
-import { DataSource } from "typeorm";
-
 import { RequestAutenticado } from "./jwt-auth.guard";
+import { AutorizacionRepository } from "../repositories/autorizacion.repository";
 
 import {
   PermisoRequerido,
@@ -19,7 +18,7 @@ import {
 export class PermisosGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly dataSource: DataSource,
+    private readonly autorizacion: AutorizacionRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -46,25 +45,13 @@ export class PermisosGuard implements CanActivate {
     }
 
     // Consultar la autorización actual en PostgreSQL.
-    const resultado: Array<{ autorizado: boolean }> =
-      await this.dataSource.query(
-        `
-        SELECT EXISTS (
-          SELECT 1
-          FROM new_horizons.rol_permisos_por_recurso rp
-          INNER JOIN new_horizons.permisos p
-            ON p.id_permisos = rp.id_permisos
-          INNER JOIN new_horizons.recursos rec
-            ON rec.id_recursos = rp.id_recursos
-          WHERE rp.id_rol = $1
-            AND p.tipo_permisos = $2
-            AND rec.tipo_recursos = $3
-        ) AS autorizado
-        `,
-        [usuario.id_rol, permisoRequerido.permiso, permisoRequerido.recurso],
-      );
-
-    if (!resultado[0]?.autorizado) {
+    if (
+      !(await this.autorizacion.tienePermiso(
+        usuario.id_rol,
+        permisoRequerido.permiso,
+        permisoRequerido.recurso,
+      ))
+    ) {
       throw new ForbiddenException(
         "No tiene permiso para realizar esta operación",
       );

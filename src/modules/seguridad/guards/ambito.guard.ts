@@ -6,9 +6,8 @@ import {
 } from "@nestjs/common";
 
 import { Reflector } from "@nestjs/core";
-import { DataSource } from "typeorm";
-
 import { RequestAutenticado } from "./jwt-auth.guard";
+import { AutorizacionRepository } from "../repositories/autorizacion.repository";
 
 import {
   AmbitoRequerido,
@@ -19,7 +18,7 @@ import {
 export class AmbitoGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly dataSource: DataSource,
+    private readonly autorizacion: AutorizacionRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -57,26 +56,13 @@ export class AmbitoGuard implements CanActivate {
     }
 
     // Verificar asignación vigente.
-    const resultado: Array<{ autorizado: boolean }> =
-      await this.dataSource.query(
-        `
-        SELECT EXISTS (
-          SELECT 1
-          FROM new_horizons.asignacion_expediente ae
-          WHERE ae.empleado_id = $1
-            AND ae.expediente_id = $2
-            AND ae.area_id = $3
-            AND ae.fecha_inicio <= CURRENT_TIMESTAMP
-            AND (
-              ae.fecha_fin IS NULL
-              OR ae.fecha_fin > CURRENT_TIMESTAMP
-            )
-        ) AS autorizado
-        `,
-        [usuario.id_empleado, expedienteId, ambito.areaId],
-      );
-
-    if (!resultado[0]?.autorizado) {
+    if (
+      !(await this.autorizacion.tieneAsignacionExpediente(
+        usuario.id_empleado,
+        expedienteId,
+        String(ambito.areaId),
+      ))
+    ) {
       throw new ForbiddenException(
         "No tiene una asignación vigente al expediente",
       );

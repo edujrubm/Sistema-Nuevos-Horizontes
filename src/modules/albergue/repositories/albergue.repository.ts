@@ -3,8 +3,7 @@ import { MovimientoNino } from "../entities/movimiento-nino.entity";
 import { EventoAlbergue } from "../entities/evento-albergue.entity";
 import { BeneficiariaEntity, ExpedienteEntity } from "../../beneficiarias";
 import { NinoEntity } from "../../ninos";
-import { EstadoAlbergue } from "../entities/estado-albergue.entity";
-import { ILike } from "typeorm";
+import { Usuario } from "../../seguridad/entities/usuario.entity";
 import { ErrorApi } from "../../../common/errors/error-api";
 import {
   Injectable,
@@ -69,16 +68,14 @@ export class AlbergueRepository {
     nino?: string,
   ) {
     const actor = await this.actor(m, motivo);
-    await m
-      .getRepository(EventoAlbergue)
-      .insert({
-        estanciaId: id,
-        tipo,
-        registradoPor: actor,
-        motivo,
-        movimientoId: movimiento || null,
-        ninoId: nino || null,
-      });
+    await m.getRepository(EventoAlbergue).insert({
+      estanciaId: id,
+      tipo,
+      registradoPor: actor,
+      motivo,
+      movimientoId: movimiento || null,
+      ninoId: nino || null,
+    });
   }
 
   async crearEstancia(dto: CrearEstanciaDto): Promise<ActivoAlbergue> {
@@ -116,20 +113,7 @@ export class AlbergueRepository {
           throw new ErrorApi("ESTANCIA_ACTIVA_EXISTENTE");
         }
 
-        // 3. Consultar el estado Activo
-        const estados = await manager.getRepository(EstadoAlbergue).find({
-          where: { nombre: ILike("activo") },
-          order: { id: "ASC" },
-          take: 1,
-        });
-
-        if (estados.length === 0) {
-          throw new InternalServerErrorException(
-            "No existe el estado Activo en el catálogo de Albergue",
-          );
-        }
-
-        // 4. Obtener la fecha actual de Guatemala
+        // La fecha institucional se obtiene de PostgreSQL en la transacción.
         const fechaActual = await manager.query(
           `
         SELECT
@@ -138,12 +122,11 @@ export class AlbergueRepository {
         `,
         );
 
-        // 5. Crear la estancia
+        // El estado se deriva de ingreso, egreso y movimientos; no se persiste.
         const estancia = manager.create(ActivoAlbergue, {
           beneficiariaId: dto.beneficiariaId,
           fechaIngreso: fechaActual[0].fecha,
           fechaEgreso: null,
-          estadoAlbergueId: String(estados[0].id),
         });
 
         // 6. Guardar y devolver el registro
@@ -158,14 +141,12 @@ export class AlbergueRepository {
             throw new BadRequestException(
               "El niño no pertenece al expediente o está inactivo",
             );
-          await manager
-            .getRepository(EstanciaNino)
-            .insert({
-              activoAlbergueId: guardada.id,
-              ninoId,
-              fechaIngreso: () => "clock_timestamp()",
-              registradoPor: actor,
-            });
+          await manager.getRepository(EstanciaNino).insert({
+            activoAlbergueId: guardada.id,
+            ninoId,
+            fechaIngreso: () => "clock_timestamp()",
+            registradoPor: actor,
+          });
         }
         await this.evento(
           manager,
@@ -204,6 +185,22 @@ export class AlbergueRepository {
     }
 
     return this.dataSource.transaction(async (manager) => {
+      if (
+        Boolean(dto.usuarioAsignadoId) === Boolean(dto.personaExternaNombre)
+      ) {
+        throw new BadRequestException(
+          "Selecciona una cuenta interna o registra una persona externa.",
+        );
+      }
+      let personaAsignadaNombre = dto.personaExternaNombre?.trim() ?? null;
+      if (dto.usuarioAsignadoId) {
+        const usuario = await manager.getRepository(Usuario).findOne({
+          where: { id_usuario: dto.usuarioAsignadoId, activo: true },
+        });
+        if (!usuario)
+          throw new BadRequestException("La cuenta asignada no está activa.");
+        personaAsignadaNombre = usuario.nombre_usuario;
+      }
       // 1. Bloquear la estancia para evitar operaciones simultáneas
       const estancia = await manager
         .getRepository(ActivoAlbergue)
@@ -243,7 +240,8 @@ export class AlbergueRepository {
           salida: () => "CURRENT_TIMESTAMP",
           entrada: null,
           destino: dto.destino,
-          trabajadorAsignado: dto.trabajadorAsignado ?? null,
+          usuarioAsignadoId: dto.usuarioAsignadoId ?? null,
+          personaExternaNombre: dto.personaExternaNombre?.trim() ?? null,
         })
         .returning("*")
         .execute();
@@ -255,34 +253,32 @@ export class AlbergueRepository {
           salida: row.salida,
           entrada: row.entrada,
           destino: row.destino,
-          trabajadorAsignado: row.trabajador_asignado,
+          usuarioAsignadoId: row.usuario_asignado_id,
+          personaExternaNombre: row.persona_externa_nombre,
+          personaAsignadaNombre,
         },
       ];
 
       for (const ninoId of dto.ninoIds ?? []) {
-        const estanciaNino = await manager
-          .getRepository(EstanciaNino)
-          .findOne({
-            where: {
-              activoAlbergueId: estanciaId,
-              ninoId,
-              fechaEgreso: IsNull(),
-            },
-            lock: { mode: "pessimistic_write" },
-          });
+        const estanciaNino = await manager.getRepository(EstanciaNino).findOne({
+          where: {
+            activoAlbergueId: estanciaId,
+            ninoId,
+            fechaEgreso: IsNull(),
+          },
+          lock: { mode: "pessimistic_write" },
+        });
         if (!estanciaNino)
           throw new BadRequestException(
             "La hija o hijo no pertenece a esta estancia activa",
           );
-        await manager
-          .getRepository(MovimientoNino)
-          .insert({
-            estanciaNinoId: estanciaNino.id,
-            tipo: "SALIDA_TEMPORAL",
-            destino: dto.destino,
-            responsable: dto.trabajadorAsignado,
-            registradoPor: await this.actor(manager),
-          });
+        await manager.getRepository(MovimientoNino).insert({
+          estanciaNinoId: estanciaNino.id,
+          tipo: "SALIDA_TEMPORAL",
+          destino: dto.destino,
+          responsable: personaAsignadaNombre,
+          registradoPor: await this.actor(manager),
+        });
       }
 
       await this.evento(
@@ -350,7 +346,8 @@ export class AlbergueRepository {
           salida: row.salida,
           entrada: row.entrada,
           destino: row.destino,
-          trabajadorAsignado: row.trabajador_asignado,
+          usuarioAsignadoId: row.usuario_asignado_id,
+          personaExternaNombre: row.persona_externa_nombre,
         }),
       );
 
@@ -418,20 +415,7 @@ export class AlbergueRepository {
         throw new ErrorApi("SALIDA_TEMPORAL_EXISTENTE");
       }
 
-      // 4. Consultar el estado Inactivo
-      const estados = await manager.getRepository(EstadoAlbergue).find({
-        where: { nombre: ILike("inactivo") },
-        order: { id: "ASC" },
-        take: 1,
-      });
-
-      if (estados.length === 0) {
-        throw new InternalServerErrorException(
-          "No existe el estado Inactivo en el catálogo de Albergue",
-        );
-      }
-
-      // 5. Obtener la fecha actual de Guatemala
+      // Obtener la fecha institucional autoritativa de PostgreSQL.
       const fechaActual = await manager.query(
         `
       SELECT
@@ -440,9 +424,8 @@ export class AlbergueRepository {
       `,
       );
 
-      // 6. Actualizar la estancia
+      // El egreso cierra la estancia; no existe un estado redundante que actualizar.
       estancia.fechaEgreso = fechaActual[0].fecha;
-      estancia.estadoAlbergueId = String(estados[0].id);
 
       await this.actor(manager);
       await manager.query("SELECT set_config('new_horizons.motivo',$1,true)", [
@@ -558,14 +541,12 @@ export class AlbergueRepository {
         },
       ];
 
-      await manager
-        .getRepository(EstanciaNino)
-        .insert({
-          activoAlbergueId: estanciaId,
-          ninoId: resultado[0].id,
-          fechaIngreso: () => "clock_timestamp()",
-          registradoPor: actor,
-        });
+      await manager.getRepository(EstanciaNino).insert({
+        activoAlbergueId: estanciaId,
+        ninoId: resultado[0].id,
+        fechaIngreso: () => "clock_timestamp()",
+        registradoPor: actor,
+      });
       await this.evento(
         manager,
         estanciaId,

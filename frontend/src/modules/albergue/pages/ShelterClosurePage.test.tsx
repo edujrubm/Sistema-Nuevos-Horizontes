@@ -46,7 +46,7 @@ describe("ShelterClosurePage", () => {
           beneficiariaId: "16",
           fechaIngreso: "2026-11-09",
           fechaEgreso: null,
-          estadoAlbergueId: "1",
+          estado: "ACTIVA",
         },
       ],
     });

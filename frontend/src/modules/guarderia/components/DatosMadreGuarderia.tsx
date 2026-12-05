@@ -24,6 +24,9 @@ export function DatosMadreGuarderia({
           madre.
         </p>
       )}
+      {madre && !madre.cuiEnmascarado && madre.fichaInicial?.tieneDocumentoAlternativo === false && (
+        <p role="status">No se ha registrado DPI ni otro documento de identificación de la madre.</p>
+      )}
       {campos.map(([etiqueta, valor]) => (
         <label key={etiqueta}>
           {etiqueta}

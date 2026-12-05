@@ -18,22 +18,19 @@ export class DocumentosService {
     readonly ambito: AmbitoLocalService,
     readonly repository: DocumentosRepository,
   ) {}
-  private async comprobar(formularioId: string) {
-    const f = await this.repo.formulario(formularioId);
-    const area = await this.repository.areaNombre(f.area_id);
+  private async comprobar(expedienteId: string, areaId: string) {
+    const area = await this.repository.areaNombre(areaId);
     if (!area) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
+    if (area === "Albergue Temporal") throw new ErrorApi("AREA_NO_AUTORIZADA");
     this.ambito.comprobar(area);
-    if (f.tipo === "GUARDERIA") {
-      const inscrito = await this.repository.inscrito(f.nino_id);
-      if (!inscrito) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    }
-    return f;
+    return { expedienteId, areaId };
   }
   private presentar(d: Record<string, unknown>): Record<string, unknown> {
     // Una lista explícita evita publicar columnas internas o retiradas del esquema.
     const campos = [
       "id",
-      "formulario_id",
+      "expediente_id",
+      "area_id",
       "categoria",
       "mime",
       "tamano_bytes",
@@ -62,12 +59,13 @@ export class DocumentosService {
   async obtener(id: string) {
     const d = await this.repository.documento(id);
     if (!d) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    await this.comprobar(d.formulario_id);
+    await this.comprobar(d.expediente_id, d.area_id);
     return this.presentar({ ...d });
   }
   async contexto(id: string) {
     await this.repo.expediente(id);
     const area = this.ambito.area();
+    if (area === "Albergue Temporal") throw new ErrorApi("AREA_NO_AUTORIZADA");
     return {
       ...(await this.repository.contexto(id, area)),
       area,
@@ -79,7 +77,9 @@ export class DocumentosService {
   }
   async listar(id: string, q: DocumentosListaDto) {
     await this.repo.expediente(id);
-    const result = await this.repository.listar(id, q, this.ambito.area());
+    const area = this.ambito.area();
+    if (area === "Albergue Temporal") throw new ErrorApi("AREA_NO_AUTORIZADA");
+    const result = await this.repository.listar(id, q, area);
     return {
       ...result,
       datos: result.datos.map((d) => this.presentar({ ...d })),
@@ -87,7 +87,11 @@ export class DocumentosService {
   }
   async versiones(id: string) {
     const d = await this.obtener(id);
-    const result = await this.repository.versiones(id, String(d.formularioId));
+    const result = await this.repository.versiones(
+      id,
+      String(d.expedienteId),
+      String(d.areaId),
+    );
     return {
       ...result,
       datos: result.datos.map((row: Record<string, unknown>) =>
@@ -100,7 +104,7 @@ export class DocumentosService {
     if (!dto.motivo?.trim()) throw new ErrorApi("CAMPO_OBLIGATORIO");
     const d = await this.obtener(id);
     return this.presentar({
-      ...(await this.repository.anular(id, String(d.formularioId), dto)),
+      ...(await this.repository.anular(id, dto)),
     });
   }
   async archivo(id: string) {

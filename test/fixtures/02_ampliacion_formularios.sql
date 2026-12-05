@@ -214,18 +214,6 @@ CREATE TABLE new_horizons.psicologia_examen_mental (
   insight text
 );
 
-CREATE TABLE new_horizons.datos_generales_atencion (
-  formulario_id bigint PRIMARY KEY REFERENCES new_horizons.formulario_area,
-  sexo_registrado text,
-  religion text,
-  nacimiento_lugar_descripcion text,
-  escolaridad_id bigint REFERENCES new_horizons.nivel_estudio,
-  ocupacion_id bigint REFERENCES new_horizons.ocupacion,
-  estado_civil_id bigint REFERENCES new_horizons.estado_civil,
-  residencia_id bigint REFERENCES new_horizons.residencia,
-  telefono_contacto text
-);
-
 CREATE TABLE new_horizons.familiar_declarado (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   formulario_id bigint NOT NULL REFERENCES new_horizons.formulario_area,
@@ -455,8 +443,6 @@ CREATE TRIGGER auditoria AFTER INSERT OR UPDATE ON new_horizons.expediente FOR E
 CREATE TRIGGER sin_borrado BEFORE DELETE ON new_horizons.expediente FOR EACH ROW EXECUTE FUNCTION new_horizons.impedir_borrado();
 CREATE TRIGGER auditoria AFTER INSERT OR UPDATE ON new_horizons.formulario_area FOR EACH ROW EXECUTE FUNCTION new_horizons.auditar();
 CREATE TRIGGER sin_borrado BEFORE DELETE ON new_horizons.formulario_area FOR EACH ROW EXECUTE FUNCTION new_horizons.impedir_borrado();
-CREATE TRIGGER auditoria AFTER INSERT OR UPDATE ON new_horizons.datos_generales_atencion FOR EACH ROW EXECUTE FUNCTION new_horizons.auditar();
-CREATE TRIGGER sin_borrado BEFORE DELETE ON new_horizons.datos_generales_atencion FOR EACH ROW EXECUTE FUNCTION new_horizons.impedir_borrado();
 CREATE TRIGGER auditoria AFTER INSERT OR UPDATE ON new_horizons.familiar_declarado FOR EACH ROW EXECUTE FUNCTION new_horizons.auditar();
 CREATE TRIGGER sin_borrado BEFORE DELETE ON new_horizons.familiar_declarado FOR EACH ROW EXECUTE FUNCTION new_horizons.impedir_borrado();
 CREATE TRIGGER auditoria AFTER INSERT OR UPDATE ON new_horizons.psicologia_examen_mental FOR EACH ROW EXECUTE FUNCTION new_horizons.auditar();
@@ -486,7 +472,6 @@ CREATE TRIGGER sin_borrado BEFORE DELETE ON new_horizons.movimiento_nino FOR EAC
 CREATE TRIGGER versionar BEFORE UPDATE ON new_horizons.expediente FOR EACH ROW EXECUTE FUNCTION new_horizons.preparar_version();
 CREATE TRIGGER versionar BEFORE UPDATE ON new_horizons.formulario_area FOR EACH ROW EXECUTE FUNCTION new_horizons.preparar_version();
 CREATE TRIGGER versionar BEFORE UPDATE ON new_horizons.entrada_evolutiva FOR EACH ROW EXECUTE FUNCTION new_horizons.preparar_version();
-CREATE TRIGGER version_cabecera AFTER INSERT OR UPDATE ON new_horizons.datos_generales_atencion FOR EACH ROW EXECUTE FUNCTION new_horizons.tocar_cabecera();
 CREATE TRIGGER version_cabecera AFTER INSERT OR UPDATE ON new_horizons.familiar_declarado FOR EACH ROW EXECUTE FUNCTION new_horizons.tocar_cabecera();
 CREATE TRIGGER version_cabecera AFTER INSERT OR UPDATE ON new_horizons.psicologia_examen_mental FOR EACH ROW EXECUTE FUNCTION new_horizons.tocar_cabecera();
 CREATE TRIGGER version_cabecera AFTER INSERT OR UPDATE ON new_horizons.psicologia_mujer FOR EACH ROW EXECUTE FUNCTION new_horizons.tocar_cabecera();
@@ -565,7 +550,6 @@ BEGIN
  RAISE EXCEPTION 'No se permite trasladar registros entre formularios'; END IF;
  RETURN NEW;
 END $$;
-CREATE TRIGGER origen_inmutable BEFORE UPDATE ON new_horizons.datos_generales_atencion FOR EACH ROW EXECUTE FUNCTION new_horizons.proteger_origen();
 CREATE TRIGGER origen_inmutable BEFORE UPDATE ON new_horizons.familiar_declarado FOR EACH ROW EXECUTE FUNCTION new_horizons.proteger_origen();
 CREATE TRIGGER origen_inmutable BEFORE UPDATE ON new_horizons.psicologia_examen_mental FOR EACH ROW EXECUTE FUNCTION new_horizons.proteger_origen();
 CREATE TRIGGER origen_inmutable BEFORE UPDATE ON new_horizons.psicologia_mujer FOR EACH ROW EXECUTE FUNCTION new_horizons.proteger_origen();

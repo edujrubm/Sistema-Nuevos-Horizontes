@@ -8,9 +8,9 @@ import {
   Req,
   UseGuards,
   Param,
-  ParseIntPipe,
   Patch,
 } from "@nestjs/common";
+import { ParseBigIntIdPipe } from "../../common/pipes/parse-bigint-id.pipe";
 
 import { SeguridadService } from "./seguridad.service";
 import { LoginDto } from "./dto/login.dto";
@@ -21,9 +21,7 @@ import { PermisosGuard } from "./guards/permisos.guard";
 import { RequierePermiso } from "./decorators/requiere-permiso.decorator";
 import { CambiarContrasenaDto } from "./dto/cambiar-contrasena.dto";
 
-
 import { PermitirCambioContrasenaPendiente } from "./decorators/permitir-cambio-contrasena-pendiente.decorator";
-
 
 @Controller("seguridad")
 export class SeguridadController {
@@ -64,26 +62,26 @@ export class SeguridadController {
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso("inhabilitar", "usuarios")
   async desactivarUsuario(
-    @Param("id", ParseIntPipe) id: number,
+    @Param("id", ParseBigIntIdPipe) id: string,
     @Req() request: RequestAutenticado,
   ) {
     return this.seguridadService.desactivarUsuario(
-      String(id),
+      id,
       request.usuario!.id_usuario,
     );
   }
 
   // Reactivar una cuenta desactivada administrativamente.
-  @Patch('usuarios/:id/reactivar')
+  @Patch("usuarios/:id/reactivar")
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, PermisosGuard)
-  @RequierePermiso('habilitar', 'usuarios')
+  @RequierePermiso("habilitar", "usuarios")
   async reactivarUsuario(
-    @Param('id', ParseIntPipe) id: number,
+    @Param("id", ParseBigIntIdPipe) id: string,
     @Req() request: RequestAutenticado,
   ) {
     return this.seguridadService.reactivarUsuario(
-      String(id),
+      id,
       request.usuario!.id_usuario,
     );
   }

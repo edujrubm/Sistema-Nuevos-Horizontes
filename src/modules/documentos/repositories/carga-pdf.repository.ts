@@ -22,23 +22,12 @@ export class CargaPdfRepository {
     return this.repo.transaction(
       dto.motivoCambio ?? "Carga de PDF del área",
       async (m, actor) => {
-        const f = await this.repo.formulario(dto.formularioId, m, true);
-        if (f.beneficiaria_id !== beneficiaria)
-          throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-        const area = await this.documentos.areaNombre(f.area_id, m);
+        const expedienteId = await this.repo.expediente(beneficiaria, m);
+        const nombreArea = this.ambito.area();
+        if (nombreArea === "Albergue Temporal")
+          throw new ErrorApi("AREA_NO_AUTORIZADA");
+        const area = await this.documentos.areaPorNombre(nombreArea, m);
         if (!area) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-        this.ambito.comprobar(area);
-        // Social adjunta la copia firmada después de confirmar la ficha.
-        if (
-          f.tipo === "SOCIAL" &&
-          f.estado_codigo !==
-            (process.env.FORM_CONFIRMED_STATE_CODE || "CONFIRMADO")
-        )
-          throw new ErrorApi("ESTADO_NO_PERMITIDO");
-        if (f.tipo === "GUARDERIA") {
-          const inscrito = await this.documentos.inscrito(f.nino_id, m);
-          if (!inscrito) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-        }
         let versionDocumento = 1;
         let nombreDocumento = dto.nombreDocumento?.trim() ?? null;
         if (dto.documentoAnteriorId) {
@@ -49,7 +38,8 @@ export class CargaPdfRepository {
           );
           if (
             !anterior ||
-            anterior.formulario_id !== f.id ||
+            anterior.expediente_id !== expedienteId ||
+            anterior.area_id !== area.id ||
             anterior.anulado_en
           )
             throw new ErrorApi("RELACION_INCOMPATIBLE");
@@ -61,7 +51,8 @@ export class CargaPdfRepository {
           nombreDocumento ??= anterior.nombre_documento;
         }
         const doc = await m.getRepository(DocumentoArea).save({
-          formulario_id: f.id,
+          expediente_id: expedienteId,
+          area_id: area.id,
           categoria: dto.categoria,
           objeto_privado: metadata.key,
           mime: "application/pdf",
@@ -76,9 +67,8 @@ export class CargaPdfRepository {
         });
         return {
           id: doc.id,
-          formularioId: f.id,
-          areaId: f.area_id,
-          expedienteId: f.expediente_id,
+          areaId: area.id,
+          expedienteId,
           categoria: dto.categoria,
           mime: "application/pdf",
           tamanoBytes: String(metadata.tamanoBytes),

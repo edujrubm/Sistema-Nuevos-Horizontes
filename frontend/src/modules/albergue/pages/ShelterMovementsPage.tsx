@@ -33,7 +33,6 @@ export function ShelterMovementsPage() {
   const [stayId, setStayId] = useState("");
   const [destination, setDestination] = useState("");
   const [worker, setWorker] = useState("");
-  const [leftAlone, setLeftAlone] = useState(false);
   const [ninoIds, setNinoIds] = useState<string[]>([]);
   const [returnCandidate, setReturnCandidate] =
     useState<PendingTemporaryExit>();
@@ -57,14 +56,13 @@ export function ShelterMovementsPage() {
     mutationFn: () =>
       createTemporaryExit(stayId, {
         destino: destination.trim(),
-        trabajadorAsignado: leftAlone ? "Salió sola" : worker.trim(),
+        personaExternaNombre: worker.trim(),
         ninoIds,
       }),
     onSuccess: async () => {
       setStayId("");
       setDestination("");
       setWorker("");
-      setLeftAlone(false);
       setNinoIds([]);
       await queryClient.invalidateQueries({ queryKey: ["shelter"] });
     },
@@ -80,10 +78,9 @@ export function ShelterMovementsPage() {
   const destinationError = destination.trim()
     ? undefined
     : "El destino es obligatorio.";
-  const workerError =
-    !leftAlone && !worker.trim()
-      ? "La trabajadora o el trabajador asignado es obligatorio."
-      : undefined;
+  const workerError = worker.trim()
+    ? undefined
+    : "La persona externa asignada es obligatoria.";
   const selectedStay = activeStays.find((stay) => stay.id === stayId);
   const children = selectedStay?.acompanantes ?? [];
   const loadError = staysQuery.error ?? pendingQuery.error;
@@ -150,25 +147,13 @@ export function ShelterMovementsPage() {
                 required
               />
               <TextField
-                label="Trabajadora o trabajador asignado"
+                label="Persona externa asignada"
                 value={worker}
                 maxLength={200}
                 error={worker && workerError ? workerError : undefined}
                 onChange={(event) => setWorker(event.target.value)}
-                disabled={leftAlone}
-                required={!leftAlone}
+                required
               />
-              <label className="shelter-checkbox">
-                <input
-                  type="checkbox"
-                  checked={leftAlone}
-                  onChange={(event) => {
-                    setLeftAlone(event.target.checked);
-                    if (event.target.checked) setWorker("");
-                  }}
-                />{" "}
-                Salió sola
-              </label>
               {children.length > 0 ? (
                 <fieldset className="shelter-children-selector">
                   <legend>¿Quiénes salen con la beneficiaria?</legend>

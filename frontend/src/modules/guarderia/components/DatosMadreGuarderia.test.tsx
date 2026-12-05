@@ -38,4 +38,15 @@ describe("Madre desde el expediente de ficha inicial", () => {
       screen.getByText(/No hay una ficha inicial disponible/),
     ).toBeInTheDocument();
   });
+  it("avisa si no hay DPI ni documento alternativo sin ocultar los datos", () => {
+    render(<DatosMadreGuarderia persona={{ ...persona, cuiEnmascarado: null,
+      fichaInicial: { id: "1", correlativo: "FI-1", tieneDocumentoAlternativo: false } }} />);
+    expect(screen.getByRole("status")).toHaveTextContent(/No se ha registrado DPI ni otro documento/);
+    expect(screen.getByText(persona.nombre)).toBeInTheDocument();
+  });
+  it("no afirma ausencia de documento cuando existe uno alternativo", () => {
+    render(<DatosMadreGuarderia persona={{ ...persona, cuiEnmascarado: null,
+      fichaInicial: { id: "1", correlativo: "FI-1", tieneDocumentoAlternativo: true } }} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
 });

@@ -24,7 +24,11 @@ export interface Hijo {
 }
 export interface Entrada {
   id: string;
-  formularioId: string;
+  expedienteId: string;
+  areaId: string;
+  ninoId?: string | null;
+  tipoAccionCodigo: string;
+  tipoAccionNombre: string;
   accion: string;
   contenido: string;
   fechaAtencion: string;

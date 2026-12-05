@@ -96,6 +96,41 @@ describe("AdmissionWizardPage", () => {
     });
   });
 
+  it("avisa cuando no hay identificación sin impedir continuar", async () => {
+    apiMocks.getAdmission.mockResolvedValue(
+      admission([
+        {
+          seccion: "identificacion",
+          contenido: { tipoDocumento: "SIN_DOCUMENTO" },
+        },
+      ]),
+    );
+    renderWizard(true);
+    expect(
+      await screen.findByText(/No se ha registrado DPI ni otro documento/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Siguiente" })).toBeEnabled();
+  });
+
+  it("no muestra aviso si hay documento alternativo", async () => {
+    apiMocks.getAdmission.mockResolvedValue(
+      admission([
+        {
+          seccion: "identificacion",
+          contenido: {
+            tipoDocumento: "PASAPORTE",
+            documentoAlternativo: "Pasaporte ficticio",
+          },
+        },
+      ]),
+    );
+    renderWizard(true);
+    await screen.findByRole("heading", { name: "Datos de identificación" });
+    expect(
+      screen.queryByText(/No se ha registrado DPI ni otro documento/),
+    ).not.toBeInTheDocument();
+  });
+
   it("guarda la primera visita al presionar Siguiente y después avanza", async () => {
     renderWizard();
     expect(

@@ -13,12 +13,15 @@ import {
 export { ListaDto } from "../../../common/dto/pagina.dto";
 export class EvolucionListaDto extends ListaDto {
   @IsOptional() @IsString() @MaxLength(100) area?: string;
-  @IsOptional() @IsPgId() formularioId?: string;
   @IsOptional() @IsPgId() hijoId?: string;
 }
 export { TransicionDto } from "../../../common/dto/version.dto";
 export class CrearEntradaDto {
-  @IsPgId() formularioId!: string;
+  @IsString()
+  @Matches(/^[A-Z0-9_]+$/)
+  @MaxLength(60)
+  tipoAccionCodigo!: string;
+  @IsOptional() @IsPgId() hijoId?: string;
   @IsString() @Matches(/\S/) @MaxLength(200) accion!: string;
   @IsString() @Matches(/\S/) @MaxLength(20000) contenido!: string;
   @IsISO8601({ strict: true })

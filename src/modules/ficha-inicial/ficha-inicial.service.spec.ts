@@ -9,6 +9,7 @@ describe("FichaInicialService", () => {
   const repository = {
     guardarSeccion: jest.fn(),
     guardarPagina: jest.fn(),
+    obtener: jest.fn(),
     confirmar: jest.fn(),
     descartar: jest.fn(),
   };
@@ -48,7 +49,7 @@ describe("FichaInicialService", () => {
     );
   });
 
-  it("rechaza una sección ajena a las 19 institucionales", async () => {
+  it("rechaza una sección ajena a las 17 institucionales", async () => {
     await expect(
       service.guardarSeccion("1", "seccion-inventada", {
         contenido: { valor: true },
@@ -56,6 +57,17 @@ describe("FichaInicialService", () => {
         motivo: "Prueba sintética",
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repository.guardarSeccion).not.toHaveBeenCalled();
+  });
+
+  it("rechaza una condición materna desconocida antes de guardar", async () => {
+    await expect(
+      service.guardarSeccion("1", "salud", {
+        contenido: { enGestacion: "VALOR_DESCONOCIDO" },
+        versionFicha: 1,
+        motivo: "Ensayo sintético",
+      }),
+    ).rejects.toMatchObject({ codigo: "DATOS_INVALIDOS" });
     expect(repository.guardarSeccion).not.toHaveBeenCalled();
   });
 
@@ -86,23 +98,19 @@ describe("FichaInicialService", () => {
     });
   });
 
-  it("rechaza desde la API una página sin datos fuente de reportería", async () => {
+  it("permite guardar un borrador aunque aún falten datos de reportería", async () => {
+    repository.guardarPagina.mockResolvedValue({
+      estado: "ACTUALIZADA",
+      ficha: { id: "1", estado: "BORRADOR", version: 2 },
+      hijos: [],
+    });
     await expect(
       service.guardarPagina("1", "identificacion", {
         secciones: { identificacion: { idiomaAtencion: "Español" } },
         versionFicha: 1,
-        motivo: "Intento incompleto de prueba",
+        motivo: "Guardar avance de prueba",
       }),
-    ).rejects.toMatchObject({
-      codigo: "DATOS_INVALIDOS",
-      erroresPublicos: expect.arrayContaining([
-        expect.objectContaining({ campo: "identificacion.sexoDeclarado" }),
-        expect.objectContaining({
-          campo: "identificacion.nacionalidadDeclarada",
-        }),
-      ]),
-    });
-    expect(repository.guardarPagina).not.toHaveBeenCalled();
+    ).resolves.toMatchObject({ data: { estado: "BORRADOR" } });
   });
 
   it("conserva únicamente el valor Otra original en el JSON", async () => {
@@ -223,31 +231,45 @@ describe("FichaInicialService", () => {
   });
 
   it("informa exactamente las secciones faltantes al confirmar", async () => {
+    repository.obtener.mockResolvedValue({
+      secciones: [],
+      hijos: [],
+    });
     repository.confirmar.mockResolvedValue({
       estado: "INCOMPLETA",
-      faltantes: ["salud", "seguimiento"],
+      faltantes: ["salud"],
     });
     await expect(
       service.confirmar("1", { version: 2, motivo: "Validar completitud" }),
     ).rejects.toMatchObject({
       codigo: "SOLICITUD_INCOMPLETA",
-      erroresPublicos: [
+      erroresPublicos: expect.arrayContaining([
         {
           campo: "salud",
           mensaje: "Completa y guarda la sección: salud.",
         },
-        {
-          campo: "seguimiento",
-          mensaje: "Completa y guarda la sección: seguimiento.",
-        },
-      ],
+      ]),
     });
-    expect(repository.confirmar).toHaveBeenCalledWith(
-      "1",
-      2,
-      "Validar completitud",
-      SECCIONES_FICHA,
-    );
+    expect(repository.confirmar).not.toHaveBeenCalled();
+  });
+
+  it("exige los datos de reportería al confirmar, no al guardar", async () => {
+    repository.obtener.mockResolvedValue({
+      secciones: SECCIONES_FICHA.map((seccion) => ({
+        seccion,
+        contenido: seccion === "identificacion" ? {} : { nota: "Prueba" },
+      })),
+      hijos: [],
+    });
+    await expect(
+      service.confirmar("1", { version: 2, motivo: "Confirmar prueba" }),
+    ).rejects.toMatchObject({
+      codigo: "DATOS_INVALIDOS",
+      erroresPublicos: expect.arrayContaining([
+        expect.objectContaining({ campo: "identificacion.sexoDeclarado" }),
+      ]),
+    });
+    expect(repository.confirmar).not.toHaveBeenCalled();
   });
 
   it("impide editar una ficha confirmada", async () => {

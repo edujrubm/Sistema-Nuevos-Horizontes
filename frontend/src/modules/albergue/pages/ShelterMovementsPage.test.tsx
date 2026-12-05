@@ -49,7 +49,7 @@ describe("ShelterMovementsPage", () => {
           beneficiariaId: "16",
           fechaIngreso: "2026-11-09",
           fechaEgreso: null,
-          estadoAlbergueId: "1",
+          estado: "ACTIVA",
           acompanantes: [{ id: "23", nombre: "Hija sintética" }],
         },
       ],
@@ -62,7 +62,9 @@ describe("ShelterMovementsPage", () => {
         beneficiariaNombre: "Beneficiaria sintética",
         fechaSalida: "2026-11-09T16:00:00.000Z",
         destino: "Centro de salud",
-        trabajadorAsignado: null,
+        usuarioAsignadoId: null,
+        personaExternaNombre: "Persona externa sintética",
+        personaAsignadaNombre: "Persona externa sintética",
       },
     ]);
     apiMocks.createTemporaryExit.mockResolvedValue({ id: "15" });
@@ -82,7 +84,10 @@ describe("ShelterMovementsPage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /destino/i }), {
       target: { value: "Centro de salud" },
     });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Salió sola" }));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /persona externa asignada/i }),
+      { target: { value: "Persona externa sintética" } },
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Registrar salida temporal" }),
     );
@@ -90,7 +95,7 @@ describe("ShelterMovementsPage", () => {
     await waitFor(() =>
       expect(apiMocks.createTemporaryExit).toHaveBeenCalledWith("8", {
         destino: "Centro de salud",
-        trabajadorAsignado: "Salió sola",
+        personaExternaNombre: "Persona externa sintética",
         ninoIds: ["23"],
       }),
     );

@@ -137,37 +137,35 @@ WHERE b.cui LIKE 'TEST-CUI-P1-%'
     WHERE e.beneficiaria_id = b.id_beneficiaria
   );
 
-INSERT INTO new_horizons.ficha_inicial(
-  correlativo_ficha, lugar, fecha, analisis_riesgo, plan_seguridad,
-  entrevista_inicial, seguimiento, observaciones, expediente_id
-)
+INSERT INTO new_horizons.ficha_atencion(correlativo, lugar, fecha, expediente_id, tipo)
 SELECT
   'TEST-FI-' || right(b.cui, 3),
   'Centro de ensayo',
   clock_timestamp(),
-  'Contenido sintético para pruebas',
-  'Plan sintético para pruebas',
-  'Entrevista sintética',
-  'Seguimiento sintético',
-  'Registro sin datos personales reales',
-  e.id_expediente
+  e.id_expediente,
+  'INICIAL'
 FROM new_horizons.beneficiaria b
 JOIN new_horizons.expediente e ON e.beneficiaria_id = b.id_beneficiaria
 WHERE b.cui IN ('TEST-CUI-P1-001', 'TEST-CUI-P1-002', 'TEST-CUI-P1-003')
   AND NOT EXISTS (
-    SELECT 1 FROM new_horizons.ficha_inicial f
-    WHERE f.correlativo_ficha = 'TEST-FI-' || right(b.cui, 3)
+    SELECT 1 FROM new_horizons.ficha_atencion f
+    WHERE f.correlativo = 'TEST-FI-' || right(b.cui, 3)
   );
 
-INSERT INTO new_horizons.ficha_inicial_seccion(ficha_inicial_id, seccion, contenido)
-SELECT f.id_ficha_inicial, dato.seccion, dato.contenido::jsonb
-FROM new_horizons.ficha_inicial f
+INSERT INTO new_horizons.ficha_atencion_seccion(ficha_atencion_id, seccion, contenido)
+SELECT f.id_ficha_atencion, dato.seccion, dato.contenido::jsonb
+FROM new_horizons.ficha_atencion f
 CROSS JOIN (VALUES
   ('datos-generales', '{"nota":"Contenido sintetico"}'),
-  ('riesgo', '{"nivel":"PRUEBA","nota":"Sin valor clinico"}')
+  ('riesgo', '{"nivel":"PRUEBA","nota":"Sin valor clinico"}'),
+  ('motivo-consulta', '{"relato":"Detalle sintético del motivo de visita."}'),
+  ('analisis-riesgo', '{"analisis":"Contenido sintético para pruebas."}'),
+  ('plan-seguridad', '{"plan":"Plan sintético para pruebas."}'),
+  ('entrevista-inicial', '{"detalle":"Entrevista sintética."}'),
+  ('observaciones', '{"detalle":"Registro sin datos personales reales."}')
 ) dato(seccion, contenido)
-WHERE f.correlativo_ficha LIKE 'TEST-FI-%'
-ON CONFLICT (ficha_inicial_id, seccion) DO NOTHING;
+WHERE f.tipo='INICIAL' AND f.correlativo LIKE 'TEST-FI-%'
+ON CONFLICT (ficha_atencion_id, seccion) DO NOTHING;
 
 INSERT INTO new_horizons.nino(cui, nombre, fecha_nac, reconocido, genero, expediente_id)
 SELECT dato.cui, dato.nombre, dato.fecha_nac::date, dato.reconocido, dato.genero, e.id_expediente

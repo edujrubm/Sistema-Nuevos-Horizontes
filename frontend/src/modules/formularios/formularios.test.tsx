@@ -201,6 +201,9 @@ describe("Formularios", () => {
     expect(await screen.findByText("Ficha confirmada.")).toBeVisible();
   });
   it("Nueva entrada envía acción, profesional y fecha ISO y conserva datos al fallar", async () => {
+    vi.spyOn(api, "tiposAccion").mockResolvedValue({
+      data: [{ codigo: "AREA_LEGAL", nombre: "Área legal" }],
+    });
     const call = vi.spyOn(api, "crearEntrada").mockRejectedValue(
       new ApiError({
         estado: 400,
@@ -218,9 +221,9 @@ describe("Formularios", () => {
         guardar={() => {}}
       />,
     );
-    await userEvent.type(
-      screen.getByLabelText("Identificador de ficha confirmada"),
-      "12",
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Tipo de acción"),
+      "AREA_LEGAL",
     );
     await userEvent.type(
       screen.getByLabelText("Identificador del profesional"),
@@ -245,7 +248,7 @@ describe("Formularios", () => {
     expect(call).toHaveBeenCalledWith(
       "100",
       expect.objectContaining({
-        formularioId: "12",
+        tipoAccionCodigo: "AREA_LEGAL",
         accion: "Asesoría",
         profesionalId: "1",
         fechaAtencion: expect.stringMatching(/Z$/),

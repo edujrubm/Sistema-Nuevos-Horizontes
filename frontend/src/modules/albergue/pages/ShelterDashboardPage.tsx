@@ -38,7 +38,9 @@ function companionDetails(stay: ShelterStay) {
 
   if (stay.fechaEgreso) {
     return vinculados.length > 0
-      ? [`Acompañantes en el egreso (${childCount(vinculados.length)}): ${vinculados.map((child) => child.nombre).join(", ")}`]
+      ? [
+          `Acompañantes en el egreso (${childCount(vinculados.length)}): ${vinculados.map((child) => child.nombre).join(", ")}`,
+        ]
       : ["Egresó sin hijas ni hijos acompañantes"];
   }
 
@@ -54,14 +56,16 @@ function companionDetails(stay: ShelterStay) {
             `Acompañantes que permanecen en Albergue (${childCount(permanecen.length)}): ${permanecen.map((child) => child.nombre).join(", ")}`,
           ]
         : []),
-      ...(stay.trabajadorAsignado
-        ? [`Responsable de salida: ${stay.trabajadorAsignado}`]
+      ...(stay.personaAsignadaNombre
+        ? [`Responsable de salida: ${stay.personaAsignadaNombre}`]
         : []),
     ];
   }
 
   return activos.length > 0
-    ? [`Acompañantes en Albergue (${childCount(activos.length)}): ${activos.map((child) => child.nombre).join(", ")}`]
+    ? [
+        `Acompañantes en Albergue (${childCount(activos.length)}): ${activos.map((child) => child.nombre).join(", ")}`,
+      ]
     : ["Sin hijas ni hijos acompañantes en Albergue"];
 }
 
@@ -78,8 +82,7 @@ export function ShelterDashboardPage() {
   });
   const staysQuery = useQuery({
     queryKey: ["shelter", "stays", filters],
-    queryFn: ({ signal }) =>
-      listShelterStays(signal, filters),
+    queryFn: ({ signal }) => listShelterStays(signal, filters),
   });
   const recent = useQuery({
     queryKey: ["shelter", "recent"],
@@ -186,16 +189,34 @@ export function ShelterDashboardPage() {
             <div className="shelter-tabs">
               {[
                 { estado: "ACTIVAS", presencia: "SITIO", texto: "En sitio" },
-                { estado: "ACTIVAS", presencia: "SALIDA", texto: "Con salida registrada" },
-                { estado: "FINALIZADAS", presencia: "TODOS", texto: "Egresadas" },
+                {
+                  estado: "ACTIVAS",
+                  presencia: "SALIDA",
+                  texto: "Con salida registrada",
+                },
+                {
+                  estado: "FINALIZADAS",
+                  presencia: "TODOS",
+                  texto: "Egresadas",
+                },
                 { estado: "TODAS", presencia: "TODOS", texto: "Todos" },
               ].map((tab) => (
                 <button
                   type="button"
-                  className={filters.estado === tab.estado && filters.presencia === tab.presencia ? "active" : ""}
+                  className={
+                    filters.estado === tab.estado &&
+                    filters.presencia === tab.presencia
+                      ? "active"
+                      : ""
+                  }
                   key={tab.texto}
                   onClick={() =>
-                    setFilters({ ...filters, estado: tab.estado, presencia: tab.presencia, pagina: 1 })
+                    setFilters({
+                      ...filters,
+                      estado: tab.estado,
+                      presencia: tab.presencia,
+                      pagina: 1,
+                    })
                   }
                 >
                   {tab.texto}

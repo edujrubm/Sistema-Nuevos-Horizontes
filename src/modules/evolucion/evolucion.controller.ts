@@ -19,6 +19,10 @@ import {
 @Controller("v1")
 export class EvolucionController {
   constructor(readonly service: EvolucionService) {}
+  @Get("tipos-acciones-evolutivas")
+  tiposAccion() {
+    return this.service.tiposAccion();
+  }
   @Get("beneficiarias/:id/hoja-evolutiva") evolucion(
     @Param("id", BigintIdPipe) id: string,
     @Query() q: EvolucionListaDto,

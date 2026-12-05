@@ -1,9 +1,9 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Patch,
+  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
@@ -13,33 +13,33 @@ import {
   RequestAutenticado,
 } from "../seguridad/guards/jwt-auth.guard";
 import { ActualizarEtiquetaOtroDto } from "./dto/actualizar-etiqueta-otro.dto";
+import { ConsultarReporteAdministracionDto } from "./dto/consultar-reporte-administracion.dto";
+import { ReportesAdministracionGuard } from "./guards/reportes-administracion.guard";
 import { ReportesService } from "./reportes.service";
 
-@Controller("v1/reportes/valores-otros")
-@UseGuards(JwtAuthGuard)
+@Controller("v1/reportes")
+@UseGuards(JwtAuthGuard, ReportesAdministracionGuard)
 export class ReportesController {
   constructor(private readonly service: ReportesService) {}
 
-  private exigirAdministracion(request: RequestAutenticado) {
-    if (request.usuario?.tipo_rol !== "administrador_general")
-      throw new ForbiddenException(
-        "Esta operación requiere el rol Administrador General.",
-      );
-    return request.usuario;
+  @Get("administracion")
+  consultarAdministracion(@Query() filtro: ConsultarReporteAdministracionDto) {
+    return this.service.consultarAdministracion(filtro);
   }
 
-  @Get()
-  listar(@Req() request: RequestAutenticado) {
-    this.exigirAdministracion(request);
+  @Get("valores-otros")
+  listar() {
     return this.service.listarValoresOtros();
   }
 
-  @Patch("etiqueta")
+  @Patch("valores-otros/etiqueta")
   actualizarEtiqueta(
     @Body() entrada: ActualizarEtiquetaOtroDto,
     @Req() request: RequestAutenticado,
   ) {
-    const administrador = this.exigirAdministracion(request);
-    return this.service.actualizarEtiqueta(entrada, administrador.id_usuario);
+    return this.service.actualizarEtiqueta(
+      entrada,
+      request.usuario!.id_usuario,
+    );
   }
 }

@@ -50,7 +50,7 @@ describe("ShelterDashboardPage", () => {
           beneficiariaId: "16",
           fechaIngreso: "2026-11-09",
           fechaEgreso: null,
-          estadoAlbergueId: "1",
+          estado: "ACTIVA",
         },
       ],
       paginacion: { pagina: 1, limite: 20, total: 1, totalPaginas: 1 },

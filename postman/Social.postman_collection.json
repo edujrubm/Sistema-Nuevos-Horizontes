@@ -376,7 +376,7 @@
       ]
     },
     {
-      "name": "14 PDF rechazado antes de confirmar",
+      "name": "14 PDF independiente del estado de la ficha",
       "request": {
         "method": "POST",
         "header": [],
@@ -384,11 +384,6 @@
         "body": {
           "mode": "formdata",
           "formdata": [
-            {
-              "key": "formularioId",
-              "value": "{{socialId}}",
-              "type": "text"
-            },
             {
               "key": "categoria",
               "value": "Copia firmada sintética",
@@ -414,10 +409,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Estado HTTP esperado\", () => pm.response.to.have.status(409));",
-              "const error = pm.response.json();",
-              "pm.test('Error público en español y solicitud identificada', () => { pm.expect(error.mensaje).to.be.a('string').and.not.empty; pm.expect(error.idSolicitud).to.match(/^SOL-/); pm.expect(error.errores).to.be.an('array'); });",
-              "pm.test('Estado no permitido',()=>pm.expect(error.codigo).to.eql('ESTADO_NO_PERMITIDO'));"
+              "pm.test(\"Estado HTTP esperado\", () => pm.response.to.have.status(201));",
+              "const d = pm.response.json();",
+              "pm.test('Documento asociado al expediente y área',()=>{pm.expect(d.expedienteId).to.be.a('string');pm.expect(d.areaId).to.be.a('string');pm.expect(d).not.to.have.property('formularioId');});"
             ]
           }
         }
@@ -513,11 +507,6 @@
           "mode": "formdata",
           "formdata": [
             {
-              "key": "formularioId",
-              "value": "{{socialId}}",
-              "type": "text"
-            },
-            {
               "key": "categoria",
               "value": "Copia firmada sintética",
               "type": "text"
@@ -543,7 +532,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Estado HTTP esperado\", () => pm.response.to.have.status(201));",
-              "const d=pm.response.json();pm.test('PDF asociado a su ficha',()=>{pm.expect(d.formularioId).to.eql(pm.collectionVariables.get('socialId'));pm.expect(d.mime).to.eql('application/pdf');pm.expect(d).not.to.have.property('objetoPrivado');});",
+              "const d=pm.response.json();pm.test('PDF asociado al expediente y área',()=>{pm.expect(d.expedienteId).to.be.a('string');pm.expect(d.areaId).to.be.a('string');pm.expect(d.mime).to.eql('application/pdf');pm.expect(d).not.to.have.property('objetoPrivado');pm.expect(d).not.to.have.property('formularioId');});",
               "pm.collectionVariables.set(\"documentoId\", d.id);",
               "pm.collectionVariables.set(\"documentoOriginal\", d.id);",
               "pm.collectionVariables.set(\"versionDocumento\", d.versionRegistro);"
@@ -566,7 +555,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Estado HTTP esperado\", () => pm.response.to.have.status(200));",
-              "pm.test('Asociación conservada',()=>pm.expect(pm.response.json().formularioId).to.eql(pm.collectionVariables.get('socialId')));"
+              "pm.test('Asociación conservada',()=>{const d=pm.response.json();pm.expect(d.expedienteId).to.be.a('string');pm.expect(d.areaId).to.be.a('string');});"
             ]
           }
         }
@@ -601,11 +590,6 @@
         "body": {
           "mode": "formdata",
           "formdata": [
-            {
-              "key": "formularioId",
-              "value": "{{socialId}}",
-              "type": "text"
-            },
             {
               "key": "categoria",
               "value": "Copia firmada sintética",
@@ -642,7 +626,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Estado HTTP esperado\", () => pm.response.to.have.status(201));",
-              "const d=pm.response.json();pm.test('Segunda versión conserva ficha',()=>{pm.expect(d.versionDocumento).to.eql(2);pm.expect(d.formularioId).to.eql(pm.collectionVariables.get('socialId'));});",
+              "const d=pm.response.json();pm.test('Segunda versión conserva expediente y área',()=>{pm.expect(d.versionDocumento).to.eql(2);pm.expect(d.expedienteId).to.be.a('string');pm.expect(d.areaId).to.be.a('string');});",
               "pm.collectionVariables.set(\"documentoId\", d.id);",
               "pm.collectionVariables.set(\"versionDocumento\", d.versionRegistro);"
             ]
@@ -664,7 +648,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Estado HTTP esperado\", () => pm.response.to.have.status(200));",
-              "pm.test('Dos versiones conservadas',()=>{const b=pm.response.json();pm.expect(b.total).to.eql(2);pm.expect(b.datos.every(d=>d.formularioId===pm.collectionVariables.get('socialId'))).to.eql(true);});"
+              "pm.test('Dos versiones conservadas',()=>{const b=pm.response.json();pm.expect(b.total).to.eql(2);pm.expect(b.datos.every(d=>d.expedienteId&&d.areaId)).to.eql(true);});"
             ]
           }
         }
@@ -713,7 +697,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Estado HTTP esperado\", () => pm.response.to.have.status(201));",
-              "pm.test('Anulación conserva metadatos',()=>{const d=pm.response.json();pm.expect(d.anuladoEn).not.to.eql(null);pm.expect(d.formularioId).to.eql(pm.collectionVariables.get('socialId'));});"
+              "pm.test('Anulación conserva metadatos',()=>{const d=pm.response.json();pm.expect(d.anuladoEn).not.to.eql(null);pm.expect(d.expedienteId).to.be.a('string');pm.expect(d.areaId).to.be.a('string');});"
             ]
           }
         }

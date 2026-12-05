@@ -547,11 +547,6 @@
               "mode": "formdata",
               "formdata": [
                 {
-                  "key": "formularioId",
-                  "value": "{{legalId}}",
-                  "type": "text"
-                },
-                {
                   "key": "categoria",
                   "value": "Constancia",
                   "type": "text"

@@ -2,7 +2,8 @@ import { apiRequest } from "@/shared/api/http-client";
 import { ApiError, parseApiError } from "@/shared/api/api-error";
 export interface Documento {
   id: string;
-  formularioId: string;
+  expedienteId: string;
+  areaId: string;
   categoria: string;
   nombreDocumento: string | null;
   tamanoBytes: string;

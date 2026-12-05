@@ -8,9 +8,42 @@ const root = path.resolve(__dirname, "..");
 test("Migraciones: inventario íntegro, numeración única y consecutiva", () => {
   assert.deepEqual(verificar(root), {
     inventarioValido: true,
-    total: 23,
+    total: 32,
     estadoBD: "NO_VERIFICADO",
   });
+});
+
+test("Migraciones: la serie consolidada conserva los 92 hashes de origen", () => {
+  const componentes = manifest.migraciones.flatMap(
+    (migracion) => migracion.componentes ?? [],
+  );
+  assert.equal(componentes.length, 92);
+  assert.equal(new Set(componentes.map(({ archivo }) => archivo)).size, 92);
+  assert.equal(
+    componentes.every(
+      ({ archivo, sha256 }) =>
+        /^\d{3}_.+\.sql$/.test(archivo) && /^[a-f0-9]{64}$/.test(sha256),
+    ),
+    true,
+  );
+});
+
+test("Migraciones: una serie histórica completa equivale a su consolidado", () => {
+  for (const migracion of manifest.migraciones.filter(
+    ({ componentes }) => componentes?.length,
+  )) {
+    const resultado = verificar(root, { aplicadas: migracion.componentes });
+    assert.ok(resultado.reconocidas.includes(migracion.archivo));
+    assert.ok(!resultado.porRevisar.includes(migracion.archivo));
+    if (migracion.componentes.length > 1)
+      assert.throws(
+        () =>
+          verificar(root, {
+            aplicadas: migracion.componentes.slice(0, -1),
+          }),
+        /Serie histórica parcial/,
+      );
+  }
 });
 test("Migraciones: un nombre histórico con hash válido no se presenta como pendiente", () => {
   for (const migracion of manifest.migraciones)

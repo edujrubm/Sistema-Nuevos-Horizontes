@@ -7,16 +7,12 @@ import {
 } from "@nestjs/common";
 
 import { JwtService } from "@nestjs/jwt";
-import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, DataSource } from "typeorm";
 import { Request } from "express";
-
-import { Usuario } from "../entities/usuario.entity";
-import { Empleado } from "../entities/empleado.entity";
-import { Rol } from "../entities/rol.entity";
 import { Reflector } from "@nestjs/core";
 
 import { PERMITIR_CAMBIO_CONTRASENA_PENDIENTE } from "../decorators/permitir-cambio-contrasena-pendiente.decorator";
+import { SesionesRepository } from "../repositories/sesiones.repository";
+import { UsuariosSeguridadRepository } from "../repositories/usuarios-seguridad.repository";
 
 interface JwtPayload {
   sub: string;
@@ -44,17 +40,8 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly reflector: Reflector,
-
-    @InjectRepository(Usuario)
-    private readonly usuarioRepository: Repository<Usuario>,
-
-    @InjectRepository(Empleado)
-    private readonly empleadoRepository: Repository<Empleado>,
-
-    @InjectRepository(Rol)
-    private readonly rolRepository: Repository<Rol>,
-
-    private readonly dataSource: DataSource,
+    private readonly usuarios: UsuariosSeguridadRepository,
+    private readonly sesiones: SesionesRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -95,47 +82,15 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException("Token inválido");
     }
 
-    const sesiones: Array<{ id_sesion: string }> = await this.dataSource.query(
-      `
-        SELECT id_sesion
-        FROM new_horizons.sesion_usuario
-        WHERE id_sesion = $1::uuid
-          AND id_usuario = $2::bigint
-          AND revocado_en IS NULL
-          AND expira_en > CURRENT_TIMESTAMP
-        LIMIT 1
-        `,
-      [payload.sid, payload.sub],
-    );
-
-    if (sesiones.length === 0) {
+    if (!(await this.sesiones.vigente(payload.sid, payload.sub))) {
       throw new UnauthorizedException("La sesión ha expirado o fue revocada");
     }
     // Consultar el estado actual del usuario.
-    const usuario = await this.usuarioRepository.findOne({
-      where: {
-        id_usuario: payload.sub,
-      },
-    });
+    const usuario = await this.usuarios.usuarioPorId(payload.sub);
 
     if (!usuario || !usuario.activo) {
       throw new UnauthorizedException("Cuenta inactiva o inexistente");
     }
-    // Consultar el estado actual de la contraseña directamente en PostgreSQL.
-    const estados: Array<{ debe_cambiar_contrasena: boolean }> =
-      await this.dataSource.query(
-        `
-        SELECT debe_cambiar_contrasena
-        FROM new_horizons.usuario
-        WHERE id_usuario = $1::bigint
-        `,
-        [usuario.id_usuario],
-      );
-
-    if (estados.length === 0) {
-      throw new UnauthorizedException("Cuenta inexistente");
-    }
-
     // Comprobar si el endpoint permite acceso durante el cambio obligatorio.
     const permiteCambioPendiente = this.reflector.getAllAndOverride<boolean>(
       PERMITIR_CAMBIO_CONTRASENA_PENDIENTE,
@@ -143,10 +98,7 @@ export class JwtAuthGuard implements CanActivate {
     );
 
     // Bloquear las funcionalidades normales mientras exista una contraseña temporal.
-    if (
-      estados[0].debe_cambiar_contrasena &&
-      !permiteCambioPendiente
-    ) {
+    if (usuario.debe_cambiar_contrasena && !permiteCambioPendiente) {
       throw new ForbiddenException(
         "Debe cambiar su contraseña antes de continuar",
       );
@@ -157,21 +109,13 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException("La sesión ya no es válida");
     }
 
-    const empleado = await this.empleadoRepository.findOne({
-      where: {
-        id_empleado: usuario.id_empleado,
-      },
-    });
+    const empleado = await this.usuarios.empleadoPorId(usuario.id_empleado);
 
     if (!empleado || !empleado.rol_id) {
       throw new UnauthorizedException("Usuario sin rol válido");
     }
 
-    const rol = await this.rolRepository.findOne({
-      where: {
-        id_rol: empleado.rol_id,
-      },
-    });
+    const rol = await this.usuarios.rolPorId(empleado.rol_id);
 
     if (!rol) {
       throw new UnauthorizedException("Usuario sin rol válido");

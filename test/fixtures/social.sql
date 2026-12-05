@@ -16,7 +16,17 @@ WITH ajena AS (
  WHERE e.beneficiaria_id=100 AND t.codigo='LEGAL' RETURNING id
 )
 INSERT INTO new_horizons.ficha_legal(formulario_id,diagnostico_juridico) SELECT id,'Control sintético de aislamiento de Social' FROM ajena;
-UPDATE new_horizons.beneficiaria SET cui='1234567890123',fecha_nac='1990-06-15' WHERE id_beneficiaria=100;
+UPDATE new_horizons.beneficiaria SET fecha_nac='1990-06-15' WHERE id_beneficiaria=100;
+INSERT INTO new_horizons.documento_identificacion_beneficiaria(
+  beneficiaria_id,
+  tipo_documento,
+  numero,
+  pais_emisor_id
+)
+SELECT 100, 'DPI_CUI', '1234567890123', pais_id
+FROM new_horizons.pais
+WHERE nombre = 'Guatemala'
+ON CONFLICT (beneficiaria_id, tipo_documento, numero) DO NOTHING;
 
 DO $$
 DECLARE expediente_prueba bigint; area_social bigint; ficha bigint; indice integer;

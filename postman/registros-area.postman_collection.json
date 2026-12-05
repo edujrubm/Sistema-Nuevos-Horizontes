@@ -18,10 +18,6 @@
       "value": "100"
     },
     {
-      "key": "formularioId",
-      "value": "2"
-    },
-    {
       "key": "profesionalId",
       "value": "1"
     }
@@ -39,9 +35,7 @@
           "listen": "test",
           "script": {
             "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
-            ]
+            "exec": ["pm.test('HTTP 200',()=>pm.response.to.have.status(200));"]
           }
         }
       ]
@@ -152,9 +146,7 @@
           "listen": "test",
           "script": {
             "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
-            ]
+            "exec": ["pm.test('HTTP 200',()=>pm.response.to.have.status(200));"]
           }
         }
       ]
@@ -280,7 +272,7 @@
         "url": "{{baseUrl}}/beneficiarias/{{beneficiariaId}}/hoja-evolutiva",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"formularioId\": \"{{formularioId}}\",\n  \"accion\": \"Atención sintética\",\n  \"contenido\": \"Seguimiento de prueba\",\n  \"fechaAtencion\": \"2026-10-26T11:00:00-06:00\",\n  \"profesionalId\": \"{{profesionalId}}\"\n}",
+          "raw": "{\n  \"tipoAccionCodigo\": \"AREA_LEGAL\",\n  \"accion\": \"Atención sintética\",\n  \"contenido\": \"Seguimiento de prueba\",\n  \"fechaAtencion\": \"2026-10-26T11:00:00-06:00\",\n  \"profesionalId\": \"{{profesionalId}}\"\n}",
           "options": {
             "raw": {
               "language": "json"

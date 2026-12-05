@@ -64,7 +64,8 @@ describe("BeneficiariasService - inicio de ficha", () => {
     await expect(
       service.crear({
         nombre: "Registro sintético",
-        cui: "1234567890101",
+        tipoDocumento: "DPI_CUI",
+        numeroDocumento: "1234567890101",
         fichaInicial: {},
       }),
     ).rejects.toMatchObject({

@@ -125,10 +125,6 @@ export class AlbergueController {
 
     return this.albergueService.listarMovimientos(paginaNumero, limiteNumero);
   }
-  @Get("estados")
-  async listarEstados() {
-    return this.albergueService.listarEstados();
-  }
   @Get("historial") historial(@Query() q: HistorialAlbergueDto) {
     return this.albergueService.historial(q);
   }

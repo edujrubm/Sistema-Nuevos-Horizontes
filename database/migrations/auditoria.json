@@ -1,0 +1,4513 @@
+{
+  "version": 2,
+  "alcance": {
+    "desde": "028_ficha_atencion_consolidada.sql",
+    "hasta": "034_catalogos_reportes_administracion.sql",
+    "total": 7,
+    "componentes_historicos": 92,
+    "criterio": "Serie consolidada autorizada que sustituye las migraciones históricas 028-119; no sustituye un registro de ejecución por ambiente."
+  },
+  "resumen": {
+    "por_tipo": {
+      "ALTERACION": 6,
+      "CREACION": 6,
+      "DATOS": 5,
+      "PROTECCION": 5,
+      "RETIRO": 6
+    },
+    "fases": [
+      {
+        "desde": 28,
+        "hasta": 28,
+        "nombre": "Ficha de atención consolidada",
+        "total": 1
+      },
+      {
+        "desde": 29,
+        "hasta": 29,
+        "nombre": "Demografía y reportería",
+        "total": 1
+      },
+      {
+        "desde": 30,
+        "hasta": 30,
+        "nombre": "Expediente, identidad y geografía",
+        "total": 1
+      },
+      {
+        "desde": 31,
+        "hasta": 31,
+        "nombre": "Dominios y vínculos de área",
+        "total": 1
+      },
+      {
+        "desde": 32,
+        "hasta": 32,
+        "nombre": "Integridad e historia",
+        "total": 1
+      },
+      {
+        "desde": 33,
+        "hasta": 33,
+        "nombre": "Ficha estructurada fuera de JSONB",
+        "total": 1
+      },
+      {
+        "desde": 34,
+        "hasta": 34,
+        "nombre": "Catálogos de reportes administrativos",
+        "total": 1
+      }
+    ]
+  },
+  "ciclos_relevantes": [
+    {
+      "objeto": "Familia ficha_inicial",
+      "migraciones": [
+        28
+      ],
+      "resultado": "Renombrada y consolidada como familia ficha_atencion; los remanentes heredados sólo se retiran vacíos."
+    },
+    {
+      "objeto": "hoja_evolutiva / entrada_evolutiva",
+      "migraciones": [
+        29,
+        30
+      ],
+      "resultado": "hoja_evolutiva se retira; entrada_evolutiva pasa de formulario a expediente y área obligatorios, con vista de compatibilidad."
+    },
+    {
+      "objeto": "derivacion_area",
+      "migraciones": [
+        29,
+        30,
+        31
+      ],
+      "resultado": "Se crea ligada a formulario, admite transición dual y termina ligada directamente a expediente y área."
+    },
+    {
+      "objeto": "documento_area",
+      "migraciones": [
+        30,
+        31
+      ],
+      "resultado": "Pasa de origen por formulario o directo a vínculo obligatorio con expediente y área."
+    },
+    {
+      "objeto": "Área residencial",
+      "migraciones": [
+        28,
+        29,
+        31
+      ],
+      "resultado": "Las banderas se normalizan en categorías; después se elimina area_residencial y las categorías quedan vinculadas a residencia."
+    },
+    {
+      "objeto": "Catálogo y relación de agresiones",
+      "migraciones": [
+        28,
+        31
+      ],
+      "resultado": "La relación ficha_atencion_agresion puede crearse condicionalmente, se normaliza con el renombre y luego se retira junto con agresiones; ficha_atencion_tipo_violencia queda como relación canónica."
+    },
+    {
+      "objeto": "Identidad relacionada",
+      "migraciones": [
+        30,
+        32
+      ],
+      "resultado": "Se sustituye identidad repetida por persona_relacionada y se enlazan agresores, padres, responsables y acompañantes."
+    },
+    {
+      "objeto": "Parentesco de responsable de Guardería",
+      "migraciones": [
+        31
+      ],
+      "resultado": "La relación catalogada introducida en 076 se revierte inmediatamente en 077 a texto libre; parentesco_id y otro_parentesco no quedan vigentes."
+    },
+    {
+      "objeto": "Estado de estudio",
+      "migraciones": [
+        32
+      ],
+      "resultado": "La tabla estado_estudio y su FK se sustituyen por beneficiaria.estudia_actualmente boolean."
+    },
+    {
+      "objeto": "Estado de Albergue",
+      "migraciones": [
+        32
+      ],
+      "resultado": "La tabla estado_albergue y su FK se retiran; el estado vigente se deriva en v_estado_estancia_albergue."
+    },
+    {
+      "objeto": "Datos estructurados de Ficha Inicial",
+      "migraciones": [
+        32,
+        33
+      ],
+      "resultado": "Identidad, otros, relaciones, agresores, apoyo y referencias salen de JSONB; ficha_atencion_seccion queda restringida a narrativas."
+    }
+  ],
+  "tablas": {
+    "nota": "El estado se deduce del orden SQL, no certifica que una migración se haya ejecutado en un ambiente concreto.",
+    "creadas_condicionalmente_y_retiradas_en_el_rango": [
+      {
+        "tabla": "new_horizons.ficha_atencion_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_agresion"
+          },
+          {
+            "migracion": 31,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_agresion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_objeto_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_objeto_agresion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      }
+    ],
+    "reutilizadas_o_transformadas": [
+      {
+        "tabla": "new_horizons.agresor",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresores_ficha_atencion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.agresores_ficha_inicial"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresores_ficha_inicial",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.agresores_ficha_atencion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.area_residencial",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.area_residencial_categoria",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.autorizacion_modificacion_ficha",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.beneficiaria",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.derivacion_area",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.documento_area",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.entrada_evolutiva",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_agresion"
+          },
+          {
+            "migracion": 31,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_foto_demografica",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_objeto_agresion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_objeto_agresion"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_seccion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_seccion"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_agresion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_motivo_consulta",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_motivo_consulta"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_objeto_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_objeto_agresion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_seccion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_seccion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_sit_riesgo",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_sit_riesgo"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_situacion_socioeconomica",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_situacion_socioeconomica"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_tipo_violencia",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_tipo_violencia"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.formulario_area",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.guarderia_responsable",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.movimiento_albergue",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.parentesco",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.psicologia_mujer",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.psicologia_mujer_conyuge",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.residencia",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      }
+    ],
+    "inventario": [
+      {
+        "tabla": "new_horizons.acompanante_ficha_inicial",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.activos_albergue",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresiones",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresor",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresor_agresiones",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresor_objeto",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresores_ficha_atencion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.agresores_ficha_inicial"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.agresores_ficha_inicial",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.agresores_ficha_atencion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.apoyo_previo_ficha",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.apoyo_recibido",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.area_residencial",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.area_residencial_categoria",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.asignacion_expediente",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.autorizacion_modificacion_ficha",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.beneficiaria",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.beneficiaria_etnia",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.clasificacion_ocupacion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 30,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.consulta_medica",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.coordinacion_usuario",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.datos_generales_atencion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.derivacion_area",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.documento_area",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.documento_identificacion_beneficiaria",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.entrada_evolutiva",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.estado_albergue",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.estado_estudio",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.etnia",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.evento_albergue",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.familiar_declarado",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_agresion"
+          },
+          {
+            "migracion": 31,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_foto_demografica",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 29,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_motivo_consulta",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_motivo_consulta"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_objeto_agresion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_objeto_agresion"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_seccion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_seccion"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_sit_riesgo",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_sit_riesgo"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_situacion_socioeconomica",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_situacion_socioeconomica"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_atencion_tipo_violencia",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "REUTILIZADA_COMO_DESTINO",
+            "origen": "new_horizons.ficha_inicial_tipo_violencia"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_guarderia",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_agresion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_motivo_consulta",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_motivo_consulta"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_objeto_agresion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "CREAR_TABLA_SI_FALTA_FAMILIA_ACTIVA"
+          },
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_objeto_agresion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_ref_externa",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_ref_interna",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_seccion",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_seccion"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_sit_riesgo",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_sit_riesgo"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_situacion_socioeconomica",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_situacion_socioeconomica"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_inicial_tipo_violencia",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "RENOMBRADA_A",
+            "destino": "new_horizons.ficha_atencion_tipo_violencia"
+          },
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_SI_VACIA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_legal",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_objeto_otro",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_referencia_recomendada",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_riesgo_otro",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_social",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ficha_violencia_otra",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.formulario_area",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.foto_categoria_residencial",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.foto_discapacidad",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.guarderia_responsable",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.hoja_evolutiva",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.movimiento_albergue",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.nino",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.nivel_estudio",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.objeto_agresor",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.ocupacion",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.padre_nino",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.parentesco",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.parentesco_acompanante",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.persona_relacionada",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 30,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.psicologia_mujer",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.psicologia_mujer_conyuge",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "CREAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.psicologia_mujer_foto_hijo",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.psicologia_mujer_foto_hijos",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 31,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.psicologia_ninez",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.referencia",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.referencia_legal",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ALTERAR_TABLA_DINAMICA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.residencia",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 28,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 30,
+            "accion": "ALTERAR_TABLA"
+          },
+          {
+            "migracion": 31,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.situacion_riesgo",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.tipo_accion_evolutiva",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.tipo_acompanante",
+        "estado": "RETIRADA_EN_LA_SECUENCIA",
+        "eventos": [
+          {
+            "migracion": 32,
+            "accion": "ELIMINAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.tipo_categoria_residencial",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 29,
+            "accion": "CREAR_TABLA"
+          }
+        ]
+      },
+      {
+        "tabla": "new_horizons.tipo_violencia",
+        "estado": "VIGENTE_O_TRANSFORMADA",
+        "eventos": [
+          {
+            "migracion": 33,
+            "accion": "ALTERAR_TABLA"
+          }
+        ]
+      }
+    ]
+  },
+  "migraciones": [
+    {
+      "numero": 28,
+      "archivo": "028_ficha_atencion_consolidada.sql",
+      "sha256": "494a4349c16862e68b20a8d3fc7423fa382d5e1636195e4ddbf6f858f19bb7c0",
+      "fase": "Ficha de atención consolidada",
+      "origenes_historicos": [
+        {
+          "archivo": "028_ficha_inicial_columnas_especificas.sql",
+          "sha256": "ac2cb65b4402142e42abe78d8a4bf094a8361117eece9a5612e347021332a765"
+        },
+        {
+          "archivo": "029_retirar_narrativas_heredadas_ficha_inicial.sql",
+          "sha256": "64efd54bca9340f6c35887d876c8dcd1eea1172c30d057ec42fbf88455736689"
+        },
+        {
+          "archivo": "030_auditoria_identificadores_ficha.sql",
+          "sha256": "8f9ca8e0d9548ba64700582e01446186e4ad3347161829a2a0bb0bf1a6f69de7"
+        },
+        {
+          "archivo": "031_proteger_relaciones_ficha.sql",
+          "sha256": "675a0918e6404f355baf7d821c49073b72926b48faf66aab73b22bda50fa4df2"
+        },
+        {
+          "archivo": "032_vista_categorias_residencia.sql",
+          "sha256": "7e363ffa563faed1306f42d3e420c96bbb9279a2128587676438d4fe9f5a8ae7"
+        },
+        {
+          "archivo": "033_retirar_indices_seccion_duplicados.sql",
+          "sha256": "57e49c198487eacc53354ec0ac189521b92373970eb48435ecfce56a6de8e8a0"
+        },
+        {
+          "archivo": "034_consolidar_ficha_atencion.sql",
+          "sha256": "f5fd04f9b440c637fb3c16219d8430f2709b427f489a05eb2798d4ae911d3982"
+        },
+        {
+          "archivo": "035_retirar_fichas_heredadas_vacias.sql",
+          "sha256": "9234c08e951e12225784aaeb0a410bf52ba3cc2ffdd3b6a3b28ae9de922a1b35"
+        },
+        {
+          "archivo": "036_ficha_creador.sql",
+          "sha256": "67ebd412bd67c84154531eab51ca6db8f70f7373850ab6c340d6cd48c8e49c35"
+        },
+        {
+          "archivo": "037_gestion_expediente_auditada.sql",
+          "sha256": "0f32833ef39c03c66dfa4ce032e58170ca6d955a854febbad38504969a87f22f"
+        },
+        {
+          "archivo": "038_retirar_estructuras_heredadas_vacias.sql",
+          "sha256": "1fc5ac3d67480f147ebc3e30aa3e7412db971a1545919a6b448087e6ebb17dd5"
+        }
+      ],
+      "tipos": [
+        "ALTERACION",
+        "CREACION",
+        "RETIRO"
+      ],
+      "operaciones": [
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.residencia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresor"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_inicial"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_inicial"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.auditar"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.auditar_relacion_ficha"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.residencia_categoria_transicion"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.residencia_categoria_transicion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ux_ficha_atencion_inicial_expediente"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ux_ficha_atencion_borrador_seguimiento_area"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_ficha_atencion_creador"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.asignacion_expediente"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.coordinacion_usuario"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.autorizacion_modificacion_ficha"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "idx_asignacion_empleado"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_asignacion_abierta"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_coordinacion_usuario_activa"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "idx_autorizacion_area_estado"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "idx_autorizacion_ficha_estado"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_autorizacion_ficha_pendiente"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.auditar_gestion_expediente"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_beneficiaria_etnia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.beneficiaria_etnia"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.agresor_agresiones"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.agresor_objeto"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.datos_generales_atencion"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.apoyo_recibido"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.referencia"
+        }
+      ],
+      "operaciones_dinamicas": [
+        {
+          "accion": "CREAR_TABLA_CONDICIONAL",
+          "objetos": [
+            "new_horizons.ficha_atencion_agresion|new_horizons.ficha_inicial_agresion",
+            "new_horizons.ficha_atencion_objeto_agresion|new_horizons.ficha_inicial_objeto_agresion"
+          ],
+          "nota": "Crea la variante correspondiente a la familia de ficha presente."
+        },
+        {
+          "accion": "ELIMINAR_INDICES_SI_EQUIVALENTES",
+          "objetos": [
+            "new_horizons.ix_ficha_seccion_ficha",
+            "new_horizons.ix_ficha_atencion_seccion"
+          ],
+          "nota": "Sólo elimina el índice no único cuando PostgreSQL confirma que una restricción UNIQUE cubre exactamente la misma clave."
+        },
+        {
+          "accion": "RENOMBRAR_TABLAS_CONDICIONAL",
+          "objetos": [
+            "ficha_inicial->ficha_atencion",
+            "ficha_inicial_seccion->ficha_atencion_seccion",
+            "agresores_ficha_inicial->agresores_ficha_atencion",
+            "ficha_inicial_agresion->ficha_atencion_agresion",
+            "ficha_inicial_objeto_agresion->ficha_atencion_objeto_agresion",
+            "ficha_inicial_sit_riesgo->ficha_atencion_sit_riesgo",
+            "ficha_inicial_tipo_violencia->ficha_atencion_tipo_violencia",
+            "ficha_inicial_motivo_consulta->ficha_atencion_motivo_consulta",
+            "ficha_inicial_situacion_socioeconomica->ficha_atencion_situacion_socioeconomica"
+          ],
+          "nota": "Sólo renombra cuando existe el origen y no existe el destino; si coexisten no fusiona datos."
+        },
+        {
+          "accion": "ELIMINAR_TABLAS_SI_VACIAS",
+          "objetos": [
+            "new_horizons.ficha_inicial_seccion",
+            "new_horizons.agresores_ficha_inicial",
+            "new_horizons.ficha_inicial_agresion",
+            "new_horizons.ficha_inicial_objeto_agresion",
+            "new_horizons.ficha_inicial_sit_riesgo",
+            "new_horizons.ficha_inicial_tipo_violencia",
+            "new_horizons.ficha_inicial_motivo_consulta",
+            "new_horizons.ficha_inicial_situacion_socioeconomica",
+            "new_horizons.ficha_inicial_ref_interna",
+            "new_horizons.ficha_inicial_ref_externa",
+            "new_horizons.ficha_inicial"
+          ],
+          "nota": "La migración falla si cualquiera de las tablas existentes contiene filas."
+        }
+      ]
+    },
+    {
+      "numero": 29,
+      "archivo": "029_demografia_reporteria_consolidada.sql",
+      "sha256": "7c4d4fe884451fbe55de94d2a7393adbbf2fafc929e91cf7df18e029ff2ca5ab",
+      "fase": "Demografía y reportería",
+      "origenes_historicos": [
+        {
+          "archivo": "039_nacionalidad_pais.sql",
+          "sha256": "2026d1ff3d55ca4c06cd170f4f3b0e501c9cc3ba32cdf64f85ddbce20917ba4b"
+        },
+        {
+          "archivo": "040_acciones_entrada_evolutiva.sql",
+          "sha256": "84eb467e71f711e9709c64ff6bb693075f7c5979122707bd9a1fd572a4773379"
+        },
+        {
+          "archivo": "041_derivaciones_area.sql",
+          "sha256": "b1503f722d6b75b124785ae26389dcc7c620f4f21075f0d55b90d601f92f7241"
+        },
+        {
+          "archivo": "042_fotografia_demografica_ficha.sql",
+          "sha256": "f9daef46ff1788512ebccda1e42baf1dd76a7ccb6c91ba883f3bf791e6b2c777"
+        },
+        {
+          "archivo": "043_residencia_categoria_municipio.sql",
+          "sha256": "96bb96a270cff75a7cc9142b9f0ab2de0bdc29500cf3ea8e2d90a64321549132"
+        },
+        {
+          "archivo": "044_normalizar_categorias_residenciales.sql",
+          "sha256": "902e36d4e457a5e754e32900ac432a86499d90db3699dd04971333167d566b4a"
+        },
+        {
+          "archivo": "045_fuente_mujeres_periodo.sql",
+          "sha256": "b215eaf8ba25631f1b34468b31892e5832c3ef27aa85e6eecbec04dc62017898"
+        },
+        {
+          "archivo": "046_fuentes_hijos_gestacion.sql",
+          "sha256": "47cf54b41f126a9c1caa1c1f0376bb26faf99d139757fc679b68e642fb6ace90"
+        },
+        {
+          "archivo": "047_reporte_hijos_categorias.sql",
+          "sha256": "798f399f41fee83708e656bae5730906fa06d8e99c6430a5d473e9eca36af01f"
+        },
+        {
+          "archivo": "048_ocupacion_otra_fotografia.sql",
+          "sha256": "2b0d1de7c567c8c8f583bbdff288415f50ebd74af396670dd3a205a47e27147e"
+        },
+        {
+          "archivo": "049_fuentes_demografia_primera_atencion.sql",
+          "sha256": "fdbf1856c7fc90624280f349b2faf02e990d2f5e0220e847a8684a50bcda7307"
+        },
+        {
+          "archivo": "050_fuente_acciones_primera_atencion.sql",
+          "sha256": "6f68117c13d42eb473e090b6f66540581fc63395d9e4ec74630e70a5350d4f74"
+        }
+      ],
+      "tipos": [
+        "ALTERACION",
+        "CREACION",
+        "DATOS",
+        "PROTECCION",
+        "RETIRO"
+      ],
+      "operaciones": [
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_beneficiaria_nacionalidad_pais"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.tipo_accion_evolutiva"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.entrada_evolutiva"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_entrada_evolutiva_tipo_accion"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.hoja_evolutiva"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.derivacion_area"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_derivacion_area_formulario_fecha"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_origen_derivacion_area"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_origen_foto_demografica"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "origen_inmutable"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.residencia_categoria_transicion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.area_residencial"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.residencia"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.tipo_categoria_residencial"
+        },
+        {
+          "accion": "INSERTAR_DATOS",
+          "objeto": "new_horizons.tipo_categoria_residencial"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.area_residencial_categoria"
+        },
+        {
+          "accion": "INSERTAR_DATOS",
+          "objeto": "new_horizons.area_residencial_categoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.residencia_categoria_transicion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.area_residencial"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.foto_categoria_residencial"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_identidad_categoria_residencial"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "identidad_inmutable"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "identidad_inmutable"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_mujeres_periodo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_hijos_periodo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_gestacion_periodo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_hijos_categoria_periodo"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_ocupacion_otra"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_ocupacion_otra"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_demografia_periodo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_primera_atencion_periodo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_acciones_primera_atencion_periodo"
+        }
+      ],
+      "operaciones_dinamicas": []
+    },
+    {
+      "numero": 30,
+      "archivo": "030_expediente_identidad_geografia_consolidada.sql",
+      "sha256": "9e5734f50cf025c0a64136e52b9941bd0409b357dc9421c9b36bbb5ce23c8b1a",
+      "fase": "Expediente, identidad y geografía",
+      "origenes_historicos": [
+        {
+          "archivo": "051_bitacora_expediente_area.sql",
+          "sha256": "b7e765b96c7281410878b0b6dc4405409b71de338154121bd3c932c5a5b51d42"
+        },
+        {
+          "archivo": "052_vista_bitacora_expediente_area.sql",
+          "sha256": "314a2249edf29d1a9c7da628d528f425d950700b157bbe582607bebc5afc7656"
+        },
+        {
+          "archivo": "053_clasificacion_ocupaciones.sql",
+          "sha256": "4422b253ee4b469d9154ce5980c31920ca36d1da841a05e9e514ea9a67879447"
+        },
+        {
+          "archivo": "054_creador_ficha_nombre_padre.sql",
+          "sha256": "ffcd88d81ecc197f8112ceb524b42f800581896956d103da10f5f4aa7f9241f7"
+        },
+        {
+          "archivo": "055_documentos_derivaciones_expediente_area.sql",
+          "sha256": "5033b9cfee7233e2c2832bd026fa1fe91c29ae3719d8b6d33d4f3c8437b3e51a"
+        },
+        {
+          "archivo": "056_fuente_ocupacion_clasificada.sql",
+          "sha256": "64aca942c7ba0418e4dacb9db1c7ceb49c643895bab48c92fc300aa763fbdf54"
+        },
+        {
+          "archivo": "057_proteger_creador_ficha.sql",
+          "sha256": "fb8dd81259de6fa3a4aba846a27aaae92c4e121efe89554b1982d9b17410058c"
+        },
+        {
+          "archivo": "058_reglas_geografia_origen_residencia.sql",
+          "sha256": "030bf1acb39de0a82cad0db458258bf2080f33da121995516a14aad609c6c243"
+        },
+        {
+          "archivo": "059_resolver_jerarquia_geografica.sql",
+          "sha256": "d9071331338a6aabfefccac5ef6440fcd9adc8d9ea960dc264cd5a9279ba86f9"
+        },
+        {
+          "archivo": "060_geografia_nivel_especifico.sql",
+          "sha256": "ce634a0507079023b26650145f2b7f5d35f5611d37378980865b10f6094ac165"
+        },
+        {
+          "archivo": "061_retirar_parentesco_global_agresor.sql",
+          "sha256": "a33d2ad0b0b5a5ef8857acc35bee41885505d3afa0bf0a81c9595747284dba41"
+        },
+        {
+          "archivo": "062_conciliacion_identidades.sql",
+          "sha256": "f5f2aaadaef8663152af007b841b1af881e5f48d6302030be40faaeb0d50bdc0"
+        },
+        {
+          "archivo": "063_conciliacion_solo_dpi_cui.sql",
+          "sha256": "7fc59f28e3963a736f02fba5d0adc42f4997ea64f0eba3cbb81ab025248b0dc7"
+        },
+        {
+          "archivo": "064_identidad_compartida_vacia.sql",
+          "sha256": "1149188c0a2bea6b8791f8aee40fafd8c7fb8ad2bd7d0d232a382783c3da7b9a"
+        },
+        {
+          "archivo": "065_estados_formulario_confirmados.sql",
+          "sha256": "b3712f0efc4745049850e7630fad232e48368af8441a9ed908f23c6012c82b98"
+        },
+        {
+          "archivo": "066_paises_miembros_onu.sql",
+          "sha256": "dcaf25314055ccc0f81efd77cf6112926503594df65095cc71d432efab7827e2"
+        },
+        {
+          "archivo": "067_bitacora_expediente_directa.sql",
+          "sha256": "bb79c2e4b14cda09315d3c633238745acbb68cdf0b3e05accf23558ae93fc471"
+        }
+      ],
+      "tipos": [
+        "ALTERACION",
+        "CREACION",
+        "DATOS",
+        "PROTECCION",
+        "RETIRO"
+      ],
+      "operaciones": [
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.entrada_evolutiva"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_origen_entrada_area"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "origen_area_inmutable"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_entrada_expediente_area_fecha"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_acciones_primera_atencion_periodo"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_hoja_evolutiva"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.clasificacion_ocupacion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_clasificacion_ocupacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "clasificacion_valida"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_ocupacion_clasificada"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.exigir_creador_ficha_nueva"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "creador_obligatorio"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.exigir_nombre_padre_nuevo"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "nombre_padre_obligatorio"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.documento_area"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.derivacion_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_origen_directo_area"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "origen_directo_inmutable"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "origen_directo_inmutable"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_version_documento_directo"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "documento_origen_directo"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_documento_expediente_area"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_derivacion_expediente_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_ocupacion_periodo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_creador_ficha"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "creador_no_se_elimina"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_municipio_origen"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "municipio_origen_institucional"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_geografia_ficha_confirmada"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "geografia_confirmacion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.resolver_jerarquia_geografica"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_mujeres_periodo"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.residencia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.normalizar_nivel_geografico"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "aa_geografia_normalizada"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "aa_geografia_normalizada"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "aa_geografia_normalizada"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_municipio_origen"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_geografia_ficha_confirmada"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.residencia"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.residencia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.agresor"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresor"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_conciliacion_identidades"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_conciliacion_identidades"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.padre_nino"
+        },
+        {
+          "accion": "ELIMINAR_VISTA",
+          "objeto": "new_horizons.v_conciliacion_identidades"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "nombre_padre_obligatorio"
+        },
+        {
+          "accion": "ELIMINAR_FUNCION",
+          "objeto": "new_horizons.exigir_nombre_padre_nuevo"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.persona_relacionada"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_persona_relacionada_dpi"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.padre_nino"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.padre_nino"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresor"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "INSERTAR_DATOS",
+          "objeto": "new_horizons.estado_formulario"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.entrada_evolutiva"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.entrada_evolutiva"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_hoja_evolutiva"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_acciones_primera_atencion_periodo"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "origen_inmutable"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "version_cabecera"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.entrada_evolutiva"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_entrada_expediente_area_fecha"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_autoria_entrada"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "autoria_entrada"
+        }
+      ],
+      "operaciones_dinamicas": [
+        {
+          "accion": "INSERTAR_DATOS_CATALOGO",
+          "objetos": [
+            "new_horizons.pais"
+          ],
+          "nota": "Inserta países ausentes mediante CTE y comparación insensible a mayúsculas."
+        }
+      ]
+    },
+    {
+      "numero": 31,
+      "archivo": "031_dominios_vinculos_area_consolidados.sql",
+      "sha256": "e975a4c024db4997a13add00a80ba1ede80fb841cbb23ec797fe13a0d6d30281",
+      "fase": "Dominios y vínculos de área",
+      "origenes_historicos": [
+        {
+          "archivo": "068_categorias_por_residencia_vacia.sql",
+          "sha256": "0e531709da05a687225656dd154bc5a8c15648de5ba8d71cdffc3ef1e9a1302f"
+        },
+        {
+          "archivo": "069_unificar_tipos_violencia_vacio.sql",
+          "sha256": "0b3ac09978338d785e151928f6086c70f0cb3ffdb91848ab2d0705583342b9ef"
+        },
+        {
+          "archivo": "070_validar_genero_nino_nuevo.sql",
+          "sha256": "1dded9120a149c10a985a8b05c6237cb998338c8c3d15c49d688dfce7209f345"
+        },
+        {
+          "archivo": "071_vista_familia_psicologia_ninez.sql",
+          "sha256": "94daf2cc1a12a8a1da915cb7250a4e28f1dc16f3ffb4773d76350869d1d2f85b"
+        },
+        {
+          "archivo": "072_condicion_vida_nino.sql",
+          "sha256": "9eb236de38ec14c28b1ec5495503ef7160b637700f08ae08d0cb22b3d4993321"
+        },
+        {
+          "archivo": "073_fotografia_hijos_psicologia.sql",
+          "sha256": "db43fdf354a8c98e63fb1259af14968539929b3cce141ee9c208efdacd968b8e"
+        },
+        {
+          "archivo": "074_conyuge_psicologia_vacio.sql",
+          "sha256": "6c307076ddba21bb8bb7a11d1038056702d86a8b3f7bafc8d748e1ebb8c5ecf0"
+        },
+        {
+          "archivo": "075_ocupacion_conyuge_declarada.sql",
+          "sha256": "137cfc6709e7673a70043197c4fc8fd931b5ec846132e06b0ef5cf72d509b59a"
+        },
+        {
+          "archivo": "076_parentesco_responsable_guarderia.sql",
+          "sha256": "ce049e6100d69a6d8367b77e9842d885daa10c4a0a7bec39c80f78903c670550"
+        },
+        {
+          "archivo": "077_relacion_libre_responsable_guarderia.sql",
+          "sha256": "7b8484d67fcc79be59c1833bacf4ab476d7c4c2a2977486a237c38c2fc36c6fd"
+        },
+        {
+          "archivo": "078_derivaciones_expediente_area.sql",
+          "sha256": "6cd36e58b74aabce6e54609712b9a7f34389fe9d68a58237d4d5275b0fef5160"
+        },
+        {
+          "archivo": "079_documentos_expediente_area.sql",
+          "sha256": "6eb1ff3338b25705115606cb16c203fe46217bb0c8f8cc9779a76991ebed26b8"
+        }
+      ],
+      "tipos": [
+        "ALTERACION",
+        "CREACION",
+        "PROTECCION",
+        "RETIRO"
+      ],
+      "operaciones": [
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.residencia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.area_residencial_categoria"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.residencia_categoria_transicion"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "identidad_inmutable"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.area_residencial_categoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "identidad_inmutable"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.residencia"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.area_residencial"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.area_residencial_categoria"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.agresiones"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_agresion"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.agresiones"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_genero_nino_nuevo"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "genero_nino_nuevo"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_psicologia_ninez_familia"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.v_psicologia_ninez_familia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.nino"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.nino.condicion_vida"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.psicologia_mujer"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.psicologia_mujer_foto_hijos"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.psicologia_mujer_foto_hijo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_hijo_psicologia"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_expediente"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_expediente_nino_fotografiado"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_expediente_fotografia"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_confirmacion_foto_hijos"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "confirmacion_inmutable"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.confirmar_foto_hijos_psicologia"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_psicologia_mujer_hijos_resumen"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.psicologia_mujer"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.familiar_declarado"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.psicologia_mujer_conyuge"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.psicologia_mujer_conyuge"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_conyuge_psicologia"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_conyuge"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.familiar_declarado"
+        },
+        {
+          "accion": "ELIMINAR_FUNCION",
+          "objeto": "new_horizons.validar_familiar"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.psicologia_mujer_conyuge"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.psicologia_mujer_conyuge"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.psicologia_mujer_conyuge.ocupacion_atencion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.guarderia_responsable"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.parentesco"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_parentesco_otro"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.guarderia_responsable"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_parentesco_responsable"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_parentesco"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_tipo_parentesco_en_uso"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "tipo_parentesco_en_uso"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.parentesco.es_otro"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.guarderia_responsable.otro_parentesco"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.guarderia_responsable"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "validar_parentesco"
+        },
+        {
+          "accion": "ELIMINAR_FUNCION",
+          "objeto": "new_horizons.validar_parentesco_responsable"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "tipo_parentesco_en_uso"
+        },
+        {
+          "accion": "ELIMINAR_FUNCION",
+          "objeto": "new_horizons.proteger_tipo_parentesco_en_uso"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.guarderia_responsable"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.parentesco"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.guarderia_responsable.relacion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.derivacion_area"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "origen_inmutable"
+        },
+        {
+          "accion": "ELIMINAR_FUNCION",
+          "objeto": "new_horizons.proteger_origen_derivacion_area"
+        },
+        {
+          "accion": "ELIMINAR_INDICE",
+          "objeto": "new_horizons.ix_derivacion_area_formulario_fecha"
+        },
+        {
+          "accion": "ELIMINAR_INDICE",
+          "objeto": "new_horizons.ix_derivacion_expediente_area"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.derivacion_area"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_derivacion_expediente_area"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.documento_area"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "origen_inmutable"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "version_cabecera"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "documento_origen_directo"
+        },
+        {
+          "accion": "ELIMINAR_FUNCION",
+          "objeto": "new_horizons.validar_version_documento_directo"
+        },
+        {
+          "accion": "ELIMINAR_INDICE",
+          "objeto": "new_horizons.ix_documento_expediente_area"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.documento_area"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.documento_area"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_documento_expediente_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.local_proteger_documento"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_firma"
+        }
+      ],
+      "operaciones_dinamicas": []
+    },
+    {
+      "numero": 32,
+      "archivo": "032_integridad_historia_consolidada.sql",
+      "sha256": "322ee9e95342939889d15f1356453b2a88425e792ce8915590b3413ed8b7ef99",
+      "fase": "Integridad e historia",
+      "origenes_historicos": [
+        {
+          "archivo": "080_coherencia_evento_movimiento_albergue.sql",
+          "sha256": "97ae8cd85118526080714dd1c5c7c5043013ccd9fe3b7e75a098fcb339d4cee1"
+        },
+        {
+          "archivo": "081_area_albergue_temporal.sql",
+          "sha256": "0ca7dfb1eec6f3041be184642ae7f522834803eabdfbc0c9b748f6f6bea453c8"
+        },
+        {
+          "archivo": "082_asignacion_movimiento_albergue.sql",
+          "sha256": "166d34163457af3795ff58ac78d636e95ddd8bdc8d0e88d731ae5c4f98a17181"
+        },
+        {
+          "archivo": "083_reporteria_ficha_mas_reciente.sql",
+          "sha256": "65a9582f00d35a4017d8a2c2e903c064cdef657d5c61ef431dee0c1607673263"
+        },
+        {
+          "archivo": "084_tipo_detalle_formulario_normalizado.sql",
+          "sha256": "6c6f1c6110f8416e3b5a74613bd05b1a4506ee41664a75a91cb09b7522446161"
+        },
+        {
+          "archivo": "085_identidad_historica_formulario.sql",
+          "sha256": "71ac0a821a6c1fc0f0420c064120c56b9515e467451b3855313d3d229dff2715"
+        },
+        {
+          "archivo": "086_fotografia_agresor_ficha.sql",
+          "sha256": "9c41842069fc1ae315daf13ebd359a58b2debf72ad424ab71b528f91ba997e49"
+        },
+        {
+          "archivo": "087_actualizar_agresor_confirmacion.sql",
+          "sha256": "e6476cec152afa3cb8d8b2959b430fa8a56563b2a0a5c0b270de3ba13a5cede4"
+        },
+        {
+          "archivo": "088_documentos_identificacion_beneficiaria.sql",
+          "sha256": "e08078007eee95c69c15f7f7f41d4555613e6013251565a927638f67b53f353b"
+        },
+        {
+          "archivo": "089_prioridad_documento_identidad.sql",
+          "sha256": "4507bc49eb2e0f880611abdeb9c5fe0400242fc0f9b957770e1cc80975ddd5f7"
+        },
+        {
+          "archivo": "090_identidad_responsable_guarderia.sql",
+          "sha256": "81033dab75c5cbaacefc11afed2886067d488f27971e2ae70c21a9655950606a"
+        },
+        {
+          "archivo": "091_identificacion_fuera_json.sql",
+          "sha256": "ed258396f86ba38b50b38294cf9d791489d2b4db5a61b1b40ba935e715855ced"
+        },
+        {
+          "archivo": "092_vincular_responsable_identidad_posterior.sql",
+          "sha256": "323b7c44aa788c9e43d89ca050be51a8412b539975043688c39107a74afb574c"
+        },
+        {
+          "archivo": "093_estudia_actualmente_booleano.sql",
+          "sha256": "6778505a1d8ab1d25be545dc8c1b0d68db3441b00a40cfd5ed042e01b8bb7122"
+        },
+        {
+          "archivo": "094_estado_albergue_derivado.sql",
+          "sha256": "7bda4149a520359c6fe2e32098804a2b14685e37bfb368c84e110d6c640621d6"
+        },
+        {
+          "archivo": "095_acompanante_ficha_inicial.sql",
+          "sha256": "e9f0983d282974d947344d6d477b6c8e3fea18e673dafed5d3db297b4c04dd78"
+        },
+        {
+          "archivo": "096_validar_acompanante_confirmacion.sql",
+          "sha256": "f0f572c75bdcd8b027d6ceb9abff2d1c6428b042665d8ce77886ca2c9614dcfa"
+        },
+        {
+          "archivo": "097_formulario_area_normalizada.sql",
+          "sha256": "ffff0a20819ee32ee6491cbad5257d3ddf424cb35200d790cfc9c473e0a55888"
+        },
+        {
+          "archivo": "098_auditoria_albergue.sql",
+          "sha256": "fc1c8ab44aafded3e51df68a81569cd3b4d417928e0725b88b137018ba1b0fe4"
+        }
+      ],
+      "tipos": [
+        "ALTERACION",
+        "CREACION",
+        "DATOS",
+        "PROTECCION",
+        "RETIRO"
+      ],
+      "operaciones": [
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.evento_albergue"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.movimiento_albergue"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.evento_albergue"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.area"
+        },
+        {
+          "accion": "INSERTAR_DATOS",
+          "objeto": "new_horizons.area"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.movimiento_albergue"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.movimiento_albergue"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.movimiento_albergue.usuario_asignado_id"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.movimiento_albergue.persona_externa_nombre"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_mujeres_por_tipo_periodo"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.reporteria_mujeres_periodo"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_tipo_detalle_area"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.formulario_area.nombre_atencion"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.formulario_area.documento_identificacion_atencion"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.formulario_area.fecha_nacimiento_atencion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.agresores_ficha_atencion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresores_ficha_atencion"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.agresores_ficha_atencion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.sincronizar_agresor_ficha"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.sincronizar_agresor_al_guardar_relacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sincronizar_agresor_confirmado"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.sincronizar_agresores_al_confirmar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sincronizar_agresores_confirmacion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.documento_identificacion_beneficiaria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "ELIMINAR_VISTA",
+          "objeto": "new_horizons.v_identidad_formulario"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_identidad_formulario"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_documentos_beneficiaria_priorizados"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.guarderia_responsable"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.guarderia_responsable"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_identidad_responsable_guarderia"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "identidad_responsable"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.registrar_otro_tipo_documento_beneficiaria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "registrar_otro_tipo_documento"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_identidad_responsable_guarderia"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.bloquear_identidad_dpi"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "bloquear_identidad_responsable"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.vincular_responsables_identidad"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "vincular_responsables"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.estado_estudio"
+        },
+        {
+          "accion": "COMENTAR_OBJETO",
+          "objeto": "new_horizons.beneficiaria.estudia_actualmente"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.activos_albergue"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.activos_albergue"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.estado_albergue"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_estado_estancia_albergue"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.tipo_acompanante"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.beneficiaria"
+        },
+        {
+          "accion": "ELIMINAR_TABLA",
+          "objeto": "new_horizons.tipo_acompanante"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.parentesco_acompanante"
+        },
+        {
+          "accion": "INSERTAR_DATOS",
+          "objeto": "new_horizons.parentesco_acompanante"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.acompanante_ficha_inicial"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_acompanante_inicial"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_acompanante"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.vincular_responsables_identidad"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_aviso_dpi_acompanante"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.clasificar_edad_ficha_inicial"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "clasificar_edad_inicial"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_acompanante_al_confirmar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_acompanante_confirmacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_acompanante_confirmado"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_nombre_acompanante_borrador"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_nombre_borrador"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.v_revision_edad_ficha_inicial"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_area_tipo_formulario"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "area_tipo_inmutable"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_cabecera"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_firma"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_formulario_expediente"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "ix_formulario_nino"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.auditar_albergue"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        }
+      ],
+      "operaciones_dinamicas": [
+        {
+          "accion": "ALTERAR_TABLAS_DINAMICAMENTE",
+          "objetos": [
+            "new_horizons.consulta_medica",
+            "new_horizons.ficha_guarderia",
+            "new_horizons.ficha_legal",
+            "new_horizons.ficha_social",
+            "new_horizons.psicologia_mujer",
+            "new_horizons.psicologia_ninez",
+            "new_horizons.referencia_legal"
+          ],
+          "nota": "Retira la columna tipo redundante y valida el tipo contra formulario_area."
+        }
+      ]
+    },
+    {
+      "numero": 33,
+      "archivo": "033_ficha_estructurada_consolidada.sql",
+      "sha256": "46077ff377c871b0961e3e4c6c1b7916b691983504e4c0e08a1af7579d726c15",
+      "fase": "Ficha estructurada fuera de JSONB",
+      "origenes_historicos": [
+        {
+          "archivo": "099_otros_demograficos_estructurados.sql",
+          "sha256": "ba02f29479085ca5ac471ab8e0d847efffb63071e978c404633a38d0b7be74b4"
+        },
+        {
+          "archivo": "100_autorizaciones_ficha_vigentes.sql",
+          "sha256": "9f646a1ac100182b1704c60cdedfab6dc00aaae1a8c27df11b7cb641f1af4919"
+        },
+        {
+          "archivo": "101_exigir_autorizacion_ficha.sql",
+          "sha256": "0b703a610f093113e28e2350822e9b52410ec3201eb3a7923e63386acd67bcbc"
+        },
+        {
+          "archivo": "102_otras_agresiones_y_discapacidad.sql",
+          "sha256": "cb634924cf08b7d53fd4c8ad7df21bfc9482a1147a70e22662706ed647ca8ff5"
+        },
+        {
+          "archivo": "103_otros_restantes_fuera_json.sql",
+          "sha256": "9d1ae791a387c9e177a192db99084b2bab2db2034d214ea148c0bd4e2b6ef476"
+        },
+        {
+          "archivo": "104_agresion_familiares_estructurada.sql",
+          "sha256": "56a770534d3afe36e081f41c8fa0303378d1b2339b84f67368dc473405227d67"
+        },
+        {
+          "archivo": "105_apoyo_previo_estructurado.sql",
+          "sha256": "dcaa07aab4d6220513ece746c8f25cc4c5979dfbca801f1689fb59adc63571f9"
+        },
+        {
+          "archivo": "106_campos_relacionales_fuera_json.sql",
+          "sha256": "be2f29c0ae56ea595faa887f808e3559a4d3d7367e0242a3de7bbb7167275692"
+        },
+        {
+          "archivo": "107_geografia_foto_confirmada.sql",
+          "sha256": "57abef4cfbbd5f53e0d264e1919a2cf110426faf142d3eaab070cdf984c27ea9"
+        },
+        {
+          "archivo": "108_agresor_estructurado_fuera_json.sql",
+          "sha256": "2b7819cdb78cc4d909129b2807c0dc9110d3c228178e38cf29f885281f10819a"
+        },
+        {
+          "archivo": "109_narrativas_y_entrevistadora.sql",
+          "sha256": "f0c8d6e3f3f6176c3a98b4a3764dc2cbf49783c1423503ea9fb6aeae77cda44d"
+        },
+        {
+          "archivo": "110_foto_demografica_inicial_completa.sql",
+          "sha256": "b44419f8adb1c8e3fa086009f681c0c5be709161c32096ce2d151d711922d5df"
+        },
+        {
+          "archivo": "111_foto_contacto_horario_agresor.sql",
+          "sha256": "3cc7018588c39e1cba4ab01983a3f92fdeb3e30ccec0b6cb86558a0fb626388c"
+        },
+        {
+          "archivo": "112_foto_seguimiento_completa.sql",
+          "sha256": "7923f75c1aa28e8461b07729c2a79a0a73070a61d0faf8663664b864ee7d70ec"
+        },
+        {
+          "archivo": "113_referencias_ficha_historicas.sql",
+          "sha256": "7221f3aeaff15edfe5f6a65d94dcb8544fc22e84a66f24ebc0d192f4bdad050b"
+        },
+        {
+          "archivo": "114_identidad_declarada_foto.sql",
+          "sha256": "b343341e5d2b833cc3c75956be0557a88fbbb8985a93e1075baae2d747d628f9"
+        },
+        {
+          "archivo": "115_foto_origen_residencia_y_otros.sql",
+          "sha256": "56122367362cce548f8a49911639c615d46949862b0515014f76254b078cafca"
+        },
+        {
+          "archivo": "116_validacion_ocupacion_otra.sql",
+          "sha256": "5fe3cc4a9616b600ffb2e9a065121b8275c07f30c618a35843a75e959a6a9596"
+        },
+        {
+          "archivo": "117_foto_seguimiento_detalles.sql",
+          "sha256": "773eff6777e2a7870afd3c71e82d04902d0871601527233a6d5b3884354c7e27"
+        },
+        {
+          "archivo": "118_secciones_narrativas.sql",
+          "sha256": "b415126b90a1757d2702c5e6ff3cfa8fd67119ab937dc709132884cbc780af12"
+        }
+      ],
+      "tipos": [
+        "ALTERACION",
+        "CREACION",
+        "DATOS",
+        "PROTECCION",
+        "RETIRO"
+      ],
+      "operaciones": [
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_ocupacion_otra"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_al_confirmar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_ocupacion_confirmacion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.registrar_otros_demograficos"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "registrar_otros_demograficos"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.autorizacion_modificacion_ficha"
+        },
+        {
+          "accion": "ELIMINAR_INDICE",
+          "objeto": "new_horizons.uq_autorizacion_ficha_pendiente"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.autorizacion_modificacion_ficha"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_autorizacion_atencion_pendiente"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_autorizacion_area_pendiente"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_autorizacion_ficha"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_autorizacion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.formulario_area"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.registrar_transaccion_confirmacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "aa_registrar_confirmacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "aa_registrar_confirmacion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.verificar_permiso_modificacion_ficha"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.exigir_autorizacion_ficha"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "zz_autorizacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "zz_autorizacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "zz_autorizacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "zz_autorizacion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.tipo_violencia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.objeto_agresor"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.situacion_riesgo"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.tipo_violencia"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.objeto_agresor"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.situacion_riesgo"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_tipo_violencia_otro"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_objeto_agresor_otro"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_situacion_riesgo_otro"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.ficha_violencia_otra"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_ficha_violencia_otra_activa"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.ficha_objeto_otro"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_ficha_objeto_otro_activo"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.ficha_riesgo_otro"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_ficha_riesgo_otro_activo"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.foto_discapacidad"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_foto_discapacidad_activa"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_discapacidad"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_discapacidad"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_detalle_otra_categoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_otra"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_otra"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_otra"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_marca_otro"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_otro"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_otro"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_otro"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.registrar_otro_estructurado"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.registrar_otros_existentes"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "registrar_otros_residencia"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "registrar_otro_periodo"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "registrar_otros_agresor"
+        },
+        {
+          "accion": "ELIMINAR_TRIGGER",
+          "objeto": "registrar_valores_otros_ficha"
+        },
+        {
+          "accion": "ELIMINAR_FUNCION",
+          "objeto": "new_horizons.registrar_valores_otros_ficha"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.apoyo_previo_ficha"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_apoyo_previo_confirmado"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_apoyo_ficha"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "validar_apoyo_detalle"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_ficha_apoyo"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_ficha"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "zz_autorizacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.seccion_contiene_campos_relacionales"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "municipio_origen_foto_institucional"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_geografia_foto_confirmada"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "geografia_foto_confirmacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "geografia_foto_cambio"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_VISTA",
+          "objeto": "new_horizons.ficha_inicial_entrevistadora"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.foto_demografica_completa"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_inicial_completa"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "foto_inicial_completa_confirmacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "foto_inicial_completa_correccion"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.agresor"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresor"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresores_ficha_atencion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.sincronizar_agresor_ficha"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresor"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.agresores_ficha_atencion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_inicial_completa"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.inicializar_foto_seguimiento"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_TABLA",
+          "objeto": "new_horizons.ficha_referencia_recomendada"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_ficha_referencia_interna_activa"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_ficha_referencia_externa_activa"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_ficha_referencia_otra_activa"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.preparar_referencia_ficha"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "preparar_referencia"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "zz_autorizacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "versionar"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "auditoria"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "sin_borrado"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_referencias_externas_ficha"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "referencias_externas_confirmacion"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "referencias_externas_cambio"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_foto_demografica"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.foto_demografica_completa"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.inicializar_foto_seguimiento"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.etnia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.etnia"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.nivel_estudio"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ocupacion"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.etnia"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.nivel_estudio"
+        },
+        {
+          "accion": "ACTUALIZAR_DATOS",
+          "objeto": "new_horizons.ocupacion"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_etnia_otro"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_nivel_estudio_otro"
+        },
+        {
+          "accion": "CREAR_INDICE",
+          "objeto": "uq_ocupacion_otro"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.foto_demografica_completa"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_ocupacion_otra"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.proteger_otro_demografico"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_otro"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_otro"
+        },
+        {
+          "accion": "CREAR_TRIGGER",
+          "objeto": "proteger_otro"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.validar_foto_al_confirmar"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.inicializar_foto_seguimiento"
+        },
+        {
+          "accion": "BLOQUEAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        },
+        {
+          "accion": "CREAR_FUNCION",
+          "objeto": "new_horizons.seccion_contiene_solo_narrativa"
+        },
+        {
+          "accion": "ALTERAR_TABLA",
+          "objeto": "new_horizons.ficha_atencion_seccion"
+        }
+      ],
+      "operaciones_dinamicas": []
+    },
+    {
+      "numero": 34,
+      "archivo": "034_catalogos_reportes_administracion.sql",
+      "sha256": "5c066e8d26fccd0b8de03047663854e28991b6b51f8f3fc6e29ecf282b46a088",
+      "fase": "Catálogos de reportes administrativos",
+      "origenes_historicos": [
+        {
+          "archivo": "119_categorias_reportes_administracion.sql",
+          "sha256": "df15b767876fead3a01b310e3987f45f321166f923b7fe7bd9e1a152c524afff"
+        }
+      ],
+      "tipos": [
+        "DATOS"
+      ],
+      "operaciones": [
+        {
+          "accion": "INSERTAR_DATOS",
+          "objeto": "new_horizons.tipo_categoria_residencial"
+        },
+        {
+          "accion": "INSERTAR_DATOS",
+          "objeto": "new_horizons.relacion_agresor"
+        }
+      ],
+      "operaciones_dinamicas": []
+    }
+  ]
+}

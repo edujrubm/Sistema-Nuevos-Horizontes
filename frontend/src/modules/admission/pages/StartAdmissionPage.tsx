@@ -9,7 +9,6 @@ import { startAdmission } from "../api/admission-api";
 import { searchBeneficiaryMatches } from "@/modules/beneficiaries/api/beneficiaries-api";
 import { ApiError } from "@/shared/api/api-error";
 import {
-  getCatalog,
   getCountries,
   getDepartments,
   getMunicipalities,
@@ -24,8 +23,7 @@ const schema = z
     documentoAlternativo: z.string().trim().max(40),
     otroTipoDocumento: z.string().trim().max(40),
     fechaNacimiento: z.string().min(1, "Selecciona la fecha de nacimiento."),
-    paisCuiId: z.string(),
-    tipoAcompananteId: z.string(),
+    paisEmisorId: z.string(),
     paisOrigenId: z.string().min(1, "Selecciona el país de origen."),
     departamentoOrigenId: z
       .string()
@@ -86,8 +84,7 @@ export function StartAdmissionPage() {
       documentoAlternativo: "",
       otroTipoDocumento: "",
       fechaNacimiento: "",
-      paisCuiId: "",
-      tipoAcompananteId: "",
+      paisEmisorId: "",
       paisOrigenId: "",
       departamentoOrigenId: "",
       municipioOrigenId: "",
@@ -101,10 +98,6 @@ export function StartAdmissionPage() {
   const countriesQuery = useQuery({
     queryKey: ["catalogs", "countries"],
     queryFn: ({ signal }) => getCountries(signal),
-  });
-  const companionTypesQuery = useQuery({
-    queryKey: ["catalogs", "tipos-acompanante"],
-    queryFn: ({ signal }) => getCatalog("tipos-acompanante", signal),
   });
   const departmentsQuery = useQuery({
     queryKey: ["catalogs", "departments", countryId],
@@ -294,6 +287,12 @@ export function StartAdmissionPage() {
               <option value="SIN_DOCUMENTO">Sin documento</option>
             </select>
           </div>
+          {documentType === "SIN_DOCUMENTO" && (
+            <p role="status">
+              No se ha registrado DPI ni otro documento de identificación.
+              Puedes continuar y actualizarlo después.
+            </p>
+          )}
           {documentType === "DPI_CUI" && (
             <div className="field">
               <label htmlFor="cui">
@@ -371,7 +370,7 @@ export function StartAdmissionPage() {
           </div>
           <div className="field">
             <label htmlFor="cuiCountry">País de emisión del DPI/CUI</label>
-            <select id="cuiCountry" {...form.register("paisCuiId")}>
+            <select id="cuiCountry" {...form.register("paisEmisorId")}>
               <option value="">Seleccionar país</option>
               {countriesQuery.data?.data.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -380,16 +379,9 @@ export function StartAdmissionPage() {
               ))}
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="companionType">Tipo de acompañante</label>
-            <select id="companionType" {...form.register("tipoAcompananteId")}>
-              <option value="">Sin acompañante o pendiente</option>
-              {companionTypesQuery.data?.data.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.nombre ?? `Tipo ${option.id}`}
-                </option>
-              ))}
-            </select>
+          <div className="alert warning" role="note">
+            Durante el año posterior a cumplir 18, verifica la información de la
+            persona y de su acompañante, si existe.
           </div>
           <div className="field">
             <label htmlFor="originCountry">

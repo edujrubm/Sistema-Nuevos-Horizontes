@@ -18,6 +18,7 @@ import { ListarBeneficiariasDto } from "../dto/listar-beneficiarias.dto";
 import { BeneficiariaEntity } from "../entities/beneficiaria.entity";
 import { ExpedienteEntity } from "../entities/expediente.entity";
 import { FichaInicialEntity } from "../../ficha-inicial/entities/ficha-inicial.entity";
+import { DocumentoIdentificacionBeneficiariaEntity } from "../entities/documento-identificacion-beneficiaria.entity";
 
 @Injectable()
 export class BeneficiariasRepository {
@@ -65,11 +66,43 @@ export class BeneficiariasRepository {
         nombre: `%${filtros.nombre.trim()}%`,
       });
     }
-    return consulta.getMany();
+    return this.cargarDocumentosPrioritarios(await consulta.getMany());
   }
 
-  buscarPorId(id: string): Promise<BeneficiariaEntity | null> {
-    return this.repository.findOne({ where: { id } });
+  private async cargarDocumentosPrioritarios(
+    beneficiarias: BeneficiariaEntity[],
+  ): Promise<BeneficiariaEntity[]> {
+    if (!beneficiarias.length) return beneficiarias;
+    const documentos = await this.dataSource.query<
+      Array<{
+        beneficiariaId: string;
+        numero: string;
+        tipoDocumento: "DPI_CUI" | "PASAPORTE" | "OTRO";
+      }>
+    >(
+      `SELECT DISTINCT ON (beneficiaria_id)
+              beneficiaria_id::text AS "beneficiariaId", numero,
+              tipo_documento AS "tipoDocumento"
+       FROM new_horizons.v_documentos_beneficiaria_priorizados
+       WHERE beneficiaria_id=ANY($1::bigint[])
+       ORDER BY beneficiaria_id,prioridad,id`,
+      [beneficiarias.map((beneficiaria) => beneficiaria.id)],
+    );
+    const porBeneficiaria = new Map(
+      documentos.map((documento) => [documento.beneficiariaId, documento]),
+    );
+    return beneficiarias.map((beneficiaria) => {
+      const documento = porBeneficiaria.get(beneficiaria.id);
+      beneficiaria.documentoIdentificacion = documento?.numero ?? null;
+      beneficiaria.tipoDocumento = documento?.tipoDocumento ?? null;
+      return beneficiaria;
+    });
+  }
+
+  async buscarPorId(id: string): Promise<BeneficiariaEntity | null> {
+    const beneficiaria = await this.repository.findOne({ where: { id } });
+    if (!beneficiaria) return null;
+    return (await this.cargarDocumentosPrioritarios([beneficiaria]))[0];
   }
 
   async buscarDetallePorId(id: string) {
@@ -83,19 +116,32 @@ export class BeneficiariasRepository {
                   r.direccion_alternativa AS "direccionAlternativa",
                   r.persona_enlace AS "personaEnlace",
                   r.relacion_persona_enlace AS "relacionPersonaEnlace",
-                  r.urbano, r.pais_residencia_id::text AS "paisResidenciaId",
-                  r.departamento_residencia_id::text AS "departamentoResidenciaId",
-                  r.municipio_residencia_id::text AS "municipioResidenciaId",
-                  CASE WHEN ar.id_area_residencial IS NULL THEN NULL ELSE
+                  r.urbano, geo.pais_id::text AS "paisResidenciaId",
+                  geo.departamento_id::text AS "departamentoResidenciaId",
+                  geo.municipio_id::text AS "municipioResidenciaId",
+                  CASE WHEN ar.residencia_id IS NULL THEN NULL ELSE
                     jsonb_build_object(
-                      'id', ar.id_area_residencial::text, 'colonia', ar.colonia,
+                      'colonia', ar.colonia,
                       'barrioPopular', ar.barrio_popular, 'asentamiento', ar.asentamiento,
                       'zona', ar.zona, 'aldea', ar.aldea, 'caserio', ar.caserio,
                       'canton', ar.canton, 'otro', ar.otro
                     ) END AS "areaResidencial"
            FROM new_horizons.residencia r
-           LEFT JOIN new_horizons.area_residencial ar
-             ON ar.id_area_residencial = r.area_residencial_id
+           CROSS JOIN LATERAL new_horizons.resolver_jerarquia_geografica(r.pais_residencia_id,r.departamento_residencia_id,r.municipio_residencia_id) geo
+           LEFT JOIN LATERAL (
+             SELECT c.residencia_id,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='COLONIA') AS colonia,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='BARRIO_POPULAR') AS barrio_popular,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='ASENTAMIENTO') AS asentamiento,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='ZONA') AS zona,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='ALDEA') AS aldea,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='CASERIO') AS caserio,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='CANTON') AS canton,
+               max(c.detalle) FILTER (WHERE c.categoria_codigo='OTRO') AS otro
+             FROM new_horizons.area_residencial_categoria c
+             WHERE c.residencia_id=r.id_residencia AND c.activo
+             GROUP BY c.residencia_id
+           ) ar ON true
            WHERE r.id_residencia=$1::bigint`,
           [beneficiaria.residenciaId],
         )
@@ -110,6 +156,19 @@ export class BeneficiariasRepository {
           [beneficiaria.lugarOcupacionId],
         )
       : [];
+    const [origen] = await this.dataSource.query<
+      Array<{
+        paisOrigenId: string | null;
+        departamentoOrigenId: string | null;
+        municipioOrigenId: string | null;
+      }>
+    >(
+      `SELECT geo.pais_id::text AS "paisOrigenId",geo.departamento_id::text AS "departamentoOrigenId",geo.municipio_id::text AS "municipioOrigenId"
+       FROM new_horizons.beneficiaria b CROSS JOIN LATERAL
+       new_horizons.resolver_jerarquia_geografica(b.pais_origen_id,b.departamento_origen_id,b.municipio_origen_id) geo
+       WHERE b.id_beneficiaria=$1::bigint`,
+      [id],
+    );
     const [expediente] = await this.dataSource.query<
       Array<Record<string, unknown>>
     >(
@@ -120,16 +179,20 @@ export class BeneficiariasRepository {
     const [fichaInicial] = await this.dataSource.query<
       Array<Record<string, unknown>>
     >(
-      `SELECT f.id_ficha_inicial::text AS id, f.correlativo_ficha AS correlativo,
-              f.lugar, f.fecha, f.estado, f.version
-       FROM new_horizons.ficha_inicial f
+      `SELECT f.id_ficha_atencion::text AS id, f.correlativo AS correlativo,
+              f.lugar, f.fecha, f.estado, f.version,
+              EXISTS (SELECT 1 FROM new_horizons.ficha_atencion_seccion s
+                WHERE s.ficha_atencion_id=f.id_ficha_atencion AND s.seccion='identificacion'
+                  AND NULLIF(btrim(s.contenido->>'documentoAlternativo'),'') IS NOT NULL)
+                AS "tieneDocumentoAlternativo"
+       FROM new_horizons.ficha_atencion f
        JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id
-       WHERE e.beneficiaria_id=$1::bigint
-       ORDER BY (f.estado='BORRADOR') DESC, f.id_ficha_inicial DESC LIMIT 1`,
+       WHERE e.beneficiaria_id=$1::bigint AND f.tipo='INICIAL'
+       ORDER BY (f.estado='BORRADOR') DESC, f.id_ficha_atencion DESC LIMIT 1`,
       [id],
     );
     return {
-      beneficiaria,
+      beneficiaria: { ...beneficiaria, ...origen },
       residencia,
       lugarOcupacion,
       expediente,
@@ -139,37 +202,38 @@ export class BeneficiariasRepository {
 
   private async guardarAreaResidencial(
     manager: EntityManager,
+    residenciaId: string,
     entrada: CrearResidenciaDto["areaResidencial"],
-    actualId?: string | null,
   ) {
-    if (!entrada) return actualId ?? null;
-    const valores = [
-      entrada.colonia ?? null,
-      entrada.barrioPopular ?? null,
-      entrada.asentamiento ?? null,
-      entrada.zona ?? null,
-      entrada.aldea ?? null,
-      entrada.caserio ?? null,
-      entrada.canton ?? null,
-      entrada.otro ?? null,
-    ];
-    if (actualId) {
-      await manager.query(
-        `UPDATE new_horizons.area_residencial SET colonia=$2, barrio_popular=$3,
-          asentamiento=$4, zona=$5, aldea=$6, caserio=$7, canton=$8, otro=$9
-         WHERE id_area_residencial=$1::bigint`,
-        [actualId, ...valores],
-      );
-      return actualId;
+    if (!entrada) return;
+    const categorias = [
+      ["COLONIA", entrada.colonia],
+      ["BARRIO_POPULAR", entrada.barrioPopular],
+      ["ASENTAMIENTO", entrada.asentamiento],
+      ["ZONA", entrada.zona],
+      ["ALDEA", entrada.aldea],
+      ["CASERIO", entrada.caserio],
+      ["CANTON", entrada.canton],
+      ["OTRO", entrada.otro],
+    ] as const;
+    for (const [codigo, detalle] of categorias) {
+      if (detalle == null) {
+        await manager.query(
+          `UPDATE new_horizons.area_residencial_categoria SET activo=false
+           WHERE residencia_id=$1::bigint AND categoria_codigo=$2 AND activo`,
+          [residenciaId, codigo],
+        );
+      } else {
+        await manager.query(
+          `INSERT INTO new_horizons.area_residencial_categoria(residencia_id,categoria_codigo,detalle)
+           VALUES ($1::bigint,$2,$3)
+           ON CONFLICT(residencia_id,categoria_codigo) DO UPDATE SET detalle=EXCLUDED.detalle,activo=true
+           WHERE area_residencial_categoria.detalle IS DISTINCT FROM EXCLUDED.detalle
+              OR NOT area_residencial_categoria.activo`,
+          [residenciaId, codigo, detalle],
+        );
+      }
     }
-    const [fila] = await manager.query<Array<{ id: string }>>(
-      `INSERT INTO new_horizons.area_residencial
-        (colonia,barrio_popular,asentamiento,zona,aldea,caserio,canton,otro)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-       RETURNING id_area_residencial::text AS id`,
-      valores,
-    );
-    return fila.id;
   }
 
   private async guardarResidencia(
@@ -178,20 +242,6 @@ export class BeneficiariasRepository {
     actualId?: string | null,
   ) {
     if (!entrada) return actualId ?? null;
-    let areaActualId: string | null = null;
-    if (actualId) {
-      const [actual] = await manager.query<Array<{ areaId: string | null }>>(
-        `SELECT area_residencial_id::text AS "areaId"
-         FROM new_horizons.residencia WHERE id_residencia=$1::bigint`,
-        [actualId],
-      );
-      areaActualId = actual?.areaId ?? null;
-    }
-    const areaId = await this.guardarAreaResidencial(
-      manager,
-      entrada.areaResidencial,
-      areaActualId,
-    );
     const valores = [
       entrada.direccionActual?.trim() ?? null,
       entrada.numeroCasa?.trim() ?? null,
@@ -200,19 +250,27 @@ export class BeneficiariasRepository {
       entrada.personaEnlace?.trim() ?? null,
       entrada.relacionPersonaEnlace?.trim() ?? null,
       entrada.urbano ?? null,
-      entrada.paisResidenciaId ?? null,
-      entrada.departamentoResidenciaId ?? null,
+      entrada.municipioResidenciaId || entrada.departamentoResidenciaId
+        ? null
+        : (entrada.paisResidenciaId ?? null),
+      entrada.municipioResidenciaId
+        ? null
+        : (entrada.departamentoResidenciaId ?? null),
       entrada.municipioResidenciaId ?? null,
-      areaId,
     ];
     if (actualId) {
       await manager.query(
         `UPDATE new_horizons.residencia SET direccion_actual=$2, num_casa=$3,
           num_celular=$4, direccion_alternativa=$5, persona_enlace=$6,
           relacion_persona_enlace=$7, urbano=$8, pais_residencia_id=$9::bigint,
-          departamento_residencia_id=$10::bigint, municipio_residencia_id=$11::bigint,
-          area_residencial_id=$12::bigint WHERE id_residencia=$1::bigint`,
+          departamento_residencia_id=$10::bigint, municipio_residencia_id=$11::bigint
+          WHERE id_residencia=$1::bigint`,
         [actualId, ...valores],
+      );
+      await this.guardarAreaResidencial(
+        manager,
+        actualId,
+        entrada.areaResidencial,
       );
       return actualId;
     }
@@ -220,10 +278,15 @@ export class BeneficiariasRepository {
       `INSERT INTO new_horizons.residencia
         (direccion_actual,num_casa,num_celular,direccion_alternativa,persona_enlace,
          relacion_persona_enlace,urbano,pais_residencia_id,departamento_residencia_id,
-         municipio_residencia_id,area_residencial_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::bigint,$9::bigint,$10::bigint,$11::bigint)
+         municipio_residencia_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::bigint,$9::bigint,$10::bigint)
        RETURNING id_residencia::text AS id`,
       valores,
+    );
+    await this.guardarAreaResidencial(
+      manager,
+      fila.id,
+      entrada.areaResidencial,
     );
     return fila.id;
   }
@@ -259,6 +322,40 @@ export class BeneficiariasRepository {
     return fila.id;
   }
 
+  /** Conserva un documento vigente fuera de la entidad maestra de la mujer. */
+  private async guardarDocumentoIdentificacion(
+    manager: EntityManager,
+    beneficiariaId: string,
+    entrada: Pick<
+      CrearBeneficiariaDto,
+      "tipoDocumento" | "numeroDocumento" | "otroTipoDocumento" | "paisEmisorId"
+    >,
+  ) {
+    if (!entrada.tipoDocumento || !entrada.numeroDocumento) return;
+    const documentos = manager.getRepository(
+      DocumentoIdentificacionBeneficiariaEntity,
+    );
+    const numero =
+      entrada.tipoDocumento === "DPI_CUI"
+        ? entrada.numeroDocumento.replace(/\D/g, "")
+        : entrada.numeroDocumento.trim();
+    const existente = await documentos.findOne({
+      where: { beneficiariaId, tipoDocumento: entrada.tipoDocumento },
+      lock: { mode: "pessimistic_write" },
+    });
+    await documentos.save({
+      ...(existente ?? {}),
+      beneficiariaId,
+      tipoDocumento: entrada.tipoDocumento,
+      numero,
+      otroTipoDocumento:
+        entrada.tipoDocumento === "OTRO"
+          ? (entrada.otroTipoDocumento?.trim() ?? null)
+          : null,
+      paisEmisorId: entrada.paisEmisorId ?? null,
+    });
+  }
+
   async crear(entrada: CrearBeneficiariaDto) {
     return this.dataSource
       .transaction(async (manager) => {
@@ -267,14 +364,17 @@ export class BeneficiariasRepository {
           "Registro inicial de beneficiaria",
         );
         const repositorio = manager.getRepository(BeneficiariaEntity);
-        if (entrada.cui) {
-          const cuiNormalizado = entrada.cui.replace(/\D/g, "");
+        if (entrada.numeroDocumento) {
+          const numeroNormalizado =
+            entrada.tipoDocumento === "DPI_CUI"
+              ? entrada.numeroDocumento.replace(/\D/g, "")
+              : entrada.numeroDocumento.trim();
           const [duplicada] = await manager.query<Array<{ id: string }>>(
-            `SELECT id_beneficiaria::text AS id
-             FROM new_horizons.beneficiaria
-             WHERE regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g') = $1
+            `SELECT beneficiaria_id::text AS id
+             FROM new_horizons.documento_identificacion_beneficiaria
+             WHERE tipo_documento=$1 AND numero=$2
              LIMIT 1`,
-            [cuiNormalizado],
+            [entrada.tipoDocumento, numeroNormalizado],
           );
           if (duplicada) return { conflictoCui: true as const };
         }
@@ -289,25 +389,32 @@ export class BeneficiariasRepository {
         const beneficiaria = await repositorio.save(
           repositorio.create({
             nombre: entrada.nombre.trim(),
-            cui: entrada.cui?.replace(/\D/g, "") || null,
             fechaNacimiento: entrada.fechaNacimiento ?? null,
             alfabetismo: entrada.alfabetismo ?? null,
-            paisOrigenId: entrada.paisOrigenId ?? null,
-            departamentoOrigenId: entrada.departamentoOrigenId ?? null,
+            paisOrigenId:
+              entrada.municipioOrigenId || entrada.departamentoOrigenId
+                ? null
+                : (entrada.paisOrigenId ?? null),
+            departamentoOrigenId: entrada.municipioOrigenId
+              ? null
+              : (entrada.departamentoOrigenId ?? null),
             municipioOrigenId: entrada.municipioOrigenId ?? null,
             ocupacionId: entrada.ocupacionId ?? null,
             enfermedadPermanente: entrada.enfermedadPermanente ?? null,
             nombreEnfermedad: entrada.nombreEnfermedad?.trim() ?? null,
             tipoTratamiento: entrada.tipoTratamiento?.trim() ?? null,
             otrosPadecimientos: entrada.otrosPadecimientos?.trim() ?? null,
-            paisCuiId: entrada.paisCuiId ?? null,
-            tipoAcompananteId: entrada.tipoAcompananteId ?? null,
             lugarOcupacionId,
             estadoCivilId: entrada.estadoCivilId ?? null,
             nivelEstudioId: entrada.nivelEstudioId ?? null,
             residenciaId,
-            estadoEstudioId: entrada.estadoEstudioId ?? null,
+            estudiaActualmente: entrada.estudiaActualmente ?? null,
           }),
+        );
+        await this.guardarDocumentoIdentificacion(
+          manager,
+          beneficiaria.id,
+          entrada,
         );
         const expediente = await manager.getRepository(ExpedienteEntity).save({
           beneficiariaId: beneficiaria.id,
@@ -316,6 +423,7 @@ export class BeneficiariasRepository {
           .getRepository(FichaInicialEntity)
           .save({
             expedienteId: expediente.id,
+            tipo: "INICIAL",
             lugar: entrada.fichaInicial.lugar?.trim() ?? null,
             fecha: entrada.fichaInicial.fechaEntrevista
               ? new Date(
@@ -327,8 +435,8 @@ export class BeneficiariasRepository {
           entrada.fichaInicial.seccionesIniciales ?? {},
         )) {
           await manager.query(
-            `INSERT INTO new_horizons.ficha_inicial_seccion
-            (ficha_inicial_id,seccion,contenido) VALUES ($1::bigint,$2,$3::jsonb)`,
+            `INSERT INTO new_horizons.ficha_atencion_seccion
+            (ficha_atencion_id,seccion,contenido) VALUES ($1::bigint,$2,$3::jsonb)`,
             [fichaInicial.id, seccion, JSON.stringify(contenido)],
           );
         }
@@ -355,12 +463,10 @@ export class BeneficiariasRepository {
   async validarReferencias(entrada: CrearBeneficiariaDto): Promise<string[]> {
     const residencia = entrada.residencia;
     const parametros = [
-      entrada.paisCuiId ?? null,
-      entrada.tipoAcompananteId ?? null,
+      entrada.paisEmisorId ?? null,
       entrada.estadoCivilId ?? null,
       entrada.ocupacionId ?? null,
       entrada.nivelEstudioId ?? null,
-      entrada.estadoEstudioId ?? null,
       entrada.paisOrigenId ?? null,
       entrada.departamentoOrigenId ?? null,
       entrada.municipioOrigenId ?? null,
@@ -370,30 +476,26 @@ export class BeneficiariasRepository {
     ];
     const filas = await this.dataSource.query<Array<{ campo: string }>>(
       `SELECT campo FROM (
-        SELECT 'paisCuiId' campo WHERE $1::text IS NOT NULL AND NOT EXISTS
+        SELECT 'paisEmisorId' campo WHERE $1::text IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM new_horizons.pais WHERE pais_id=$1::bigint)
-        UNION ALL SELECT 'tipoAcompananteId' WHERE $2::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.tipo_acompanante WHERE tipo_acompanante_id=$2::bigint)
-        UNION ALL SELECT 'estadoCivilId' WHERE $3::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.estado_civil WHERE estado_civil_id=$3::bigint)
-        UNION ALL SELECT 'ocupacionId' WHERE $4::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.ocupacion WHERE ocupacion_id=$4::bigint)
-        UNION ALL SELECT 'nivelEstudioId' WHERE $5::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.nivel_estudio WHERE nivel_estudio_id=$5::bigint)
-        UNION ALL SELECT 'estadoEstudioId' WHERE $6::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.estado_estudio WHERE estado_estudio_id=$6::bigint)
-        UNION ALL SELECT 'paisOrigenId' WHERE $7::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.pais WHERE pais_id=$7::bigint)
-        UNION ALL SELECT 'departamentoOrigenId' WHERE $8::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.departamento WHERE departamento_id=$8::bigint AND pais_id=$7::bigint)
-        UNION ALL SELECT 'municipioOrigenId' WHERE $9::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.municipio WHERE municipio_id=$9::bigint AND departamento_id=$8::bigint)
-        UNION ALL SELECT 'residencia.paisResidenciaId' WHERE $10::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.pais WHERE pais_id=$10::bigint)
-        UNION ALL SELECT 'residencia.departamentoResidenciaId' WHERE $11::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.departamento WHERE departamento_id=$11::bigint AND pais_id=$10::bigint)
-        UNION ALL SELECT 'residencia.municipioResidenciaId' WHERE $12::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.municipio WHERE municipio_id=$12::bigint AND departamento_id=$11::bigint)
+        UNION ALL SELECT 'estadoCivilId' WHERE $2::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.estado_civil WHERE estado_civil_id=$2::bigint)
+        UNION ALL SELECT 'ocupacionId' WHERE $3::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.ocupacion WHERE ocupacion_id=$3::bigint)
+        UNION ALL SELECT 'nivelEstudioId' WHERE $4::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.nivel_estudio WHERE nivel_estudio_id=$4::bigint)
+        UNION ALL SELECT 'paisOrigenId' WHERE $5::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.pais WHERE pais_id=$5::bigint)
+        UNION ALL SELECT 'departamentoOrigenId' WHERE $6::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.departamento WHERE departamento_id=$6::bigint AND pais_id=$5::bigint)
+        UNION ALL SELECT 'municipioOrigenId' WHERE $7::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.municipio WHERE municipio_id=$7::bigint AND departamento_id=$6::bigint)
+        UNION ALL SELECT 'residencia.paisResidenciaId' WHERE $8::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.pais WHERE pais_id=$8::bigint)
+        UNION ALL SELECT 'residencia.departamentoResidenciaId' WHERE $9::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.departamento WHERE departamento_id=$9::bigint AND pais_id=$8::bigint)
+        UNION ALL SELECT 'residencia.municipioResidenciaId' WHERE $10::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.municipio WHERE municipio_id=$10::bigint AND departamento_id=$9::bigint)
       ) validaciones`,
       parametros,
     );
@@ -412,11 +514,18 @@ export class BeneficiariasRepository {
       if (beneficiaria.version !== entrada.version) {
         return { estado: "CONFLICTO_VERSION" as const };
       }
-      if (entrada.cui && entrada.cui !== beneficiaria.cui) {
-        const duplicada = await repositorio.findOne({
-          where: { cui: entrada.cui },
-        });
-        if (duplicada) return { estado: "CUI_DUPLICADO" as const };
+      if (entrada.tipoDocumento && entrada.numeroDocumento) {
+        const numero =
+          entrada.tipoDocumento === "DPI_CUI"
+            ? entrada.numeroDocumento.replace(/\D/g, "")
+            : entrada.numeroDocumento.trim();
+        const duplicada = await manager
+          .getRepository(DocumentoIdentificacionBeneficiariaEntity)
+          .findOne({
+            where: { tipoDocumento: entrada.tipoDocumento, numero },
+          });
+        if (duplicada && duplicada.beneficiariaId !== id)
+          return { estado: "CUI_DUPLICADO" as const };
       }
       const residenciaId = await this.guardarResidencia(
         manager,
@@ -430,21 +539,11 @@ export class BeneficiariasRepository {
       );
       Object.assign(beneficiaria, {
         ...(entrada.nombre !== undefined && { nombre: entrada.nombre.trim() }),
-        ...(entrada.cui !== undefined && { cui: entrada.cui.trim() }),
         ...(entrada.fechaNacimiento !== undefined && {
           fechaNacimiento: entrada.fechaNacimiento,
         }),
         ...(entrada.alfabetismo !== undefined && {
           alfabetismo: entrada.alfabetismo,
-        }),
-        ...(entrada.paisOrigenId !== undefined && {
-          paisOrigenId: entrada.paisOrigenId,
-        }),
-        ...(entrada.departamentoOrigenId !== undefined && {
-          departamentoOrigenId: entrada.departamentoOrigenId,
-        }),
-        ...(entrada.municipioOrigenId !== undefined && {
-          municipioOrigenId: entrada.municipioOrigenId,
         }),
         ...(entrada.ocupacionId !== undefined && {
           ocupacionId: entrada.ocupacionId,
@@ -461,25 +560,34 @@ export class BeneficiariasRepository {
         ...(entrada.otrosPadecimientos !== undefined && {
           otrosPadecimientos: entrada.otrosPadecimientos.trim(),
         }),
-        ...(entrada.paisCuiId !== undefined && {
-          paisCuiId: entrada.paisCuiId,
-        }),
-        ...(entrada.tipoAcompananteId !== undefined && {
-          tipoAcompananteId: entrada.tipoAcompananteId,
-        }),
         ...(entrada.estadoCivilId !== undefined && {
           estadoCivilId: entrada.estadoCivilId,
         }),
         ...(entrada.nivelEstudioId !== undefined && {
           nivelEstudioId: entrada.nivelEstudioId,
         }),
-        ...(entrada.estadoEstudioId !== undefined && {
-          estadoEstudioId: entrada.estadoEstudioId,
+        ...(entrada.estudiaActualmente !== undefined && {
+          estudiaActualmente: entrada.estudiaActualmente,
         }),
         ...(entrada.residencia !== undefined && { residenciaId }),
         ...(entrada.lugarOcupacion !== undefined && { lugarOcupacionId }),
       });
+      if (
+        entrada.paisOrigenId !== undefined ||
+        entrada.departamentoOrigenId !== undefined ||
+        entrada.municipioOrigenId !== undefined
+      ) {
+        beneficiaria.paisOrigenId =
+          entrada.municipioOrigenId || entrada.departamentoOrigenId
+            ? null
+            : (entrada.paisOrigenId ?? null);
+        beneficiaria.departamentoOrigenId = entrada.municipioOrigenId
+          ? null
+          : (entrada.departamentoOrigenId ?? null);
+        beneficiaria.municipioOrigenId = entrada.municipioOrigenId ?? null;
+      }
       await repositorio.save(beneficiaria);
+      await this.guardarDocumentoIdentificacion(manager, id, entrada);
       return {
         estado: "ACTUALIZADA" as const,
         beneficiaria: await repositorio.findOneByOrFail({ id }),
@@ -549,7 +657,9 @@ export class BeneficiariasRepository {
 
     if (filtros.cui?.trim()) {
       consulta.andWhere(
-        "regexp_replace(coalesce(beneficiaria.cui, ''), '[^0-9]', '', 'g') = :cui",
+        `EXISTS (SELECT 1 FROM new_horizons.documento_identificacion_beneficiaria documento
+          WHERE documento.beneficiaria_id=beneficiaria.id_beneficiaria
+            AND regexp_replace(documento.numero, '[^0-9]', '', 'g') = :cui)`,
         {
           cui: filtros.cui.replace(/\D/g, ""),
         },
@@ -565,6 +675,6 @@ export class BeneficiariasRepository {
         fechaNacimiento: filtros.fechaNacimiento,
       });
     }
-    return consulta.getMany();
+    return this.cargarDocumentosPrioritarios(await consulta.getMany());
   }
 }

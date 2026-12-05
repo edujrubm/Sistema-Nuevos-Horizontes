@@ -1,10 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { auditedTransaction } from "../../../../common/database/audited-transaction";
-import { BeneficiariaEntity, ExpedienteEntity } from "../../../beneficiarias";
+import { ExpedienteEntity } from "../../../beneficiarias";
 import { TipoFormularioEntity } from "../../shared/entities/tipo-formulario.entity";
 import { ErrorApi } from "../../../../common/errors/error-api";
 import { FormularioAreaEntity } from "../../shared/entities/formulario-area.entity";
+import { identidadBeneficiariaAlAtender } from "../../shared/identidad-atencion";
 import { FichaLegal } from "../entities/ficha-legal.entity";
 import { ReferenciaLegal } from "../entities/referencia-legal.entity";
 import type { CrearReferenciaDto } from "../dto/referencia-legal.dto";
@@ -30,67 +31,58 @@ export class LegalRepository {
 
   /** Mantiene actor, motivo, bloqueo y respuesta dentro de la misma conexión. */
   /** Valida sobre el registro bloqueado y escribe con la misma auditoría. */
-async changeReference(
-  id: string,
-  reason: string,
-  decidirCambio: (
-    header: Readonly<FormularioAreaEntity>,
-    detail: Readonly<ReferenciaLegal>,
-  ) => CambioReferencia,
-) {
-  return auditedTransaction(this.data, reason, async (manager) => {
-    const header = await manager
-      .getRepository(FormularioAreaEntity)
-      .findOne({
+  async changeReference(
+    id: string,
+    reason: string,
+    decidirCambio: (
+      header: Readonly<FormularioAreaEntity>,
+      detail: Readonly<ReferenciaLegal>,
+    ) => CambioReferencia,
+  ) {
+    return auditedTransaction(this.data, reason, async (manager) => {
+      const header = await manager.getRepository(FormularioAreaEntity).findOne({
         where: { id, tipo: "REFERENCIA_LEGAL" },
         lock: { mode: "pessimistic_write" },
       });
 
-    if (!header) {
-      throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    }
+      if (!header) {
+        throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
+      }
 
-    const detail = await manager
-      .getRepository(ReferenciaLegal)
-      .findOne({
+      const detail = await manager.getRepository(ReferenciaLegal).findOne({
         where: { formularioId: id },
       });
 
-    if (!detail) {
-      throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    }
+      if (!detail) {
+        throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
+      }
 
-    const cambio = decidirCambio(header, detail);
+      const cambio = decidirCambio(header, detail);
 
-    if (cambio.tipo === "EDITAR") {
-      await manager
-        .getRepository(ReferenciaLegal)
-        .update(
-          { formularioId: id },
-          cambio.detalle,
-        );
-    } else {
-      await manager
-        .getRepository(FormularioAreaEntity)
-        .update(
+      if (cambio.tipo === "EDITAR") {
+        await manager
+          .getRepository(ReferenciaLegal)
+          .update({ formularioId: id }, cambio.detalle);
+      } else {
+        await manager.getRepository(FormularioAreaEntity).update(
           { id },
           {
             estadoCodigo: cambio.estadoCodigo,
             motivoCambio: reason,
           },
         );
-    }
+      }
 
-    return this.readReference(manager, id);
-  });
-}
+      return this.readReference(manager, id);
+    });
+  }
 
   /** Cabecera y detalle se crean atómicamente; la edad mantiene el cálculo PostgreSQL histórico. */
- async createReference(
-  beneficiaryId: string,
-  input: CrearReferenciaDto,
-  draftState: string,
-) {
+  async createReference(
+    beneficiaryId: string,
+    input: CrearReferenciaDto,
+    draftState: string,
+  ) {
     return auditedTransaction(
       this.data,
       "Creación de referencia Legal",
@@ -106,52 +98,40 @@ async changeReference(
         const existeEstado = await manager
           .getRepository(EstadoFormularioEntity)
           .exists({
-             where: { codigo: draftState },
-           });
+            where: { codigo: draftState },
+          });
 
         if (!existeEstado) {
-            throw new ErrorApi("CONFIGURACION_INCOMPLETA");
+          throw new ErrorApi("CONFIGURACION_INCOMPLETA");
         }
 
         const existeProfesional = await manager
           .getRepository(ProfesionalFormularioEntity)
           .exists({
-             where: { id: input.profesionalId },
-         });
+            where: { id: input.profesionalId },
+          });
 
         if (!existeProfesional) {
           throw new ErrorApi("DATOS_INVALIDOS", [
-        {
-            campo: "profesionalId",
-            mensaje: "El profesional seleccionado no existe.",
-        },
-  ]);
-}
-        // PostgreSQL define la edad civil a la fecha de atención en Guatemala.
-        const identity = await manager
-          .getRepository(BeneficiariaEntity)
-          .createQueryBuilder("beneficiary")
-          .select("beneficiary.nombre", "nombre")
-          .addSelect("beneficiary.cui", "cui")
-          .addSelect("beneficiary.fechaNacimiento", "fecha_nac")
-          .addSelect(
-            "CAST(extract(year FROM age(CAST(CAST(:attentionDate AS timestamptz) AT TIME ZONE 'America/Guatemala' AS date), beneficiary.fechaNacimiento)) AS integer)",
-            "edad_a_la_atencion",
-          )
-          .where("beneficiary.id = :id", {
-            id: beneficiaryId,
-            attentionDate: input.fechaAtencion,
-          })
-          .getRawOne();
+            {
+              campo: "profesionalId",
+              mensaje: "El profesional seleccionado no existe.",
+            },
+          ]);
+        }
+        const identity = await identidadBeneficiariaAlAtender(
+          manager,
+          beneficiaryId,
+        );
+        if (!identity) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
         const header = await manager.getRepository(FormularioAreaEntity).save({
           expedienteId: record.id,
-          areaId: type.areaId,
           tipo: "REFERENCIA_LEGAL",
           estadoCodigo: draftState,
           fechaAtencion: new Date(input.fechaAtencion),
           profesionalId: input.profesionalId,
           capturadoPor: actor,
-          identidadAlAtender: identity,
+          ...identity,
         });
         // Persiste únicamente los campos propios de la referencia.
         await manager.getRepository(ReferenciaLegal).save({
@@ -167,7 +147,6 @@ async changeReference(
       },
     );
   }
-
 
   private async readReference(manager: EntityManager, id: string) {
     const header = await manager

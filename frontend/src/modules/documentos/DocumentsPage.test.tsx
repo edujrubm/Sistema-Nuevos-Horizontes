@@ -24,7 +24,8 @@ vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
 import { DocumentsCase } from "./DocumentsPage";
 const doc = {
   id: "9007199254740993",
-  formularioId: "2",
+  expedienteId: "10",
+  areaId: "2",
   categoria: "Constancia",
   nombreDocumento: "<img src=x onerror=alert(1)>",
   tamanoBytes: "1024",
@@ -91,9 +92,6 @@ async function preparar() {
     ).toBeEnabled(),
   );
   fireEvent.click(screen.getByRole("button", { name: "+ Agregar documento" }));
-  fireEvent.change(screen.getByLabelText("Ficha correspondiente"), {
-    target: { value: "2" },
-  });
   fireEvent.change(screen.getByLabelText("Tipo de documento"), {
     target: { value: "Constancia" },
   });
@@ -106,7 +104,7 @@ async function preparar() {
   );
 }
 describe("Documentos funcionales", () => {
-  it("precarga y bloquea la ficha Social confirmada recibida desde su editor", async () => {
+  it("conserva el contexto de navegación sin vincular el documento a la ficha", async () => {
     mocks.contextoDocumentos.mockResolvedValue({
       area: "Trabajo Social",
       formularios: [{ id: "20", tipo: "SOCIAL", estadoCodigo: "CONFIRMADO" }],
@@ -116,13 +114,11 @@ describe("Documentos funcionales", () => {
     });
     page("20");
     await screen.findByText(
-      "Carga vinculada a la ficha social #20. Adjunta el PDF firmado en papel.",
+      "Llegaste desde la ficha SOCIAL #20. El documento se conservará en el expediente y área actuales.",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "+ Agregar documento" }),
     );
-    expect(screen.getByLabelText("Ficha correspondiente")).toHaveValue("20");
-    expect(screen.getByLabelText("Ficha correspondiente")).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Tipo de documento"), {
       target: { value: "Ficha firmada" },
     });
@@ -137,20 +133,20 @@ describe("Documentos funcionales", () => {
       screen.getByRole("button", { name: "Guardar documento" }),
     );
     await waitFor(() => expect(mocks.cargarDocumento).toHaveBeenCalled());
-    expect(mocks.cargarDocumento.mock.calls[0][1].get("formularioId")).toBe(
-      "20",
+    expect(mocks.cargarDocumento.mock.calls[0][1].has("formularioId")).toBe(
+      false,
     );
   });
-  it("una ficha fuera del contexto autorizado no permite iniciar carga dirigida", async () => {
+  it("una ficha fuera del contexto no bloquea la gestión por expediente y área", async () => {
     page("999999");
     await screen.findByText(
-      "La ficha social solicitada no está confirmada o no pertenece a las fichas autorizadas del área.",
+      "La ficha de origen ya no está disponible en el contexto; el manejo documental continúa a nivel de expediente y área.",
     );
     expect(
       screen.getByRole("button", { name: "+ Agregar documento" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
   });
-  it("un borrador Social no permite cargar su copia firmada", async () => {
+  it("un borrador Social no se convierte en vínculo documental", async () => {
     mocks.contextoDocumentos.mockResolvedValue({
       area: "Trabajo Social",
       formularios: [{ id: "20", tipo: "SOCIAL", estadoCodigo: "BORRADOR" }],
@@ -160,11 +156,11 @@ describe("Documentos funcionales", () => {
     });
     page("20");
     await screen.findByText(
-      "La ficha social solicitada no está confirmada o no pertenece a las fichas autorizadas del área.",
+      "Llegaste desde la ficha SOCIAL #20. El documento se conservará en el expediente y área actuales.",
     );
     expect(
       screen.getByRole("button", { name: "+ Agregar documento" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
   });
   it("muestra nombre como texto seguro, datos del área y conserva bigint", async () => {
     page();
@@ -184,7 +180,7 @@ describe("Documentos funcionales", () => {
     await screen.findByText("Documento guardado correctamente.");
     const args = mocks.cargarDocumento.mock.calls[0];
     expect(args[0]).toBe("100");
-    expect(args[1].get("formularioId")).toBe("2");
+    expect(args[1].has("formularioId")).toBe(false);
     expect(args[1].get("archivo")).toBeInstanceOf(File);
   });
   it("100% enviado no equivale a documento guardado; permite cancelar", async () => {
@@ -259,12 +255,12 @@ describe("Documentos funcionales", () => {
       ),
     );
   });
-  it("la nueva versión conserva ficha y exige motivo", async () => {
+  it("la nueva versión conserva expediente y área y exige motivo", async () => {
     page();
     fireEvent.click(
       await screen.findByRole("button", { name: "Nueva versión" }),
     );
-    expect(screen.getByLabelText("Ficha correspondiente")).toBeDisabled();
+    expect(screen.queryByLabelText("Ficha correspondiente")).toBeNull();
     expect(screen.getByLabelText("Motivo del cambio")).toBeRequired();
   });
   it("filtra en servidor y reinicia página", async () => {
@@ -297,7 +293,7 @@ it("no presenta mensajes técnicos en inglés al fallar la red", async () => {
   expect(screen.getByRole("alert")).toHaveTextContent("Comprueba la conexión");
 });
 
-it("vincula el PDF a la ficha confirmada de Guardería sin permitir cambiarla", async () => {
+it("mantiene el origen visual de Guardería sin persistir una asociación", async () => {
   mocks.contextoDocumentos.mockResolvedValue({
     area: "Guardería",
     formularios: [{ id: "30", tipo: "GUARDERIA", estadoCodigo: "CONFIRMADO" }],
@@ -306,29 +302,39 @@ it("vincula el PDF a la ficha confirmada de Guardería sin permitir cambiarla", 
     capacidades: { cargar: true, anular: false },
   });
   page(undefined, "30");
-  await screen.findByText("Carga vinculada a la ficha de Guardería #30.");
+  await screen.findByText(
+    "Llegaste desde la ficha GUARDERIA #30. El documento se conservará en el expediente y área actuales.",
+  );
   await userEvent.click(
     screen.getByRole("button", { name: "+ Agregar documento" }),
   );
-  expect(screen.getByLabelText("Ficha correspondiente")).toHaveValue("30");
-  expect(screen.getByLabelText("Ficha correspondiente")).toBeDisabled();
+  expect(screen.queryByLabelText("Ficha correspondiente")).toBeNull();
 });
-it("bloquea una ficha dirigida de Guardería ajena al contexto", async () => {
+it("no usa una ficha dirigida de Guardería como control documental", async () => {
   page(undefined, "999");
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: "+ Agregar documento" }),
-    ).toBeDisabled(),
+    ).toBeEnabled(),
   );
   expect(mocks.cargarDocumento).not.toHaveBeenCalled();
 });
 
 it("los PDF vigentes no necesitan aprobación, incluso ante metadatos históricos", async () => {
-  mocks.listarDocumentos.mockResolvedValue({datos:[{...doc,estadoRevisionCodigo:"BORRADOR"}],total:1,pagina:1,limite:20});
+  mocks.listarDocumentos.mockResolvedValue({
+    datos: [{ ...doc, estadoRevisionCodigo: "BORRADOR" }],
+    total: 1,
+    pagina: 1,
+    limite: 20,
+  });
   page();
   await screen.findByText(doc.nombreDocumento);
   expect(screen.queryByText("Pendientes de revisión")).not.toBeInTheDocument();
-  expect(screen.queryByRole("option",{name:"Borrador"})).not.toBeInTheDocument();
-  expect(screen.queryByText("Borrador",{selector:"span"})).not.toBeInTheDocument();
-  expect(screen.getByText("Vigente",{selector:"span"})).toBeVisible();
+  expect(
+    screen.queryByRole("option", { name: "Borrador" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Borrador", { selector: "span" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("Vigente", { selector: "span" })).toBeVisible();
 });

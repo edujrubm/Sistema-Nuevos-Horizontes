@@ -77,7 +77,7 @@ export async function auditedTransaction<T>(
         "ficha_legal_demandado_agresor_id_fkey",
         "ficha_guarderia_etnia_id_fkey",
         "ficha_guarderia_escolaridad_id_fkey",
-        "familiar_declarado_parentesco_id_fkey",
+        "padre_nino_persona_id_fkey",
         "formulario_area_capturado_por_fkey",
         "entrada_evolutiva_profesional_id_fkey",
         "entrada_evolutiva_capturado_por_fkey",

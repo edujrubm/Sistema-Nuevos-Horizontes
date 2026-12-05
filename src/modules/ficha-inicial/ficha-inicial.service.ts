@@ -22,7 +22,7 @@ import {
 } from "./ficha-inicial.constants";
 import { FichaInicialRepository } from "./repositories/ficha-inicial.repository";
 import { prepararCamposOtros } from "./normalizacion-otros";
-import { validarCamposReporteriaPagina } from "./validacion-reporteria";
+import { validarCamposReporteriaFicha } from "./validacion-reporteria";
 
 @Injectable()
 export class FichaInicialService {
@@ -30,6 +30,26 @@ export class FichaInicialService {
     private readonly repository: FichaInicialRepository,
     private readonly beneficiarias: BeneficiariasService,
   ) {}
+
+  private validarCondicionMaterna(valor: unknown) {
+    if (valor === undefined || valor === null || valor === "") return;
+    if (
+      typeof valor === "string" &&
+      ["GESTACION", "LACTANCIA", "NINGUNA"].includes(valor)
+    )
+      return;
+    throw new ErrorPublicoException(
+      400,
+      "DATOS_INVALIDOS",
+      "Revisa la condición de gestación o lactancia.",
+      [
+        {
+          campo: "salud.enGestacion",
+          mensaje: "Selecciona una opción válida.",
+        },
+      ],
+    );
+  }
 
   private normalizarOtros(secciones: Record<string, Record<string, unknown>>) {
     const resultado = prepararCamposOtros(secciones);
@@ -46,25 +66,24 @@ export class FichaInicialService {
   iniciar(entrada: IniciarFichaInicialDto) {
     const admision: CrearBeneficiariaDto = {
       nombre: entrada.nombre,
-      cui: entrada.cui,
+      tipoDocumento:
+        entrada.tipoDocumento === "SIN_DOCUMENTO"
+          ? undefined
+          : (entrada.tipoDocumento as "DPI_CUI" | "PASAPORTE" | "OTRO"),
+      numeroDocumento:
+        entrada.tipoDocumento === "DPI_CUI"
+          ? entrada.cui
+          : entrada.documentoAlternativo,
+      otroTipoDocumento: entrada.otroTipoDocumento,
       fechaNacimiento: entrada.fechaNacimiento,
-      paisCuiId: entrada.paisCuiId,
-      tipoAcompananteId: entrada.tipoAcompananteId,
+      paisEmisorId: entrada.paisEmisorId,
       paisOrigenId: entrada.paisOrigenId,
       departamentoOrigenId: entrada.departamentoOrigenId,
       municipioOrigenId: entrada.municipioOrigenId,
       fichaInicial: {
         lugar: entrada.lugar,
         fechaEntrevista: entrada.fechaEntrevista,
-        seccionesIniciales: this.normalizarOtros({
-          identificacion: Object.fromEntries(
-            Object.entries({
-              tipoDocumento: entrada.tipoDocumento,
-              documentoAlternativo: entrada.documentoAlternativo,
-              otroTipoDocumento: entrada.otroTipoDocumento,
-            }).filter(([, valor]) => valor !== undefined),
-          ),
-        }),
+        seccionesIniciales: {},
       },
     };
     return this.beneficiarias.crear(admision);
@@ -106,6 +125,8 @@ export class FichaInicialService {
         message: "La sección no pertenece a la ficha inicial.",
         allowed: SECCIONES_FICHA,
       });
+    if (seccion === "salud")
+      this.validarCondicionMaterna(entrada.contenido.enGestacion);
     const resultado = await this.repository.guardarSeccion(
       id,
       seccion,
@@ -197,18 +218,7 @@ export class FichaInicialService {
         invalidSections: invalidas,
       });
 
-    const erroresReporteria = validarCamposReporteriaPagina(
-      pagina,
-      entrada.secciones,
-      entrada.hijos ?? [],
-    );
-    if (erroresReporteria.length)
-      throw new ErrorPublicoException(
-        400,
-        "DATOS_INVALIDOS",
-        "Completa los datos obligatorios para la reportería.",
-        erroresReporteria,
-      );
+    this.validarCondicionMaterna(entrada.secciones.salud?.enGestacion);
 
     const seccionesNormalizadas = this.normalizarOtros(entrada.secciones);
     const resultado = await this.repository.guardarPagina(
@@ -274,6 +284,33 @@ export class FichaInicialService {
   }
 
   async confirmar(id: string, entrada: ConfirmarFichaDto) {
+    const actual = await this.repository.obtener(id);
+    if (!actual) throw new NotFoundException("Ficha inicial no encontrada.");
+    const secciones = Object.fromEntries(
+      actual.secciones.map((seccion) => [seccion.seccion, seccion.contenido]),
+    );
+    const faltantes = SECCIONES_FICHA.filter((seccion) => !secciones[seccion]);
+    if (faltantes.length)
+      throw new ErrorPublicoException(
+        400,
+        "SOLICITUD_INCOMPLETA",
+        "Faltan secciones obligatorias por guardar antes de confirmar.",
+        faltantes.map((seccion) => ({
+          campo: seccion,
+          mensaje: `Completa y guarda la sección: ${seccion}.`,
+        })),
+      );
+    const erroresReporteria = validarCamposReporteriaFicha(
+      secciones,
+      actual.hijos,
+    );
+    if (erroresReporteria.length)
+      throw new ErrorPublicoException(
+        400,
+        "DATOS_INVALIDOS",
+        "Completa los datos obligatorios para la reportería antes de confirmar.",
+        erroresReporteria,
+      );
     const resultado = await this.repository.confirmar(
       id,
       entrada.version,
@@ -300,6 +337,16 @@ export class FichaInicialService {
         resultado.faltantes.map((seccion) => ({
           campo: seccion,
           mensaje: `Completa y guarda la sección: ${seccion}.`,
+        })),
+      );
+    if (resultado.estado === "DATOS_REPORTERIA_INCOMPLETOS")
+      throw new ErrorPublicoException(
+        400,
+        "DATOS_INVALIDOS",
+        "Completa los datos estructurados para la reportería antes de confirmar.",
+        resultado.campos.map((campo) => ({
+          campo,
+          mensaje: "Completa este campo.",
         })),
       );
     return { data: resultado.ficha };

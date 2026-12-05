@@ -14,8 +14,8 @@
       "value": "100"
     },
     {
-      "key": "formularioId",
-      "value": "2"
+      "key": "documentoId",
+      "value": ""
     }
   ],
   "item": [
@@ -27,11 +27,6 @@
         "body": {
           "mode": "formdata",
           "formdata": [
-            {
-              "key": "formularioId",
-              "type": "text",
-              "value": "{{formularioId}}"
-            },
             {
               "key": "categoria",
               "type": "text",
@@ -52,7 +47,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
-              "pm.test('Asociado a la ficha',()=>pm.expect(pm.response.json().formularioId).to.eql(pm.variables.get('formularioId')));"
+              "pm.test('Asociado al expediente y área',()=>{const d=pm.response.json();pm.expect(d.expedienteId).to.be.a('string');pm.expect(d.areaId).to.be.a('string');});"
             ]
           }
         }

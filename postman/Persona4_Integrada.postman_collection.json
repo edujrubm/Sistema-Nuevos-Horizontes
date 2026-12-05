@@ -52,11 +52,6 @@
           "mode": "formdata",
           "formdata": [
             {
-              "key": "formularioId",
-              "value": "{{formularioId}}",
-              "type": "text"
-            },
-            {
               "key": "categoria",
               "value": "Constancia Postman Persona4",
               "type": "text"
@@ -140,11 +135,6 @@
         "body": {
           "mode": "formdata",
           "formdata": [
-            {
-              "key": "formularioId",
-              "value": "{{formularioId}}",
-              "type": "text"
-            },
             {
               "key": "categoria",
               "value": "Constancia Postman Persona4",

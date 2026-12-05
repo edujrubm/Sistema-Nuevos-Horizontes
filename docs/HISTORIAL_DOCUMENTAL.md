@@ -28,6 +28,75 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-04 — Consolidado administrativo disponible en backend
+
+- Alcance: se añadió `GET /api/v1/reportes/administracion` con año obligatorio y mes opcional. La respuesta consulta las fuentes PostgreSQL aprobadas y entrega los 17 bloques de mujeres, demografía, hijas/hijos, gestación, residencia, referencias, agresores, violencias, motivos y acciones. La ruta previa de valores “Otro” se conserva.
+- Decisiones: Administración General es el único actor autorizado; los rangos de edad no se superponen; la migración 119 agrega `MUNICIPIO`, `MUJER` y `DESCONOCIDO`. La adaptación de Ficha Inicial queda para una entrega posterior.
+- Verificación: `pnpm run check` aprobado con 87 pruebas backend, 273 frontend, inventario de 117 migraciones, tipos y compilaciones API/web. Un ensayo PostgreSQL temporal aplicó 119 y ejecutó los 17 bloques; OpenAPI y `git diff --check` fueron válidos.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`.
+- Push: pendiente de confirmación y publicación por el equipo en `origin/feat/ficha-inicial-catalogos-normalizacion`.
+- Pendientes: adaptar la captura de Ficha Inicial a las tres categorías nuevas; definir exportación, impresión y firmas. La migración no se aplicó a Neon ni a otro ambiente compartido.
+
+### 2026-12-04 — Backend de Reportes acotado y sectorizado
+
+- Alcance: se refactorizó la administración existente de valores “Otro” de Ficha Inicial. La agregación de JSONB se trasladó a una consulta parametrizada en repositorio para no cargar todas las fichas en memoria; la actualización conserva auditoría transaccional y la política administrativa heredada salió del controlador hacia un guard local.
+- Decisiones: petición explícita de trabajar únicamente el backend de Reportes. No se agregaron informes, indicadores, períodos, exportaciones, formatos ni permisos; D-06 y la capacidad definitiva de D-02 permanecen pendientes.
+- Verificación: `pnpm run check` aprobado con 83 pruebas backend, 273 frontend, inventario de 116 migraciones, tipos y compilaciones API/web; ocho pruebas unitarias corresponden a Reportes. La consulta de agregación se ejecutó en PostgreSQL local en modo de sólo lectura y `git diff --check` no reportó errores.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`.
+- Push: pendiente de confirmación y publicación por el equipo en `origin/feat/ficha-inicial-catalogos-normalizacion`.
+- Pendientes: resolver D-06 y la capacidad de acceso de D-02 antes de construir el informe consolidado o sustituir la restricción administrativa heredada.
+
+### 2026-12-04 — Documentación técnica centralizada
+
+- Alcance: se retiraron los README distribuidos de frontend, base de datos, Postman y módulos; su contenido técnico vigente quedó consolidado en `docs/GUIA_TECNICA.md`. El README raíz permanece como entrada del repositorio y `docs/README.md` como índice documental.
+- Decisiones: petición explícita del equipo de no mantener README individuales ni crear más Markdown; las futuras actualizaciones usan exclusivamente los documentos canónicos de `docs/`.
+- Verificación: el inventario contiene únicamente `README.md` y `docs/README.md`; no quedan referencias a los archivos retirados. `pnpm run check` aprobó inventario de 116 migraciones, 77 pruebas backend, 273 frontend, tipos y compilaciones API/web; `git diff --check` no reportó errores.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`.
+- Push: pendiente de confirmación y publicación por el equipo en `origin/feat/ficha-inicial-catalogos-normalizacion`.
+- Pendientes: ninguno para la centralización documental; el contenido funcional pendiente conserva su documento canónico correspondiente.
+
+### 2026-12-04 — Seguridad existente sectorizada y traspaso productivo
+
+- Alcance: `SeguridadService` conserva login Bearer/JWT, sesiones revocables, Argon2id, cambio obligatorio y administración de cuentas, pero delega persistencia a repositorios de usuarios, sesiones y autorización. Los guards dejan de ejecutar SQL y los IDs administrativos se validan como `bigint` textual. No cambia el esquema ni el contrato HTTP.
+- Decisiones: petición explícita del equipo de refactorizar sólo lo existente y dejar el trabajo faltante para un compañero. D-02 permanece pendiente; no se decidió cookie `HttpOnly`, CSRF, renovación, MFA, recuperación, intentos, dispositivos ni matriz final.
+- Verificación: `pnpm run check` aprobado con 77 pruebas backend, 273 frontend, inventario de 116 migraciones, tipos y compilaciones API/web; cinco pruebas unitarias nuevas de Seguridad y prueba arquitectónica sin acceso a persistencia en servicios, controladores o guards; `git diff --check` sin errores.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`.
+- Push: pendiente de confirmación y publicación por el equipo en `origin/feat/ficha-inicial-catalogos-normalizacion`.
+- Pendientes: ejecutar el traspaso centralizado en `docs/PLANES_TECNICOS.md`, resolver D-02 y correr la suite HTTP/PostgreSQL de usuarios cuyo ejecutor canónico actual depende de PowerShell/Windows.
+
+### 2026-12-04 — Servicios sin SQL y vistas con consumidores reales
+
+- Alcance: Reportes y los descartes automáticos de formularios y Ficha Inicial delegan persistencia a repositorios; las actualizaciones simples usan TypeORM y el SQL restante queda limitado a JSONB, auditoría y reloj autoritativo dentro de repositorios. Albergue consume la vista existente `v_estado_estancia_albergue` en listado, resumen y salidas pendientes. Se añadió una prueba arquitectónica que impide SQL en servicios y controladores fuera de Seguridad.
+- Decisiones: petición explícita del equipo de trabajar el punto 8; una vista sólo se admite con consumidores identificados, uso en la misma entrega y prueba PostgreSQL. No se crean vistas preventivas ni materializadas sin política aprobada de refresco y tolerancia a desfase.
+- Verificación: `pnpm run check` aprobado con 72 pruebas backend, 273 frontend, inventario de 116 migraciones, tipos y compilaciones API/web; `scripts/test-estado-albergue-derivado.cjs` aprobó la vista y la protección de históricos en PostgreSQL local desechable; `git diff --check` sin errores.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`.
+- Push: pendiente de confirmación y publicación por el equipo en `origin/feat/ficha-inicial-catalogos-normalizacion`.
+- Pendientes: `SeguridadService` conserva SQL directo porque Seguridad se trabajará al final, según la instrucción vigente del equipo.
+
+### 2026-12-04 — Backend alineado con el esquema consolidado en áreas de atención
+
+- Alcance: Formularios deja de duplicar el tipo en tablas de detalle; Documentos adopta el vínculo directo `expediente_id` + `area_id`; Beneficiarias y Ficha Inicial usan documentos de identificación, estudio booleano, acompañante y residencia normalizados; Albergue deriva el estado y registra asignación interna o externa. Se actualizaron contratos web, OpenAPI, Postman, fixtures y pruebas consumidoras.
+- Decisiones: petición explícita del equipo de completar los puntos 2 al 5 y aplicar el contrato nuevo; Seguridad se conserva fuera del alcance para una etapa posterior.
+- Verificación: `pnpm run check` aprobado (inventario de 116 migraciones, 70 pruebas backend, 273 frontend, tipos y compilaciones API/web); `test/documentos-arquitectura.unit.cjs` aprobado; `scripts/test-esquema-base.cjs` restauró una base local desechable y confirmó equivalencia con el esquema local.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`.
+- Push: pendiente de confirmación y publicación por el equipo en `origin/feat/ficha-inicial-catalogos-normalizacion`.
+- Pendientes: refactorización de Seguridad; las suites HTTP que requieren los ejecutores PostgreSQL desechables de Windows no se ejecutaron en este entorno Linux.
+
+### 2026-12-04 — Evolución directa por expediente y área
+
+- Alcance: `EvolucionService` queda como orquestador sin SQL; la persistencia TypeORM se concentra en un repositorio y sólo la proyección de auditoría JSONB conserva SQL parametrizado. La API, OpenAPI, Postman y el frontend eliminan `formularioId` de la hoja evolutiva, reciben `tipoAccionCodigo`, admiten `hijoId` opcional y exponen el catálogo activo de acciones.
+- Decisiones: se aplica la resolución final de D-04 confirmada por el usuario del proyecto el 2026-12-03. No se modifican migraciones aplicadas ni el contrato documental que aún usa `formularioId`.
+- Verificación: compilaciones API/web y tipos web aprobados; 3 pruebas unitarias de Evolución y 23 pruebas frontend aprobadas; 15 rutas del contrato comprobadas; integración PostgreSQL desechable aprobada para expediente, área, niñez, tipo de acción, corrección y auditoría.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`.
+- Push: pendiente de confirmación y publicación por el equipo.
+- Pendientes: autenticación y autorización productivas continúan sujetas a D-02; no se ejecutaron escrituras en una base compartida.
+
+### 2026-11-26 — Ficha inicial: catálogos y confirmación de reportería
+
+- Alcance: se conserva 025. La estructura local no publicada se reorganizó en 026 (catálogos explícitos), 027 (tablas y relaciones) y 028 (columnas atómicas), sin catálogo genérico. Los borradores permiten datos parciales y la validación de reportería ocurre al confirmar. Se retiraron las semanas de gestación.
+- Rama: `feat/ficha-inicial-catalogos-normalizacion`. Destino de publicación: pendiente de verificación y push del equipo.
+- Pruebas: inventario de migraciones, prueba unitaria de inventario, 13 pruebas de servicio de ficha inicial, 12 pruebas de admisión, TypeScript backend/frontend y compilación Vite aprobados. No se aplicó ninguna migración a Neon.
+
 ### 2026-11-25 — Inicializador manual de usuarios de demostración
 
 - Alcance: once cuentas ficticias con empleados propios, roles existentes asignados explícitamente, Argon2id, alta transaccional auditada y protección contra repetición. Por corrección de Eduardo, se retira el generador PDF del PR; la entrega PDF y las claves preparadas quedan exclusivamente fuera de Git. `--credenciales` permite importar ese lote privado. No cambia módulos, permisos, esquema, migraciones ni arranque.
@@ -133,3 +202,46 @@ Publicación confirmada: commit 45fe411 en origin/depuracion. PR nuevo:
 https://github.com/edujrubm/Sistema-Nuevos-Horizontes/pull/37 (abierto hacia main,
 listo para revisión y sin conflictos de Git al consultar). El PR 36 quedó cerrado
 sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
+
+## 2026-12-04 — Inventario auditable de reconstrucción de base de datos
+
+- Alcance: organización de las migraciones 028–119 por fase, tipo de operación,
+  objeto y ciclo de vida, incluyendo SQL dinámico de renombre, creación y retiro.
+- Entregables: `scripts/auditar-migraciones.cjs`,
+  `database/migrations/auditoria.json`, prueba unitaria y actualización de los
+  documentos canónicos de estado y QA.
+- Restricción conservada: no se reescribió, compactó ni ejecutó ninguna migración.
+- Rama y push: trabajo local; sin publicación solicitada.
+
+## 2026-12-05 — Compactación autorizada de migraciones 028–119
+
+- Alcance: reemplazo definitivo de 92 archivos por siete migraciones 028–034,
+  agrupadas por responsabilidad y conservando el orden SQL interno.
+- Trazabilidad: manifiesto versión 2 con los 92 nombres y hashes de origen;
+  auditoría JSON regenerada para la serie consolidada.
+- Verificación: aplicación completa en PostgreSQL local desechable desde 003,
+  consolidado administrativo, pruebas de inventario, control de equivalencias
+  históricas y `pnpm run check` completo.
+- Publicación: trabajo local; sin push solicitado.
+
+## 2026-12-05 — Depuración de pruebas y fixtures
+
+- Alcance: retiro de 26 archivos huérfanos, renombre de la semilla de
+  identificación para demostración y conexión de seis pruebas vigentes al
+  control integrado.
+- Resultado: `test/` y `test/fixtures/` quedan sin archivos sin consumidor
+  activo; 7 controles CJS se ejecutan directamente en `pnpm check`, 14 mediante
+  runners PowerShell y 53 pruebas SQL/integración mediante runners Node.
+- Verificación: `pnpm run check` completo y `git diff --check` aprobados.
+- Publicación: trabajo local; sin push solicitado.
+
+## 2026-12-05 — Normalización del contrato de padres de Guardería
+
+- Alcance: adaptación de entidad, DTO y repositorio a la identidad compartida
+  `persona_relacionada` y al vínculo `padre_nino.persona_id`, sin cambiar la forma
+  de la respuesta HTTP existente.
+- Integridad: nombre obligatorio, reutilización serializada por DPI/CUI,
+  discrepancias y vínculos duplicados rechazados, edición y auditoría atómicas.
+- Pruebas: contrato Postman/ORM, suite PostgreSQL de paternidad actualizada,
+  comparación de metadatos con la base local, pruebas backend y compilación API.
+- Rama y publicación: trabajo local; sin push solicitado.

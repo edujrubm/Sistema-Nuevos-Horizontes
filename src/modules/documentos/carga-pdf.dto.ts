@@ -8,7 +8,6 @@ import {
 import { IsPgId } from "../../common/validation/pg-id.validator";
 
 export class CargaPdfDto {
-  @IsPgId() formularioId!: string;
   @IsString() @Matches(/\S/) @MaxLength(200) categoria!: string;
   @IsOptional()
   @IsDateString({ strict: true })

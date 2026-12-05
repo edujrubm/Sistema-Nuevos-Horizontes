@@ -455,15 +455,19 @@ export function AdmissionWizardPage() {
     }));
   }
 
-  function validateCurrentPage() {
-    const missingFields = page.sections.flatMap((section) =>
-      section.fields.flatMap((field) => {
-        if (!field.required || !fieldIsVisible(section.key, field)) return [];
-        return fieldValueIsPresent(values[section.key]?.[field.name])
-          ? []
-          : [`${section.key}.${field.name}`];
-      }),
-    );
+  function validateCurrentPage(requireReporting = false) {
+    // Los campos de reportería pueden completarse después mientras sea borrador.
+    const missingFields = !requireReporting
+      ? []
+      : page.sections.flatMap((section) =>
+          section.fields.flatMap((field) => {
+            if (!field.required || !fieldIsVisible(section.key, field))
+              return [];
+            return fieldValueIsPresent(values[section.key]?.[field.name])
+              ? []
+              : [`${section.key}.${field.name}`];
+          }),
+        );
     const incomplete = page.sections
       .filter((section) => !contentIsPresent(values[section.key]))
       .map((section) => section.key);
@@ -595,7 +599,7 @@ export function AdmissionWizardPage() {
   }
 
   function confirmCurrentAdmission() {
-    if (validateCurrentPage()) confirmMutation.mutate();
+    if (validateCurrentPage(true)) confirmMutation.mutate();
   }
 
   function discardChangesAndContinue() {
@@ -733,6 +737,16 @@ export function AdmissionWizardPage() {
               {section.description && (
                 <p className="section-description">{section.description}</p>
               )}
+              {section.key === "identificacion" &&
+                !String(values.identificacion?.cui ?? "").trim() &&
+                !String(
+                  values.identificacion?.documentoAlternativo ?? "",
+                ).trim() && (
+                  <p role="status">
+                    No se ha registrado DPI ni otro documento de identificación.
+                    Puedes continuar y actualizarlo después.
+                  </p>
+                )}
               <div className="form-grid">
                 {section.fields.map((field) => {
                   const visible = fieldIsVisible(section.key, field);

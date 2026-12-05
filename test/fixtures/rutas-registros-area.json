@@ -41,6 +41,10 @@
   },
   {
     "metodo": "GET",
+    "ruta": "/tipos-acciones-evolutivas"
+  },
+  {
+    "metodo": "GET",
     "ruta": "/beneficiarias/:id/hoja-evolutiva"
   },
   {
