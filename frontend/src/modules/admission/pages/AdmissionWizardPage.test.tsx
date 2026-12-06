@@ -139,7 +139,7 @@ describe("AdmissionWizardPage", () => {
     expect(screen.getByLabelText(/^Sexo/)).toBeRequired();
     expect(screen.getByLabelText(/^Nacionalidad declarada/)).toBeRequired();
 
-    fireEvent.change(screen.getByLabelText("Lugar de nacimiento"), {
+    fireEvent.change(screen.getByLabelText("Observaciones de identificación"), {
       target: { value: "Guatemala" },
     });
     completeRequiredIdentification();
@@ -152,7 +152,7 @@ describe("AdmissionWizardPage", () => {
         expect.objectContaining({
           secciones: {
             identificacion: expect.objectContaining({
-              lugarNacimiento: "Guatemala",
+              observacionesIdentificacion: "Guatemala",
             }),
           },
         }),
@@ -186,7 +186,7 @@ describe("AdmissionWizardPage", () => {
         {
           seccion: "identificacion",
           contenido: {
-            lugarNacimiento: "Guatemala",
+            observacionesIdentificacion: "Guatemala",
             sexoDeclarado: "F",
             nacionalidadDeclarada: "Guatemalteca",
           },
@@ -200,7 +200,7 @@ describe("AdmissionWizardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Identificación/ }));
     expect(await screen.findByDisplayValue("Guatemala")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Lugar de nacimiento"), {
+    fireEvent.change(screen.getByLabelText("Observaciones de identificación"), {
       target: { value: "Quetzaltenango" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
@@ -238,7 +238,7 @@ describe("AdmissionWizardPage", () => {
       screen.queryByRole("button", { name: "Actualizar" }),
     ).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Lugar de nacimiento"), {
+    fireEvent.change(screen.getByLabelText("Observaciones de identificación"), {
       target: { value: "Quetzaltenango" },
     });
     expect(
@@ -253,7 +253,7 @@ describe("AdmissionWizardPage", () => {
         expect.objectContaining({
           secciones: {
             identificacion: expect.objectContaining({
-              lugarNacimiento: "Quetzaltenango",
+              observacionesIdentificacion: "Quetzaltenango",
             }),
           },
         }),
@@ -272,7 +272,7 @@ describe("AdmissionWizardPage", () => {
         {
           seccion: "identificacion",
           contenido: {
-            lugarNacimiento: "Guatemala",
+            observacionesIdentificacion: "Guatemala",
             sexoDeclarado: "F",
             nacionalidadDeclarada: "Guatemalteca",
           },

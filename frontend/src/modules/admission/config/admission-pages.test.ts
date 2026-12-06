@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { admissionPages, requiredSectionKeys } from "./admission-pages";
 
 describe("admissionPages", () => {
-  it("representa las ocho páginas y las diecisiete secciones del contrato", () => {
+  it("representa las ocho páginas y las quince secciones vigentes", () => {
     expect(admissionPages).toHaveLength(8);
-    expect(requiredSectionKeys).toHaveLength(17);
-    expect(new Set(requiredSectionKeys).size).toBe(17);
+    expect(requiredSectionKeys).toHaveLength(15);
+    expect(new Set(requiredSectionKeys).size).toBe(15);
   });
 
   it("usa exactamente los identificadores de página aceptados por la API", () => {
@@ -60,6 +60,22 @@ describe("admissionPages", () => {
     ).toBe("niveles-estudio");
   });
 
+  it("declara los detalles Otro/a según la opción seleccionada del catálogo", () => {
+    const fields = admissionPages
+      .find((page) => page.key === "datos-salud")
+      ?.sections.find((section) => section.key === "datos-generales")?.fields;
+
+    for (const fieldName of [
+      "otraEtnia",
+      "otraOcupacion",
+      "otroNivelEscolaridad",
+    ]) {
+      expect(fields?.find((field) => field.name === fieldName)?.showWhen).toMatchObject({
+        isCatalogOther: true,
+      });
+    }
+  });
+
   it("incluye los nuevos datos de atención, salud y referencia interna", () => {
     const identification = admissionPages
       .find((page) => page.key === "identificacion")
@@ -97,6 +113,13 @@ describe("admissionPages", () => {
         ?.find((field) => field.name === "referenciasInternas")
         ?.options?.map((option) => option.value),
     ).toContain("Guardería");
+    expect(
+      admissionPages
+        .find((page) => page.key === "residencia")
+        ?.sections[0].fields.some(
+          (field) => field.name === "municipioDetalleResidencial",
+        ),
+    ).toBe(true);
   });
 
   it("incorpora los catálogos entregados por la institución", () => {
@@ -118,10 +141,10 @@ describe("admissionPages", () => {
         ?.options?.map((option) => option.value),
     ).toContain("Laboral");
     expect(
-      risk?.sections[0].fields
-        .find((field) => field.name === "vinculosAgresores")
-        ?.options?.map((option) => option.value),
-    ).toEqual(expect.arrayContaining(["Ex compañero", "Concuño", "Yerno"]));
+      risk?.sections[0].fields.some(
+        (field) => field.name === "vinculosAgresores",
+      ),
+    ).toBe(false);
     expect(
       references?.sections
         .find((section) => section.key === "apoyo-recibido")

@@ -32,7 +32,11 @@ export function ShelterMovementsPage() {
   const queryClient = useQueryClient();
   const [stayId, setStayId] = useState("");
   const [destination, setDestination] = useState("");
-  const [worker, setWorker] = useState("");
+  const [responsibleType, setResponsibleType] = useState<
+    "EXTERNA" | "USUARIO"
+  >("EXTERNA");
+  const [externalResponsible, setExternalResponsible] = useState("");
+  const [internalUserId, setInternalUserId] = useState("");
   const [ninoIds, setNinoIds] = useState<string[]>([]);
   const [returnCandidate, setReturnCandidate] =
     useState<PendingTemporaryExit>();
@@ -56,13 +60,16 @@ export function ShelterMovementsPage() {
     mutationFn: () =>
       createTemporaryExit(stayId, {
         destino: destination.trim(),
-        personaExternaNombre: worker.trim(),
+        ...(responsibleType === "EXTERNA"
+          ? { personaExternaNombre: externalResponsible.trim() }
+          : { usuarioAsignadoId: internalUserId.trim() }),
         ninoIds,
       }),
     onSuccess: async () => {
       setStayId("");
       setDestination("");
-      setWorker("");
+      setExternalResponsible("");
+      setInternalUserId("");
       setNinoIds([]);
       await queryClient.invalidateQueries({ queryKey: ["shelter"] });
     },
@@ -78,9 +85,14 @@ export function ShelterMovementsPage() {
   const destinationError = destination.trim()
     ? undefined
     : "El destino es obligatorio.";
-  const workerError = worker.trim()
-    ? undefined
-    : "La persona externa asignada es obligatoria.";
+  const responsibleError =
+    responsibleType === "EXTERNA"
+      ? externalResponsible.trim()
+        ? undefined
+        : "La persona externa asignada es obligatoria."
+      : /^[1-9][0-9]*$/.test(internalUserId.trim())
+        ? undefined
+        : "Ingresa un identificador válido de usuario interno.";
   const selectedStay = activeStays.find((stay) => stay.id === stayId);
   const children = selectedStay?.acompanantes ?? [];
   const loadError = staysQuery.error ?? pendingQuery.error;
@@ -146,14 +158,64 @@ export function ShelterMovementsPage() {
                 onChange={(event) => setDestination(event.target.value)}
                 required
               />
-              <TextField
-                label="Persona externa asignada"
-                value={worker}
-                maxLength={200}
-                error={worker && workerError ? workerError : undefined}
-                onChange={(event) => setWorker(event.target.value)}
-                required
-              />
+              <fieldset className="full">
+                <legend>Responsable de salida</legend>
+                <p className="field-hint">
+                  Selecciona una sola modalidad. El servidor validará que el
+                  usuario interno esté activo.
+                </p>
+                <div className="form-actions">
+                  <label>
+                    <input
+                      type="radio"
+                      name="responsible-type"
+                      checked={responsibleType === "EXTERNA"}
+                      onChange={() => setResponsibleType("EXTERNA")}
+                    />{" "}
+                    Persona externa
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="responsible-type"
+                      checked={responsibleType === "USUARIO"}
+                      onChange={() => setResponsibleType("USUARIO")}
+                    />{" "}
+                    Usuario interno
+                  </label>
+                </div>
+                {responsibleType === "EXTERNA" ? (
+                  <TextField
+                    label="Persona externa asignada"
+                    value={externalResponsible}
+                    maxLength={200}
+                    error={
+                      externalResponsible && responsibleError
+                        ? responsibleError
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      setExternalResponsible(event.target.value)
+                    }
+                    required
+                  />
+                ) : (
+                  <TextField
+                    label="Identificador de usuario interno"
+                    value={internalUserId}
+                    inputMode="numeric"
+                    pattern="[1-9][0-9]*"
+                    maxLength={20}
+                    error={
+                      internalUserId && responsibleError
+                        ? responsibleError
+                        : undefined
+                    }
+                    onChange={(event) => setInternalUserId(event.target.value)}
+                    required
+                  />
+                )}
+              </fieldset>
               {children.length > 0 ? (
                 <fieldset className="shelter-children-selector">
                   <legend>¿Quiénes salen con la beneficiaria?</legend>
@@ -207,7 +269,7 @@ export function ShelterMovementsPage() {
                 disabled={
                   !stayId ||
                   Boolean(destinationError) ||
-                  Boolean(workerError) ||
+                  Boolean(responsibleError) ||
                   createMutation.isPending
                 }
                 onClick={() => createMutation.mutate()}

@@ -13,7 +13,7 @@ export interface AdmissionField {
     | "select"
     | "checkboxGroup";
   hint?: string;
-  options?: Array<{ value: string; label: string }>;
+  options?: Array<{ value: string; label: string; esOtro?: boolean }>;
   exclusiveOptions?: string[];
   catalog?:
     | "countries"
@@ -27,7 +27,13 @@ export interface AdmissionField {
   maxLength?: number;
   fullWidth?: boolean;
   collapseWhenHidden?: boolean;
-  showWhen?: { field: string; equals?: string; includes?: string };
+  showWhen?: {
+    field: string;
+    equals?: string;
+    includes?: string;
+    /** Muestra el detalle cuando la opción seleccionada representa «Otro/a». */
+    isCatalogOther?: boolean;
+  };
 }
 
 export interface AdmissionSectionDefinition {
@@ -109,7 +115,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
             ].map((label) => ({ value: label, label })),
             hint: "Registra la situación migratoria declarada por la usuaria.",
           },
-          { name: "lugarNacimiento", label: "Lugar de nacimiento" },
           {
             name: "nacionalidadDeclarada",
             label: "Nacionalidad declarada",
@@ -235,6 +240,10 @@ export const admissionPages: AdmissionPageDefinition[] = [
           { name: "aldea", label: "Aldea" },
           { name: "caserio", label: "Caserío" },
           { name: "canton", label: "Cantón" },
+          {
+            name: "municipioDetalleResidencial",
+            label: "Municipio (categoría residencial)",
+          },
           { name: "otroDetalleResidencial", label: "Otro detalle residencial" },
         ],
       },
@@ -267,7 +276,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "otraEtnia",
             label: "Especificar otra etnia",
             required: true,
-            showWhen: { field: "etniaId", equals: "OTRO_CATALOGO" },
+            showWhen: { field: "etniaId", isCatalogOther: true },
           },
           {
             name: "ocupacionId",
@@ -280,7 +289,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "otraOcupacion",
             label: "Especificar otra ocupación",
             required: true,
-            showWhen: { field: "ocupacionId", equals: "OTRO_CATALOGO" },
+            showWhen: { field: "ocupacionId", isCatalogOther: true },
           },
           {
             name: "situacionSocioeconomica",
@@ -343,7 +352,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "otroNivelEscolaridad",
             label: "Especificar otro nivel de escolaridad",
             required: true,
-            showWhen: { field: "nivelEstudioId", equals: "OTRO_CATALOGO" },
+            showWhen: { field: "nivelEstudioId", isCatalogOther: true },
           },
         ],
       },
@@ -421,9 +430,9 @@ export const admissionPages: AdmissionPageDefinition[] = [
         key: "agresores",
         title: "Personas agresoras",
         description:
-          "Captura inicial de la persona agresora declarada. La API deberá definir el contrato repetible definitivo.",
+          "Captura los datos declarados de la persona agresora para conservarlos en la ficha.",
         fields: [
-          { name: "nombre", label: "Nombre" },
+          { name: "nombre", label: "Nombre", required: true },
           { name: "edad", label: "Edad", type: "number" },
           {
             name: "tipoDocumento",
@@ -529,11 +538,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Patrimonial",
               "Económica",
               "Laboral",
-              "Trata",
-              "Violación",
+              "Violación sexual",
               "Amenaza de muerte",
-              "Misoginia",
-              "Femicidio",
               "Otra",
             ].map((label) => ({ value: label, label })),
           },
@@ -598,14 +604,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
             ].map((label) => ({ value: label, label })),
           },
           {
-            name: "tiempoEmbarazo",
-            label: "Tiempo de embarazo",
-            showWhen: {
-              field: "factores",
-              includes: "Se encuentra embarazada",
-            },
-          },
-          {
             name: "otraSituacion",
             label: "Otra situación",
             showWhen: { field: "factores", includes: "Otra situación" },
@@ -623,49 +621,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
             label: "Otro período",
             showWhen: { field: "tiempoAgresion", equals: "Otro" },
             fullWidth: true,
-          },
-          {
-            name: "vinculosAgresores",
-            label: "¿Quién la ha estado agrediendo?",
-            type: "checkboxGroup",
-            options: [
-              "Padre",
-              "Esposo",
-              "Ex esposo",
-              "Conviviente",
-              "Ex conviviente",
-              "Compañero",
-              "Ex compañero",
-              "Novio",
-              "Ex novio",
-              "Concuño",
-              "Suegro",
-              "Vecino",
-              "Jefe",
-              "Amigo",
-              "Conocido",
-              "Desconocido",
-              "Maestro",
-              "Padrastro",
-              "Primo",
-              "Hermano",
-              "Hermana",
-              "Hermanastro",
-              "Mujer",
-              "Hijo",
-              "Hija",
-              "Sobrino",
-              "Cuñado",
-              "Tío",
-              "Yerno",
-              "Abuelo",
-              "Otros",
-            ].map((label) => ({ value: label, label })),
-          },
-          {
-            name: "otroVinculoAgresor",
-            label: "Especificar otro vínculo",
-            showWhen: { field: "vinculosAgresores", includes: "Otros" },
           },
           {
             name: "agredeOtrosFamiliares",
@@ -709,7 +664,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Juzgado de la Niñez",
               "Juzgado de paz",
               "Juzgado de Familia",
-              "Juzgados de femicidio",
+              "Juzgados de femicidios",
               "Otros juzgados",
               "Oficina del MP",
               "Oficina de Atención a la Víctima",
@@ -783,7 +738,14 @@ export const admissionPages: AdmissionPageDefinition[] = [
           },
           {
             name: "fecha",
-            label: "Fecha",
+            label: "Fecha de inicio",
+            type: "date",
+            showWhen: { field: "recibioApoyo", equals: "SI" },
+            collapseWhenHidden: true,
+          },
+          {
+            name: "fechaFin",
+            label: "Fecha de finalización",
             type: "date",
             showWhen: { field: "recibioApoyo", equals: "SI" },
             collapseWhenHidden: true,
@@ -839,17 +801,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
     shortTitle: "Cierre",
     sections: [
       {
-        key: "episodio-reciente",
-        title: "Último episodio violento",
-        fields: [
-          {
-            name: "relato",
-            label: "Historia del episodio reciente",
-            type: "textarea",
-          },
-        ],
-      },
-      {
         key: "analisis-riesgo",
         title: "Análisis de riesgo",
         fields: [
@@ -860,11 +811,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
         key: "plan-seguridad",
         title: "Plan de seguridad",
         fields: [{ name: "plan", label: "Plan acordado", type: "textarea" }],
-      },
-      {
-        key: "evaluacion",
-        title: "Evaluación del estado actual",
-        fields: [{ name: "detalle", label: "Evaluación", type: "textarea" }],
       },
       {
         key: "entrevista-inicial",
@@ -882,7 +828,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
         title: "Observaciones",
         fields: [
           { name: "detalle", label: "Observaciones finales", type: "textarea" },
-          { name: "entrevistador", label: "Nombre de quien entrevista" },
         ],
       },
     ],

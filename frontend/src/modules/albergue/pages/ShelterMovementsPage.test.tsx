@@ -101,6 +101,37 @@ describe("ShelterMovementsPage", () => {
     );
   });
 
+  it("permite asignar la salida a un usuario interno", async () => {
+    renderPage();
+
+    await screen.findByRole("option", { name: /Estancia de albergue/ });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /estancia activa/i }),
+      { target: { value: "8" } },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /destino/i }), {
+      target: { value: "Centro de salud" },
+    });
+    fireEvent.click(screen.getByLabelText("Usuario interno"));
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: /identificador de usuario interno/i,
+      }),
+      { target: { value: "42" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Registrar salida temporal" }),
+    );
+
+    await waitFor(() =>
+      expect(apiMocks.createTemporaryExit).toHaveBeenCalledWith("8", {
+        destino: "Centro de salud",
+        usuarioAsignadoId: "42",
+        ninoIds: ["23"],
+      }),
+    );
+  });
+
   it("pide confirmación antes de registrar un retorno", async () => {
     renderPage();
 

@@ -3,6 +3,8 @@ import { apiRequest } from "./http-client";
 export interface CatalogOption {
   id: string;
   nombre: string | null;
+  /** Indicador opcional para catálogos que separan la opción «Otro/a». */
+  esOtro?: boolean;
 }
 
 interface CatalogResponse<T extends CatalogOption = CatalogOption> {

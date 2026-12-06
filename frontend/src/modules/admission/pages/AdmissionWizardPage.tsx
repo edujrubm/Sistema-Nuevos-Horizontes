@@ -128,9 +128,7 @@ export function AdmissionWizardPage() {
         const storedSection = admissionQuery.data.data.secciones.find(
           (candidate) => candidate.seccion === section.key,
         );
-        return (
-          !storedSection?.id || !contentIsPresent(fetchedValues[section.key])
-        );
+        return !storedSection?.id;
       }),
     );
     const resumeIndex = startAtFirstPage
@@ -153,12 +151,15 @@ export function AdmissionWizardPage() {
   const page = admissionPages[activeIndex];
   const completedSections = useMemo(
     () =>
-      new Set(
-        Object.entries(values)
+      new Set([
+        ...Object.entries(values)
           .filter(([, value]) => contentIsPresent(value))
           .map(([key]) => key),
-      ),
-    [values],
+        ...(record?.secciones
+          .filter((section) => section.id)
+          .map((section) => section.seccion) ?? []),
+      ]),
+    [record?.secciones, values],
   );
   const savedSectionKeys = useMemo(
     () =>
@@ -419,14 +420,14 @@ export function AdmissionWizardPage() {
         Array.isArray(controllingValue) &&
         controllingValue.includes(field.showWhen.includes)
       );
-    if (field.showWhen.equals === "OTRO_CATALOGO") {
+    if (field.showWhen.isCatalogOther) {
       const controllingField = page.sections
         .find((section) => section.key === sectionKey)
         ?.fields.find((item) => item.name === field.showWhen?.field);
       const option = optionsForField(controllingField).find(
         (item) => item.value === String(controllingValue ?? ""),
       );
-      return /otr[oa]/i.test(option?.label ?? "");
+      return option?.esOtro === true || /otr[oa]/i.test(option?.label ?? "");
     }
     return String(controllingValue ?? "") === field.showWhen.equals;
   }
@@ -452,6 +453,7 @@ export function AdmissionWizardPage() {
     return (data ?? []).map((option) => ({
       value: option.id,
       label: option.nombre ?? `Opción ${option.id}`,
+      esOtro: option.esOtro,
     }));
   }
 

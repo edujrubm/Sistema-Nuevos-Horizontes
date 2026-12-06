@@ -564,7 +564,21 @@ un ambiente se requiere contrastar hashes aplicados y objetos PostgreSQL; la bas
 local revisada no dispone de tabla de historial, por lo que su estado sólo puede
 validarse por equivalencia estructural y de catálogos.
 
-## Adaptación pendiente del frontend a la normalización — 2026-12-05
+## Adaptación del frontend a la normalización — 2026-12-05
+
+Estado al cierre: completada para los contratos vigentes. Ficha Inicial usa
+`paisEmisorId` en inicio, escritura y lectura; persiste demografía, salud,
+discapacidad, agresores, motivos, violencia, riesgos, referencias y apoyo
+previo en sus tablas normalizadas; y reconstruye esas relaciones al consultar
+el borrador o la ficha confirmada. `ficha_atencion_seccion.contenido` conserva
+únicamente las narrativas autorizadas. El asistente reconoce las secciones
+guardadas aunque su JSON quede vacío, consume la categoría residencial
+`MUNICIPIO` y no solicita los campos retirados por D-65.
+
+La comprobación transaccional local recorrió las ocho páginas, confirmó la
+ficha y revirtió todos los datos sintéticos. Evolución, Documentos y Albergue
+ya consumen los vínculos descritos en la matriz; la seguridad productiva sigue
+separada y pendiente de D-02.
 
 La normalización consolidada modifica la representación persistida de Ficha
 Inicial, bitácora, documentos y Albergue. La interfaz no debe inferir nuevos
@@ -573,7 +587,7 @@ que publique el backend. El trabajo se ordena de la siguiente forma.
 
 | Prioridad | Módulo | Cambio de contrato o persistencia | Trabajo de frontend requerido |
 | --- | --- | --- | --- |
-| Crítica | Admisión / identificación | El inicio usa `paisEmisorId`, mientras que lectura y guardado de página usan `paisEmisionId`. | Unificar el nombre expuesto por la API y actualizar tipos, valores iniciales, carga y edición para que el país emisor no se pierda. |
+| Crítica | Admisión / identificación | Inicio, lectura y guardado de página usan `paisEmisorId`. | Contrato unificado; tipos, carga y edición conservan el país emisor. |
 | Crítica | Ficha Inicial | Los datos de demografía, salud, discapacidad, motivos, violencia, riesgos, agresores, referencias y apoyo previo salen de JSONB a relaciones y fotografías. | Esperar o integrar un DTO estructurado por sección. No enviar campos relacionales dentro de `ficha_atencion_seccion.contenido`; conservar allí solamente las narrativas aprobadas. |
 | Crítica | Edición de Ficha Inicial | La lectura debe reconstruir todas las relaciones normalizadas, no sólo identificación, residencia, datos generales y salud. | Validar que al recargar una ficha se hidraten todas las secciones; no habilitar edición de una sección hasta que su respuesta sea completa. |
 | Alta | Catálogos de Ficha Inicial | Etnia, ocupación y nivel de estudio son relaciones por ID y el catálogo distingue la opción «Otro/a» mediante su marcador. | Mostrar el campo de detalle según el marcador devuelto por catálogo, no comparando el valor literal provisional `OTRO_CATALOGO`. |
@@ -585,11 +599,8 @@ que publique el backend. El trabajo se ordena de la siguiente forma.
 
 ### Dependencias y validación
 
-Antes de modificar masivamente las pantallas, backend debe fijar y probar los
-DTO de escritura y lectura para cada sección normalizada. Mientras tanto, el
-frontend puede corregir tipos, nombres y selectores que ya tengan contrato
-confirmado, pero no debe inventar la forma de las relaciones ni sustituir datos
-por valores predeterminados.
+El backend fija el DTO por sección normalizada y la interfaz no construye
+consultas directas ni sustituye datos ausentes por valores predeterminados.
 
 La prueba mínima por cada sección adaptada es: iniciar ficha, guardar borrador,
 recargar, editar, confirmar y consultar la ficha confirmada. Debe cubrir además

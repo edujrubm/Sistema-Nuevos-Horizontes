@@ -1,6 +1,56 @@
 import { EntityManager } from "typeorm";
 
 import { FichaInicialEntity } from "../entities/ficha-inicial.entity";
+import { aplicarRelacionesComplementarias } from "./ficha-inicial-relaciones.queries";
+
+const comoLista = (valor: unknown): string[] =>
+  Array.isArray(valor)
+    ? valor.filter((item): item is string => typeof item === "string")
+    : [];
+
+const comoBooleano = (valor: unknown): boolean | null => {
+  if (valor === true || valor === "true" || valor === "SI") return true;
+  if (valor === false || valor === "false" || valor === "NO") return false;
+  return null;
+};
+
+/** Activa la selección vigente e inactiva relaciones retiradas sin borrar historia. */
+async function sincronizarCatalogo(
+  manager: EntityManager,
+  fichaId: string,
+  tablaRelacion: string,
+  columnaRelacion: string,
+  tablaCatalogo: string,
+  columnaId: string,
+  columnaNombre: string,
+  seleccion: string[],
+) {
+  await manager.query(
+    `UPDATE new_horizons.${tablaRelacion} SET activo=false
+     WHERE ficha_atencion_id=$1::bigint AND activo`,
+    [fichaId],
+  );
+  if (!seleccion.length) return;
+  await manager.query(
+    `UPDATE new_horizons.${tablaRelacion} r SET activo=true
+     FROM new_horizons.${tablaCatalogo} c
+     WHERE r.ficha_atencion_id=$1::bigint AND r.${columnaRelacion}=c.${columnaId}
+       AND lower(btrim(c.${columnaNombre}))=ANY($2::text[])`,
+    [fichaId, seleccion.map((item) => item.trim().toLocaleLowerCase("es-GT"))],
+  );
+  await manager.query(
+    `INSERT INTO new_horizons.${tablaRelacion}
+       (ficha_atencion_id,${columnaRelacion},activo)
+     SELECT $1::bigint,c.${columnaId},true
+     FROM new_horizons.${tablaCatalogo} c
+     WHERE lower(btrim(c.${columnaNombre}))=ANY($2::text[])
+       AND NOT EXISTS (
+         SELECT 1 FROM new_horizons.${tablaRelacion} r
+         WHERE r.ficha_atencion_id=$1::bigint AND r.${columnaRelacion}=c.${columnaId}
+       )`,
+    [fichaId, seleccion.map((item) => item.trim().toLocaleLowerCase("es-GT"))],
+  );
+}
 
 /** Traslada a columnas normalizadas los campos estructurados de una página. */
 export async function aplicarDatosEstructurados(
@@ -26,7 +76,7 @@ export async function aplicarDatosEstructurados(
       documentoAlternativo,
       otroTipoDocumento,
       fechaNacimiento,
-      paisEmisionId,
+      paisEmisorId,
       paisOrigenId,
       departamentoOrigenId,
       municipioOrigenId,
@@ -36,6 +86,11 @@ export async function aplicarDatosEstructurados(
       otroParentescoAcompanante,
       cuiAcompanante,
       consideracionEdad,
+      sexoDeclarado,
+      idiomaAtencion,
+      estadoMigratorio,
+      nacionalidadDeclarada,
+      lugarNacimiento: _lugarNacimiento,
       ...exclusivo
     } = contenido;
     const paisGuardado =
@@ -47,7 +102,9 @@ export async function aplicarDatosEstructurados(
       `UPDATE new_horizons.beneficiaria SET nombre=COALESCE($2,nombre),
        fecha_nac=COALESCE($3::date,fecha_nac),pais_origen_id=$4::bigint,
        departamento_origen_id=$5::bigint,municipio_origen_id=$6::bigint,
-       nacionalidad_pais_id=COALESCE($7::bigint,nacionalidad_pais_id)
+       nacionalidad_pais_id=COALESCE($7::bigint,nacionalidad_pais_id),
+       sexo_declarado=COALESCE($8,sexo_declarado),
+       nacionalidad_declarada=COALESCE($9,nacionalidad_declarada)
        WHERE id_beneficiaria=$1::bigint`,
       [
         beneficiariaId,
@@ -57,7 +114,18 @@ export async function aplicarDatosEstructurados(
         departamentoGuardado,
         municipioOrigenId ?? null,
         nacionalidadPaisId ?? null,
+        sexoDeclarado ?? null,
+        nacionalidadDeclarada ?? null,
       ],
+    );
+    await manager.query(
+      `UPDATE new_horizons.ficha_atencion SET
+         idioma_atencion_id=(SELECT idioma_atencion_id FROM new_horizons.idioma_atencion
+           WHERE lower(btrim(nombre))=lower(btrim($2)) LIMIT 1),
+         estado_migratorio_id=(SELECT estado_migratorio_id FROM new_horizons.estado_migratorio
+           WHERE lower(btrim(nombre))=lower(btrim($3)) LIMIT 1)
+       WHERE id_ficha_atencion=$1::bigint`,
+      [ficha.id, idiomaAtencion ?? null, estadoMigratorio ?? null],
     );
     const numeroDocumento =
       tipoDocumento === "DPI_CUI" ? cui : documentoAlternativo;
@@ -80,10 +148,40 @@ export async function aplicarDatosEstructurados(
             ? numeroDocumento.replace(/\D/g, "")
             : numeroDocumento.trim(),
           tipoDocumento === "OTRO" ? (otroTipoDocumento ?? null) : null,
-          paisEmisionId ?? null,
+          paisEmisorId ?? null,
         ],
       );
     }
+    await manager.query(
+      `INSERT INTO new_horizons.ficha_atencion_foto_demografica
+        (ficha_atencion_id,nombre_atencion,nacionalidad_declarada,fecha_nacimiento,
+         nacionalidad_pais_id,pais_origen_id,departamento_origen_id,municipio_origen_id,
+         tipo_documento_atencion,documento_identificacion_atencion,otro_tipo_documento_atencion)
+       VALUES($1::bigint,$2,$3,$4::date,$5::bigint,$6::bigint,$7::bigint,$8::bigint,$9,$10,$11)
+       ON CONFLICT (ficha_atencion_id) DO UPDATE SET
+         nombre_atencion=COALESCE(EXCLUDED.nombre_atencion,ficha_atencion_foto_demografica.nombre_atencion),
+         nacionalidad_declarada=COALESCE(EXCLUDED.nacionalidad_declarada,ficha_atencion_foto_demografica.nacionalidad_declarada),
+         fecha_nacimiento=COALESCE(EXCLUDED.fecha_nacimiento,ficha_atencion_foto_demografica.fecha_nacimiento),
+         nacionalidad_pais_id=COALESCE(EXCLUDED.nacionalidad_pais_id,ficha_atencion_foto_demografica.nacionalidad_pais_id),
+         pais_origen_id=EXCLUDED.pais_origen_id,departamento_origen_id=EXCLUDED.departamento_origen_id,
+         municipio_origen_id=EXCLUDED.municipio_origen_id,
+         tipo_documento_atencion=COALESCE(EXCLUDED.tipo_documento_atencion,ficha_atencion_foto_demografica.tipo_documento_atencion),
+         documento_identificacion_atencion=COALESCE(EXCLUDED.documento_identificacion_atencion,ficha_atencion_foto_demografica.documento_identificacion_atencion),
+         otro_tipo_documento_atencion=COALESCE(EXCLUDED.otro_tipo_documento_atencion,ficha_atencion_foto_demografica.otro_tipo_documento_atencion)`,
+      [
+        ficha.id,
+        nombreCompleto ?? null,
+        nacionalidadDeclarada ?? null,
+        fechaNacimiento ?? null,
+        nacionalidadPaisId ?? null,
+        paisGuardado,
+        departamentoGuardado,
+        municipioOrigenId ?? null,
+        numeroDocumento ? tipoDocumento : null,
+        numeroDocumento || null,
+        tipoDocumento === "OTRO" ? (otroTipoDocumento ?? null) : null,
+      ],
+    );
     if (
       personaAcompanante !== undefined ||
       parentescoAcompanante !== undefined ||
@@ -143,6 +241,7 @@ export async function aplicarDatosEstructurados(
       aldea,
       caserio,
       canton,
+      municipioDetalleResidencial,
       otroDetalleResidencial,
       ...exclusivo
     } = contenido;
@@ -185,12 +284,30 @@ export async function aplicarDatosEstructurados(
         celularPersonaEnlace ?? null,
       ],
     );
+    await manager.query(
+      `INSERT INTO new_horizons.ficha_atencion_foto_demografica
+        (ficha_atencion_id,pais_residencia_id,departamento_residencia_id,municipio_residencia_id)
+       VALUES($1::bigint,$2::bigint,$3::bigint,$4::bigint)
+       ON CONFLICT (ficha_atencion_id) DO UPDATE SET
+         pais_residencia_id=EXCLUDED.pais_residencia_id,
+         departamento_residencia_id=EXCLUDED.departamento_residencia_id,
+         municipio_residencia_id=EXCLUDED.municipio_residencia_id`,
+      [
+        ficha.id,
+        municipioResidenciaId || departamentoResidenciaId
+          ? null
+          : (paisResidenciaId ?? null),
+        municipioResidenciaId ? null : (departamentoResidenciaId ?? null),
+        municipioResidenciaId ?? null,
+      ],
+    );
     const categorias = [
       ["COLONIA", coloniaBarrio],
       ["ASENTAMIENTO", asentamientoZona],
       ["ALDEA", aldea],
       ["CASERIO", caserio],
       ["CANTON", canton],
+      ["MUNICIPIO", municipioDetalleResidencial],
       ["OTRO", otroDetalleResidencial],
     ] as const;
     for (const [codigo, detalle] of categorias) {
@@ -231,6 +348,10 @@ export async function aplicarDatosEstructurados(
       contactoTrabajoOEstudio,
       personaContactoTrabajoOEstudio,
       cargoPersonaContacto,
+      otraEtnia,
+      otraOcupacion,
+      otroNivelEscolaridad,
+      situacionSocioeconomica,
       ...datosExclusivos
     } = datos;
     const {
@@ -239,6 +360,8 @@ export async function aplicarDatosEstructurados(
       nombreEnfermedad,
       tipoTratamiento,
       otrosPadecimientos,
+      tiposDiscapacidad,
+      otraDiscapacidad,
       ...saludExclusiva
     } = salud;
     if (typeof enGestacion === "string" && enGestacion !== "") {
@@ -270,6 +393,71 @@ export async function aplicarDatosEstructurados(
         etniaId ?? null,
       ],
     );
+    await manager.query(
+      `INSERT INTO new_horizons.ficha_atencion_foto_demografica
+        (ficha_atencion_id,estado_civil_id,nivel_estudio_id,alfabetismo,ocupacion_id,
+         ocupacion_otra,etnia_id,etnia_otra,nivel_estudio_otro)
+       VALUES($1::bigint,$2::bigint,$3::bigint,$4::boolean,$5::bigint,$6,$7::bigint,$8,$9)
+       ON CONFLICT (ficha_atencion_id) DO UPDATE SET
+         estado_civil_id=COALESCE(EXCLUDED.estado_civil_id,ficha_atencion_foto_demografica.estado_civil_id),
+         nivel_estudio_id=COALESCE(EXCLUDED.nivel_estudio_id,ficha_atencion_foto_demografica.nivel_estudio_id),
+         alfabetismo=COALESCE(EXCLUDED.alfabetismo,ficha_atencion_foto_demografica.alfabetismo),
+         ocupacion_id=COALESCE(EXCLUDED.ocupacion_id,ficha_atencion_foto_demografica.ocupacion_id),
+         ocupacion_otra=EXCLUDED.ocupacion_otra,etnia_id=COALESCE(EXCLUDED.etnia_id,ficha_atencion_foto_demografica.etnia_id),
+         etnia_otra=EXCLUDED.etnia_otra,nivel_estudio_otro=EXCLUDED.nivel_estudio_otro`,
+      [
+        ficha.id,
+        estadoCivilId ?? null,
+        nivelEstudioId ?? null,
+        comoBooleano(alfabetismo),
+        ocupacionId ?? null,
+        otraOcupacion ?? null,
+        etniaId ?? null,
+        otraEtnia ?? null,
+        otroNivelEscolaridad ?? null,
+      ],
+    );
+    await sincronizarCatalogo(
+      manager,
+      ficha.id,
+      "ficha_atencion_situacion_socioeconomica",
+      "situacion_socioeconomica_id",
+      "situacion_socioeconomica",
+      "situacion_socioeconomica_id",
+      "nombre",
+      comoLista(situacionSocioeconomica),
+    );
+    const discapacidades = comoLista(tiposDiscapacidad).filter(
+      (item) => item !== "Ninguna",
+    );
+    await manager.query(
+      `UPDATE new_horizons.beneficiaria_discapacidad SET activo=false
+       WHERE beneficiaria_id=$1::bigint AND activo`,
+      [beneficiariaId],
+    );
+    for (const nombre of discapacidades) {
+      await manager.query(
+        `UPDATE new_horizons.beneficiaria_discapacidad d SET
+           detalle_otra=CASE WHEN t.codigo='OTRA' THEN $3 ELSE NULL END,activo=true
+         FROM new_horizons.tipo_discapacidad t
+         WHERE d.beneficiaria_id=$1::bigint AND d.tipo_discapacidad_id=t.tipo_discapacidad_id
+           AND lower(t.nombre)=lower($2)`,
+        [beneficiariaId, nombre, otraDiscapacidad ?? null],
+      );
+      await manager.query(
+        `INSERT INTO new_horizons.beneficiaria_discapacidad
+          (beneficiaria_id,tipo_discapacidad_id,detalle_otra,activo)
+         SELECT $1::bigint,tipo_discapacidad_id,
+                CASE WHEN codigo='OTRA' THEN $3 ELSE NULL END,true
+         FROM new_horizons.tipo_discapacidad WHERE lower(nombre)=lower($2)
+           AND NOT EXISTS (
+             SELECT 1 FROM new_horizons.beneficiaria_discapacidad d
+             WHERE d.beneficiaria_id=$1::bigint
+               AND d.tipo_discapacidad_id=tipo_discapacidad.tipo_discapacidad_id
+           )`,
+        [beneficiariaId, nombre, otraDiscapacidad ?? null],
+      );
+    }
     if (lugarTrabajoOEstudio) {
       const contacto = (contactoTrabajoOEstudio ?? {}) as Record<
         string,
@@ -305,5 +493,7 @@ export async function aplicarDatosEstructurados(
     resultado["datos-generales"] = datosExclusivos;
     resultado.salud = saludExclusiva;
   }
+
+  await aplicarRelacionesComplementarias(manager, ficha, pagina, resultado);
   return resultado;
 }

@@ -10,10 +10,8 @@ export const SECCIONES_FICHA = [
   "situaciones-riesgo",
   "referencias",
   "apoyo-recibido",
-  "episodio-reciente",
   "analisis-riesgo",
   "plan-seguridad",
-  "evaluacion",
   "entrevista-inicial",
   "observaciones",
 ] as const;
@@ -33,10 +31,8 @@ export const PAGINAS_FICHA = {
   riesgo: ["situaciones-riesgo"],
   referencias: ["referencias", "apoyo-recibido"],
   "entrevista-cierre": [
-    "episodio-reciente",
     "analisis-riesgo",
     "plan-seguridad",
-    "evaluacion",
     "entrevista-inicial",
     "observaciones",
   ],

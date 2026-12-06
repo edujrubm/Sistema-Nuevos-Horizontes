@@ -11,6 +11,7 @@ import {
 import { GuardarHijoPaginaDto } from "../dto/actualizar-pagina.dto";
 import { ListarFichasDto } from "../dto/listar-fichas.dto";
 import { FichaInicialEntity } from "../entities/ficha-inicial.entity";
+import { PAGINAS_FICHA } from "../ficha-inicial.constants";
 import { NinoEntity } from "../../ninos/entities/nino.entity";
 import {
   crearFotoDemografica,
@@ -83,11 +84,9 @@ export class FichaInicialRepository {
       if (ficha.version !== version)
         return { estado: "CONFLICTO_VERSION" as const };
       const pagina =
-        seccion === "identificacion" || seccion === "residencia"
-          ? seccion
-          : seccion === "datos-generales" || seccion === "salud"
-            ? "datos-salud"
-            : "";
+        Object.entries(PAGINAS_FICHA).find(([, secciones]) =>
+          (secciones as readonly string[]).includes(seccion),
+        )?.[0] ?? "";
       const contenidoEstructurado = await aplicarDatosEstructurados(
         manager,
         ficha,

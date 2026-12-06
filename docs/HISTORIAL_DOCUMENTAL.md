@@ -28,6 +28,15 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-05 — Ficha Inicial alineada con el frontend y la base normalizada
+
+- Alcance: se unificó `paisEmisorId`; las ocho páginas de admisión trasladan campos relacionales fuera de JSONB, reconstruyen su contenido al recargar y conservan sólo las narrativas aprobadas. El frontend reconoce secciones estructuradas guardadas, usa las categorías vigentes, captura el intervalo del apoyo previo y retiró campos descartados por el contrato institucional.
+- Decisiones: D-04, D-19, D-50, D-54, D-60, D-62, D-63, D-65, D-67, D-68, D-69, D-70 y D-71; petición explícita de completar lo necesario para que frontend funcione con la nueva base.
+- Verificación: TypeScript de backend y frontend aprobado; 87 pruebas Jest y 14 pruebas focalizadas de admisión aprobadas. Una prueba PostgreSQL transaccional recorrió escritura, lectura y confirmación de las ocho páginas y finalizó con `ROLLBACK` sin conservar datos.
+- Rama: rama de trabajo actual.
+- Push: pendiente de confirmación y publicación por el equipo.
+- Pendientes: seguridad productiva bajo D-02; no forma parte de esta entrega.
+
 ### 2026-12-04 — Consolidado administrativo disponible en backend
 
 - Alcance: se añadió `GET /api/v1/reportes/administracion` con año obligatorio y mes opcional. La respuesta consulta las fuentes PostgreSQL aprobadas y entrega los 17 bloques de mujeres, demografía, hijas/hijos, gestación, residencia, referencias, agresores, violencias, motivos y acciones. La ruta previa de valores “Otro” se conserva.
@@ -245,3 +254,27 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
 - Pruebas: contrato Postman/ORM, suite PostgreSQL de paternidad actualizada,
   comparación de metadatos con la base local, pruebas backend y compilación API.
 - Rama y publicación: trabajo local; sin push solicitado.
+
+## 2026-12-05 — Adaptación de Ficha Inicial a catálogos normalizados
+
+- Alcance: los campos de detalle «Otro/a» de etnia, ocupación y escolaridad
+  quedan condicionados por la opción seleccionada del catálogo, sin depender
+  del valor provisional `OTRO_CATALOGO`.
+- Compatibilidad: el cliente reconoce el indicador `esOtro` cuando el contrato
+  lo exponga y mantiene la detección por etiqueta para el catálogo vigente.
+- Verificación: `pnpm typecheck:web` y las pruebas de configuración y asistente
+  de Admisión (15 pruebas) aprobadas; `git diff --check` sin hallazgos.
+- Rama y publicación: `feat/ficha-inicial-catalogos-normalizacion`; trabajo
+  local, sin commit ni push solicitado.
+
+## 2026-12-05 — Responsable de salida temporal de Albergue
+
+- Alcance: la captura de salida temporal permite elegir una persona externa o
+  un usuario interno, enviando exclusivamente `personaExternaNombre` o
+  `usuarioAsignadoId` conforme al contrato vigente.
+- Límite: no se añadió consulta de usuarios ni se infieren permisos; el
+  identificador interno se valida en el servidor contra usuarios activos.
+- Verificación: `pnpm typecheck:web`, pruebas de API y de movimientos de
+  Albergue (6 pruebas) y `git diff --check` aprobados.
+- Rama y publicación: `feat/ficha-inicial-catalogos-normalizacion`; trabajo
+  local, sin commit ni push solicitado.

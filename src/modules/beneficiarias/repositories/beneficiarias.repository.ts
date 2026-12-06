@@ -181,9 +181,9 @@ export class BeneficiariasRepository {
     >(
       `SELECT f.id_ficha_atencion::text AS id, f.correlativo AS correlativo,
               f.lugar, f.fecha, f.estado, f.version,
-              EXISTS (SELECT 1 FROM new_horizons.ficha_atencion_seccion s
-                WHERE s.ficha_atencion_id=f.id_ficha_atencion AND s.seccion='identificacion'
-                  AND NULLIF(btrim(s.contenido->>'documentoAlternativo'),'') IS NOT NULL)
+              EXISTS (SELECT 1 FROM new_horizons.documento_identificacion_beneficiaria d
+                WHERE d.beneficiaria_id=e.beneficiaria_id
+                  AND d.tipo_documento <> 'DPI_CUI')
                 AS "tieneDocumentoAlternativo"
        FROM new_horizons.ficha_atencion f
        JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id

@@ -638,3 +638,14 @@ compartida ni acredita todavía la autorización productiva pendiente en D-02.
 - La comparación de cuatro entidades y 36 columnas contra PostgreSQL local no
   encontró columnas faltantes. Compilación API, 87 pruebas Jest y cinco controles
   de arquitectura/contrato aprobaron.
+
+## Contrato normalizado de Ficha Inicial — 2026-12-05
+
+- La prueba transaccional local creó datos sintéticos, recorrió las ocho páginas,
+  insertó las quince secciones vigentes, reconstruyó el DTO y confirmó la ficha.
+  Comprobó país emisor, agresor, violencia, riesgo, discapacidad, referencia,
+  apoyo previo y fotografía demográfica; finalizó con `ROLLBACK`.
+- `pnpm exec tsc --noEmit`, `pnpm run typecheck:web`, 87 pruebas Jest y las 14
+  pruebas focalizadas de configuración y asistente de admisión aprobaron.
+- La verificación no escribió en un ambiente compartido ni conservó personas,
+  fichas, documentos o usuarios sintéticos.
