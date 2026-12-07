@@ -1,16 +1,27 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { verificar } = require("../scripts/verificar-migraciones.cjs");
+const {
+  planInstalacionLimpia,
+  verificar,
+} = require("../scripts/verificar-migraciones.cjs");
 const manifest = require("../database/migrations/manifest.json");
 const root = path.resolve(__dirname, "..");
 
 test("Migraciones: inventario íntegro, numeración única y consecutiva", () => {
   assert.deepEqual(verificar(root), {
     inventarioValido: true,
-    total: 23,
+    total: 42,
     estadoBD: "NO_VERIFICADO",
   });
+});
+test("Migraciones: la instalación limpia omite sólo scripts sustituidos", () => {
+  const plan = planInstalacionLimpia(root);
+  assert.equal(plan.length, 40);
+  assert.ok(!plan.includes("025_area_albergue.sql"));
+  assert.ok(!plan.includes("029_autorizaciones_ficha_inicial.sql"));
+  assert.ok(plan.includes("038_ficha_atencion_consolidada.sql"));
+  assert.ok(plan.includes("042_integridad_historia_consolidada.sql"));
 });
 test("Migraciones: un nombre histórico con hash válido no se presenta como pendiente", () => {
   for (const migracion of manifest.migraciones)
@@ -47,9 +58,24 @@ test("Migraciones: rechaza hash alterado, nombre desconocido y duplicación por 
     /duplicado/,
   );
 });
-test("Migraciones: el nuevo orden conserva la secuencia histórica de dependencias", () => {
-  const anteriores = manifest.migraciones
-    .filter((m) => !m.archivo.startsWith("024_"))
-    .map((m) => m.antecedentes[0]?.archivo ?? m.archivo);
-  assert.deepEqual(anteriores, [...anteriores].sort());
+test("Migraciones: el plan conserva el orden del inventario y aplica sustituciones posteriores", () => {
+  const plan = planInstalacionLimpia(root);
+  const posiciones = new Map(
+    manifest.migraciones.map(({ archivo }, indice) => [archivo, indice]),
+  );
+  assert.deepEqual(
+    plan,
+    manifest.migraciones
+      .filter(({ aplicarEnInstalacionLimpia }) =>
+        aplicarEnInstalacionLimpia !== false,
+      )
+      .map(({ archivo }) => archivo),
+  );
+  for (const migracion of manifest.migraciones.filter(
+    ({ aplicarEnInstalacionLimpia }) => aplicarEnInstalacionLimpia === false,
+  )) {
+    assert.ok(
+      posiciones.get(migracion.sustituidaPor) > posiciones.get(migracion.archivo),
+    );
+  }
 });

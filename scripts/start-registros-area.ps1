@@ -22,7 +22,8 @@ try {
  & (Join-Path $PostgresBin 'createdb.exe') -h 127.0.0.1 -p $Port -U areas_test areas_test
  if($LASTEXITCODE -ne 0){throw 'Falló createdb'}
  $sqlFiles=@('test/fixtures/01_new_horizons_postgresql.sql','test/fixtures/seed-local.sql','test/fixtures/fixture-migracion-test.sql','test/fixtures/02_ampliacion_formularios.sql')
- $sqlFiles+=Get-ChildItem -LiteralPath (Join-Path $root 'database/migrations') -Filter '*.sql' | Sort-Object Name | ForEach-Object { 'database/migrations/'+$_.Name }
+ $sqlFiles+=& node scripts/listar-migraciones-instalacion.cjs
+ if($LASTEXITCODE -ne 0){throw 'No se pudo construir el plan de migraciones'}
  $sqlFiles+='test/fixtures/registros-area.sql'
  $sqlFiles+='test/fixtures/persona4-demo.sql'
  foreach($file in $sqlFiles){

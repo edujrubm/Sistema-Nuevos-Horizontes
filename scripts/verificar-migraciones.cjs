@@ -19,6 +19,7 @@ function verificar(root, registro) {
     throw new Error("El inventario SQL no coincide con el manifiesto.");
   }
   const equivalencias = new Map();
+  const nombresMigraciones = new Set(migraciones.map(({ archivo }) => archivo));
   for (const [indice, migracion] of migraciones.entries()) {
     if (
       !migracion.archivo.startsWith(String(indice + 3).padStart(3, "0") + "_")
@@ -30,6 +31,20 @@ function verificar(root, registro) {
       .digest("hex");
     if (hash !== migracion.sha256)
       throw new Error(`Contenido modificado: ${migracion.archivo}`);
+    if (migracion.aplicarEnInstalacionLimpia === false) {
+      if (
+        typeof migracion.sustituidaPor !== "string" ||
+        !nombresMigraciones.has(migracion.sustituidaPor) ||
+        migracion.sustituidaPor <= migracion.archivo
+      )
+        throw new Error(
+          `Sustitución de instalación inválida: ${migracion.archivo}`,
+        );
+    } else if (migracion.sustituidaPor !== undefined) {
+      throw new Error(
+        `Una migración ejecutable no puede declarar sustitución: ${migracion.archivo}`,
+      );
+    }
     for (const identidad of [
       { archivo: migracion.archivo, sha256: hash },
       ...migracion.antecedentes,
@@ -49,6 +64,22 @@ function verificar(root, registro) {
       estadoBD: "NO_VERIFICADO",
     };
   return compararRegistro(migraciones, equivalencias, registro);
+}
+
+/** Devuelve el orden ejecutable para una instalación vacía y conserva el inventario histórico. */
+function planInstalacionLimpia(root) {
+  verificar(root);
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      path.join(root, "database/migrations/manifest.json"),
+      "utf8",
+    ),
+  );
+  return manifest.migraciones
+    .filter(({ aplicarEnInstalacionLimpia }) =>
+      aplicarEnInstalacionLimpia !== false,
+    )
+    .map(({ archivo }) => archivo);
 }
 
 /** Reconoce nombres anteriores sin convertirlos en una ejecución pendiente. */
@@ -109,4 +140,4 @@ if (require.main === module) {
     process.exitCode = 1;
   }
 }
-module.exports = { verificar };
+module.exports = { planInstalacionLimpia, verificar };
