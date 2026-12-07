@@ -39,6 +39,12 @@ export class SesionesRepository {
          SELECT 1 FROM new_horizons.sesion_usuario
          WHERE id_sesion=$1::uuid AND id_usuario=$2::bigint
            AND revocado_en IS NULL AND expira_en>CURRENT_TIMESTAMP
+           AND EXISTS (
+             SELECT 1 FROM new_horizons.usuario_rol_asignacion a
+             WHERE a.usuario_id=$2::bigint AND a.revocado_en IS NULL
+               AND a.vigente_desde<=CURRENT_TIMESTAMP
+               AND (a.vigente_hasta IS NULL OR a.vigente_hasta>CURRENT_TIMESTAMP)
+           )
        ) AS vigente`,
       [sesionId, usuarioId],
     );

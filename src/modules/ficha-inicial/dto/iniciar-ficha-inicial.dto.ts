@@ -43,4 +43,6 @@ export class IniciarFichaInicialDto {
   @IsDefined() @Matches(/^\d+$/) municipioOrigenId!: string;
   @IsOptional() @IsString() @Length(2, 100) lugar?: string;
   @IsDefined() @IsDateString({ strict: true }) fechaEntrevista!: string;
+  @IsOptional() @IsString() @Length(2, 120) sistemaOrigen?: string;
+  @IsOptional() @IsString() @Length(2, 200) referenciaOrigen?: string;
 }

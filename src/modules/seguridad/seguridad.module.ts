@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { JwtModule } from "@nestjs/jwt";
 import { ConfigModule, ConfigService } from "@nestjs/config";
+import { APP_GUARD } from "@nestjs/core";
 
 import { Usuario } from "./entities/usuario.entity";
 import { Empleado } from "./entities/empleado.entity";
@@ -15,6 +16,7 @@ import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
 import { AutorizacionRepository } from "./repositories/autorizacion.repository";
 import { SesionesRepository } from "./repositories/sesiones.repository";
 import { UsuariosSeguridadRepository } from "./repositories/usuarios-seguridad.repository";
+import { MatrizAccesoRepository } from "./repositories/matriz-acceso.repository";
 
 @Module({
   imports: [
@@ -42,6 +44,7 @@ import { UsuariosSeguridadRepository } from "./repositories/usuarios-seguridad.r
     AutorizacionRepository,
     SesionesRepository,
     UsuariosSeguridadRepository,
+    MatrizAccesoRepository,
   ],
   controllers: [SeguridadController],
   providers: [
@@ -53,6 +56,8 @@ import { UsuariosSeguridadRepository } from "./repositories/usuarios-seguridad.r
     AutorizacionRepository,
     SesionesRepository,
     UsuariosSeguridadRepository,
+    MatrizAccesoRepository,
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
   ],
 })
 export class SeguridadModule {}

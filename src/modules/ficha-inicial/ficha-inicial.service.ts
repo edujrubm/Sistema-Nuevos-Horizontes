@@ -23,6 +23,7 @@ import {
 import { FichaInicialRepository } from "./repositories/ficha-inicial.repository";
 import { prepararCamposOtros } from "./normalizacion-otros";
 import { validarCamposReporteriaFicha } from "./validacion-reporteria";
+import type { UsuarioAutenticado } from "../seguridad/guards/jwt-auth.guard";
 
 @Injectable()
 export class FichaInicialService {
@@ -63,7 +64,25 @@ export class FichaInicialService {
     return resultado.secciones;
   }
 
-  iniciar(entrada: IniciarFichaInicialDto) {
+  iniciar(entrada: IniciarFichaInicialDto, usuario: UsuarioAutenticado) {
+    const esDigitalizador = usuario.asignaciones.some(
+      (asignacion) => asignacion.tipoRol === "digitalizador_ficha_inicial",
+    );
+    const tieneOrigen = Boolean(
+      entrada.sistemaOrigen?.trim() && entrada.referenciaOrigen?.trim(),
+    );
+    if (esDigitalizador && !tieneOrigen)
+      throw new BadRequestException(
+        "Una ficha migrada requiere sistema y referencia de origen",
+      );
+    if (
+      !esDigitalizador &&
+      (entrada.sistemaOrigen !== undefined ||
+        entrada.referenciaOrigen !== undefined)
+    )
+      throw new BadRequestException(
+        "Sólo una asignación de digitalización puede registrar datos migrados",
+      );
     const admision: CrearBeneficiariaDto = {
       nombre: entrada.nombre,
       tipoDocumento:
@@ -86,7 +105,18 @@ export class FichaInicialService {
         seccionesIniciales: {},
       },
     };
-    return this.beneficiarias.crear(admision);
+    return this.beneficiarias.crear(
+      admision,
+      {
+        usuarioId: usuario.id_usuario,
+        migracion: esDigitalizador
+          ? {
+            sistema: entrada.sistemaOrigen!.trim(),
+            referencia: entrada.referenciaOrigen!.trim(),
+          }
+          : undefined,
+      },
+    );
   }
 
   async listar(filtro: ListarFichasDto) {

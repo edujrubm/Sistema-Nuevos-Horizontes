@@ -13,9 +13,11 @@ import { ActivoAlbergue } from "./entities/activo-albergue.entity";
 import { AlbergueService } from "./albergue.service";
 import { AlbergueController } from "./albergue.controller";
 import { MovimientoAlbergue } from "./entities/movimiento-albergue.entity";
+import { SeguridadModule } from "../seguridad/seguridad.module";
 
 @Module({
   imports: [
+    SeguridadModule,
     TypeOrmModule.forFeature([
       EstanciaNino,
       MovimientoNino,

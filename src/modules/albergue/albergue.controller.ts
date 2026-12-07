@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   BadRequestException,
+  UseGuards,
 } from "@nestjs/common";
 
 import { AlbergueService } from "./albergue.service";
@@ -19,12 +20,16 @@ import {
   EgresoDto,
   HistorialAlbergueDto,
 } from "./dto/operacion.dto";
+import { PermisosGuard } from "../seguridad/guards/permisos.guard";
+import { RequierePermiso } from "../seguridad/decorators/requiere-permiso.decorator";
 
 @Controller("v1/albergue")
+@UseGuards(PermisosGuard)
 export class AlbergueController {
   constructor(private readonly albergueService: AlbergueService) {}
 
   @Get("estancias")
+  @RequierePermiso("consultar", "albergue_estancia")
   async listarEstancias(
     @Query() q: ConsultaEstanciasDto,
     @Query("pagina") pagina = "1",
@@ -48,6 +53,7 @@ export class AlbergueController {
     return this.albergueService.listarEstancias(paginaNumero, limiteNumero, q);
   }
   @Post("estancias")
+  @RequierePermiso("crear", "albergue_estancia")
   async crearEstancia(
     @Body(new ValidationPipe({ whitelist: true, transform: true }))
     dto: CrearEstanciaDto,
@@ -55,16 +61,19 @@ export class AlbergueController {
     return this.albergueService.crearEstancia(dto);
   }
   @Post("estancias/buscar")
+  @RequierePermiso("consultar", "albergue_estancia")
   buscarEstancias(@Body() q: ConsultaEstanciasDto) {
     return this.albergueService.listarEstancias(q.pagina, q.limite, q);
   }
 
   @Get("estancias/:id")
+  @RequierePermiso("consultar", "albergue_estancia")
   async obtenerEstancia(@Param("id", BigintIdPipe) id: string) {
     return this.albergueService.obtenerEstancia(id);
   }
 
   @Post("estancias/:id/salidas-temporales")
+  @RequierePermiso("crear", "albergue_estancia")
   async registrarSalidaTemporal(
     @Param("id", BigintIdPipe) id: string,
     @Body(new ValidationPipe({ whitelist: true, transform: true }))
@@ -74,10 +83,12 @@ export class AlbergueController {
   }
 
   @Post("estancias/:id/retornos")
+  @RequierePermiso("crear", "albergue_estancia")
   async registrarRetorno(@Param("id", BigintIdPipe) id: string) {
     return this.albergueService.registrarRetorno(id);
   }
   @Post("estancias/:id/egreso")
+  @RequierePermiso("confirmar", "albergue_estancia")
   async registrarEgreso(
     @Param("id", BigintIdPipe) id: string,
     @Body() dto: EgresoDto,
@@ -86,6 +97,7 @@ export class AlbergueController {
   }
 
   @Post("estancias/:id/nacimientos")
+  @RequierePermiso("crear", "albergue_estancia")
   async registrarNacimiento(
     @Param("id", BigintIdPipe) id: string,
     @Body(new ValidationPipe({ whitelist: true, transform: true }))
@@ -94,16 +106,19 @@ export class AlbergueController {
     return this.albergueService.registrarNacimiento(id, dto);
   }
   @Get("resumen")
+  @RequierePermiso("consultar", "albergue_estancia")
   async obtenerResumen() {
     return this.albergueService.obtenerResumen();
   }
 
   @Get("salidas-temporales/pendientes")
+  @RequierePermiso("consultar", "albergue_estancia")
   async listarSalidasPendientes() {
     return this.albergueService.listarSalidasPendientes();
   }
 
   @Get("movimientos")
+  @RequierePermiso("consultar", "albergue_estancia")
   async listarMovimientos(
     @Query("pagina") pagina = "1",
     @Query("limite") limite = "20",
@@ -125,7 +140,9 @@ export class AlbergueController {
 
     return this.albergueService.listarMovimientos(paginaNumero, limiteNumero);
   }
-  @Get("historial") historial(@Query() q: HistorialAlbergueDto) {
+  @RequierePermiso("consultar", "albergue_estancia")
+  @Get("historial")
+  historial(@Query() q: HistorialAlbergueDto) {
     return this.albergueService.historial(q);
   }
 }

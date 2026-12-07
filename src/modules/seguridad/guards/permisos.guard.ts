@@ -46,8 +46,8 @@ export class PermisosGuard implements CanActivate {
 
     // Consultar la autorización actual en PostgreSQL.
     if (
-      !(await this.autorizacion.tienePermiso(
-        usuario.id_rol,
+      !(await this.autorizacion.tienePermisoUsuario(
+        usuario.id_usuario,
         permisoRequerido.permiso,
         permisoRequerido.recurso,
       ))

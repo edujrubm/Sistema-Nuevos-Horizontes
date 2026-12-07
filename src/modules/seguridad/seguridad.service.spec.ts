@@ -6,6 +6,8 @@ import { randomUUID } from "node:crypto";
 import { SesionesRepository } from "./repositories/sesiones.repository";
 import { UsuariosSeguridadRepository } from "./repositories/usuarios-seguridad.repository";
 import { SeguridadService } from "./seguridad.service";
+import { AutorizacionRepository } from "./repositories/autorizacion.repository";
+import { MatrizAccesoRepository } from "./repositories/matriz-acceso.repository";
 
 jest.mock("@nestjs/jwt", () => ({ JwtService: class JwtService {} }));
 
@@ -53,11 +55,40 @@ describe("SeguridadService", () => {
       ),
       revocarActual: jest.fn().mockResolvedValue(true),
     } as unknown as SesionesRepository;
+    const autorizacion = {
+      asignacionesVigentes: jest.fn().mockResolvedValue([
+        {
+          id: "19",
+          rolId: "3",
+          tipoRol: "personal_legal",
+          areaId: "4",
+          esPrincipal: true,
+          vigenteHasta: null,
+        },
+      ]),
+      permisosVigentes: jest
+        .fn()
+        .mockResolvedValue([
+          { permiso: "consultar", recurso: "perfil_compartido", areaId: "4" },
+        ]),
+    } as unknown as AutorizacionRepository;
+    const matriz = {
+      catalogoRoles: jest.fn(),
+      asignacionesUsuario: jest.fn(),
+    } as unknown as MatrizAccesoRepository;
     return {
-      service: new SeguridadService(jwt, usuarios, sesiones),
+      service: new SeguridadService(
+        jwt,
+        usuarios,
+        sesiones,
+        autorizacion,
+        matriz,
+      ),
       jwt,
       usuarios,
       sesiones,
+      autorizacion,
+      matriz,
     };
   }
 

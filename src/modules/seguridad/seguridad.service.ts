@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -14,6 +15,14 @@ import { CrearUsuarioDto } from "./dto/crear-usuario.dto";
 import { LoginDto } from "./dto/login.dto";
 import { SesionesRepository } from "./repositories/sesiones.repository";
 import { UsuariosSeguridadRepository } from "./repositories/usuarios-seguridad.repository";
+import { AutorizacionRepository } from "./repositories/autorizacion.repository";
+import type { UsuarioAutenticado } from "./guards/jwt-auth.guard";
+import { MatrizAccesoRepository } from "./repositories/matriz-acceso.repository";
+import {
+  AsignarExpedienteDto,
+  AsignarRolDto,
+  RestablecerContrasenaDto,
+} from "./dto/asignacion-acceso.dto";
 
 const DURACION_SESION_SEGUNDOS = 900;
 
@@ -24,6 +33,8 @@ export class SeguridadService {
     private readonly jwtService: JwtService,
     private readonly usuarios: UsuariosSeguridadRepository,
     private readonly sesiones: SesionesRepository,
+    private readonly autorizacion: AutorizacionRepository,
+    private readonly matriz: MatrizAccesoRepository,
   ) {}
 
   async login(datos: LoginDto) {
@@ -42,11 +53,19 @@ export class SeguridadService {
     }
 
     const empleado = await this.usuarios.empleadoPorId(usuario.id_empleado);
-    if (!empleado?.rol_id)
+    if (!empleado)
       throw new UnauthorizedException("La cuenta no tiene un rol habilitado");
-    const rol = await this.usuarios.rolPorId(empleado.rol_id);
-    if (!rol)
+    const asignaciones = await this.autorizacion.asignacionesVigentes(
+      usuario.id_usuario,
+    );
+    const principal =
+      asignaciones.find((asignacion) => asignacion.esPrincipal) ??
+      asignaciones[0];
+    if (!principal)
       throw new UnauthorizedException("La cuenta no tiene un rol habilitado");
+    const permisos = await this.autorizacion.permisosVigentes(
+      usuario.id_usuario,
+    );
 
     const sesionId = randomUUID();
     const access_token = await this.sesiones.crearConToken(
@@ -75,11 +94,140 @@ export class SeguridadService {
           nombre: empleado.nombre,
         },
         rol: {
-          id_rol: rol.id_rol,
-          tipo_rol: rol.tipo_rol,
-          id_area: rol.id_area,
+          id_rol: principal.rolId,
+          tipo_rol: principal.tipoRol,
+          id_area: principal.areaId,
         },
+        asignaciones,
+        permisos,
       },
+    };
+  }
+
+  async perfil(usuario: UsuarioAutenticado) {
+    return {
+      mensaje: "Autenticación correcta",
+      usuario: {
+        ...usuario,
+        permisos: await this.autorizacion.permisosVigentes(usuario.id_usuario),
+      },
+    };
+  }
+
+  catalogoRoles() {
+    return this.matriz.catalogoRoles();
+  }
+
+  asignacionesUsuario(usuarioId: string) {
+    return this.matriz.asignacionesUsuario(usuarioId);
+  }
+
+  async asignarRol(
+    usuarioId: string,
+    entrada: AsignarRolDto,
+    administradorId: string,
+  ) {
+    const resultado = await this.matriz.asignarRol(
+      usuarioId,
+      entrada,
+      administradorId,
+    );
+    if (resultado.estado === "USUARIO_NO_EXISTE")
+      throw new NotFoundException("El usuario indicado no existe");
+    if (resultado.estado === "ROL_NO_EXISTE")
+      throw new NotFoundException("El rol indicado no existe");
+    if (resultado.estado === "AREA_NO_EXISTE")
+      throw new NotFoundException("El área indicada no existe");
+    if (resultado.estado === "AMBITO_INVALIDO")
+      throw new BadRequestException(
+        "El ámbito no corresponde al rol seleccionado",
+      );
+    if (resultado.estado === "VIGENCIA_REQUERIDA")
+      throw new BadRequestException(
+        "Los roles de digitalización requieren fecha de vencimiento",
+      );
+    if (resultado.estado === "VIGENCIA_INVALIDA")
+      throw new BadRequestException("La fecha de vencimiento debe ser futura");
+    if (resultado.estado === "PRINCIPAL_EXISTENTE")
+      throw new ConflictException("La cuenta ya tiene un rol principal activo");
+    if (resultado.estado === "ASIGNACION_EXISTENTE")
+      throw new ConflictException("La asignación indicada ya está vigente");
+    return {
+      mensaje: "Rol asignado correctamente",
+      asignacionId: resultado.id,
+    };
+  }
+
+  async revocarRol(
+    asignacionId: string,
+    administradorId: string,
+    motivo: string,
+  ) {
+    const resultado = await this.matriz.revocarRol(
+      asignacionId,
+      administradorId,
+      motivo,
+    );
+    if (resultado === "NO_EXISTE")
+      throw new NotFoundException("La asignación indicada no existe");
+    if (resultado === "YA_REVOCADA")
+      throw new BadRequestException("La asignación ya fue revocada");
+    return { mensaje: "Asignación revocada correctamente" };
+  }
+
+  async asignarExpediente(
+    expedienteId: string,
+    entrada: AsignarExpedienteDto,
+    coordinadorId: string,
+  ) {
+    if (!(await this.autorizacion.coordinaArea(coordinadorId, entrada.areaId)))
+      throw new ForbiddenException("La cuenta no coordina el área indicada");
+    const resultado = await this.matriz.asignarExpediente(
+      expedienteId,
+      entrada,
+      coordinadorId,
+    );
+    if (resultado.estado === "REFERENCIA_INVALIDA")
+      throw new NotFoundException(
+        "El expediente, profesional o área indicados no existen",
+      );
+    if (resultado.estado === "DERIVACION_INVALIDA")
+      throw new BadRequestException(
+        "La derivación no pertenece al expediente indicado",
+      );
+    if (resultado.estado === "ASIGNACION_EXISTENTE")
+      throw new ConflictException(
+        "La profesional ya tiene una asignación vigente en este caso",
+      );
+    return {
+      mensaje: "Profesional asignada al expediente",
+      asignacionId: resultado.id,
+    };
+  }
+
+  async restablecerContrasena(
+    usuarioId: string,
+    administradorId: string,
+    entrada: RestablecerContrasenaDto,
+  ) {
+    if (entrada.contrasenaTemporal !== entrada.confirmarContrasena)
+      throw new BadRequestException(
+        "La confirmación de la contraseña no coincide",
+      );
+    const hash = await argon2.hash(entrada.contrasenaTemporal, {
+      type: argon2.argon2id,
+    });
+    if (
+      !(await this.usuarios.restablecerContrasena(
+        usuarioId,
+        administradorId,
+        hash,
+      ))
+    )
+      throw new NotFoundException("El usuario indicado no existe");
+    return {
+      mensaje:
+        "Acceso restablecido. La cuenta deberá cambiar la contraseña al ingresar.",
     };
   }
 

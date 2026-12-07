@@ -13,6 +13,7 @@ import { ListarBeneficiariasDto } from "./dto/listar-beneficiarias.dto";
 import { BeneficiariaEntity } from "./entities/beneficiaria.entity";
 import { BeneficiariasRepository } from "./repositories/beneficiarias.repository";
 import { esSeccionFicha } from "../ficha-inicial/ficha-inicial.constants";
+import type { ContextoCreacionFicha } from "./repositories/beneficiarias.repository";
 
 // La visualización completa fue aprobada expresamente por el equipo para este ciclo.
 function presentarCui(beneficiaria: BeneficiariaEntity): string | null {
@@ -71,7 +72,7 @@ export class BeneficiariasService {
     return { data: filas.map(resumen) };
   }
 
-  async crear(entrada: CrearBeneficiariaDto) {
+  async crear(entrada: CrearBeneficiariaDto, contexto?: ContextoCreacionFicha) {
     this.validarEstructuraAdmision(entrada);
     const seccionesInvalidas = Object.keys(
       entrada.fichaInicial.seccionesIniciales ?? {},
@@ -122,7 +123,7 @@ export class BeneficiariasService {
         })),
       );
     }
-    const resultado = await this.repository.crear(entrada);
+    const resultado = await this.repository.crear(entrada, contexto);
     if (resultado.conflictoCui) {
       throw new ErrorPublicoException(
         409,

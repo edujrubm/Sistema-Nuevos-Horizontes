@@ -13,6 +13,11 @@ import { Reflector } from "@nestjs/core";
 import { PERMITIR_CAMBIO_CONTRASENA_PENDIENTE } from "../decorators/permitir-cambio-contrasena-pendiente.decorator";
 import { SesionesRepository } from "../repositories/sesiones.repository";
 import { UsuariosSeguridadRepository } from "../repositories/usuarios-seguridad.repository";
+import {
+  AsignacionRolActiva,
+  AutorizacionRepository,
+} from "../repositories/autorizacion.repository";
+import { PUBLICO_KEY } from "../decorators/publico.decorator";
 
 interface JwtPayload {
   sub: string;
@@ -29,6 +34,7 @@ export interface UsuarioAutenticado {
   tipo_rol: string;
   id_area: string | null;
   id_sesion: string;
+  asignaciones: AsignacionRolActiva[];
 }
 
 export interface RequestAutenticado extends Request {
@@ -42,9 +48,16 @@ export class JwtAuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly usuarios: UsuariosSeguridadRepository,
     private readonly sesiones: SesionesRepository,
+    private readonly autorizacion: AutorizacionRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const esPublico = this.reflector.getAllAndOverride<boolean>(PUBLICO_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (esPublico) return true;
+
     const request = context.switchToHttp().getRequest<RequestAutenticado>();
 
     const authorization = request.headers.authorization;
@@ -111,13 +124,17 @@ export class JwtAuthGuard implements CanActivate {
 
     const empleado = await this.usuarios.empleadoPorId(usuario.id_empleado);
 
-    if (!empleado || !empleado.rol_id) {
+    if (!empleado) {
       throw new UnauthorizedException("Usuario sin rol válido");
     }
 
-    const rol = await this.usuarios.rolPorId(empleado.rol_id);
-
-    if (!rol) {
+    const asignaciones = await this.autorizacion.asignacionesVigentes(
+      usuario.id_usuario,
+    );
+    const principal =
+      asignaciones.find((asignacion) => asignacion.esPrincipal) ??
+      asignaciones[0];
+    if (!principal) {
       throw new UnauthorizedException("Usuario sin rol válido");
     }
 
@@ -125,10 +142,11 @@ export class JwtAuthGuard implements CanActivate {
     request.usuario = {
       id_usuario: usuario.id_usuario,
       id_empleado: empleado.id_empleado,
-      id_rol: rol.id_rol,
-      tipo_rol: rol.tipo_rol ?? "",
-      id_area: rol.id_area,
+      id_rol: principal.rolId,
+      tipo_rol: principal.tipoRol,
+      id_area: principal.areaId,
       id_sesion: payload.sid,
+      asignaciones,
     };
 
     return true;

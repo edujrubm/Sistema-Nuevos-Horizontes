@@ -9,11 +9,13 @@ import { FichaInicialService } from "./ficha-inicial.service";
 import { FichaInicialRepository } from "./repositories/ficha-inicial.repository";
 import { BorradoresFichaExpiradosService } from "./borradores-ficha-expirados.service";
 import { BorradoresFichaExpiradosRepository } from "./repositories/borradores-ficha-expirados.repository";
+import { SeguridadModule } from "../seguridad/seguridad.module";
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([FichaInicialEntity, FichaSeccionEntity]),
     BeneficiariasModule,
+    SeguridadModule,
   ],
   controllers: [FichaInicialController],
   providers: [

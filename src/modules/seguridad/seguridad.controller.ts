@@ -20,8 +20,15 @@ import { JwtAuthGuard, RequestAutenticado } from "./guards/jwt-auth.guard";
 import { PermisosGuard } from "./guards/permisos.guard";
 import { RequierePermiso } from "./decorators/requiere-permiso.decorator";
 import { CambiarContrasenaDto } from "./dto/cambiar-contrasena.dto";
+import {
+  AsignarExpedienteDto,
+  AsignarRolDto,
+  RestablecerContrasenaDto,
+  RevocarAsignacionDto,
+} from "./dto/asignacion-acceso.dto";
 
 import { PermitirCambioContrasenaPendiente } from "./decorators/permitir-cambio-contrasena-pendiente.decorator";
+import { Publico } from "./decorators/publico.decorator";
 
 @Controller("seguridad")
 export class SeguridadController {
@@ -29,6 +36,7 @@ export class SeguridadController {
 
   // Inicio de sesión: no requiere JWT.
   @Post("login")
+  @Publico()
   @HttpCode(HttpStatus.OK)
   async login(@Body() datos: LoginDto) {
     return this.seguridadService.login(datos);
@@ -39,10 +47,7 @@ export class SeguridadController {
   @UseGuards(JwtAuthGuard)
   @PermitirCambioContrasenaPendiente()
   obtenerPerfil(@Req() request: RequestAutenticado) {
-    return {
-      mensaje: "Autenticación correcta",
-      usuario: request.usuario,
-    };
+    return this.seguridadService.perfil(request.usuario!);
   }
 
   // Cerrar únicamente la sesión actual.
@@ -96,6 +101,82 @@ export class SeguridadController {
   ) {
     return this.seguridadService.crearUsuario(
       datos,
+      request.usuario!.id_usuario,
+    );
+  }
+
+  @Get("roles")
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso("administrar", "roles_asignaciones")
+  listarRoles() {
+    return this.seguridadService.catalogoRoles();
+  }
+
+  @Get("usuarios/:id/asignaciones")
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso("administrar", "roles_asignaciones")
+  listarAsignaciones(@Param("id", ParseBigIntIdPipe) usuarioId: string) {
+    return this.seguridadService.asignacionesUsuario(usuarioId);
+  }
+
+  @Post("usuarios/:id/asignaciones")
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso("asignar", "roles_asignaciones")
+  asignarRol(
+    @Param("id", ParseBigIntIdPipe) usuarioId: string,
+    @Body() entrada: AsignarRolDto,
+    @Req() request: RequestAutenticado,
+  ) {
+    return this.seguridadService.asignarRol(
+      usuarioId,
+      entrada,
+      request.usuario!.id_usuario,
+    );
+  }
+
+  @Patch("asignaciones/:id/revocar")
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso("asignar", "roles_asignaciones")
+  revocarRol(
+    @Param("id", ParseBigIntIdPipe) asignacionId: string,
+    @Body() entrada: RevocarAsignacionDto,
+    @Req() request: RequestAutenticado,
+  ) {
+    return this.seguridadService.revocarRol(
+      asignacionId,
+      request.usuario!.id_usuario,
+      entrada.motivo,
+    );
+  }
+
+  @Post("usuarios/:id/restablecer-contrasena")
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso("restablecer", "usuarios")
+  restablecerContrasena(
+    @Param("id", ParseBigIntIdPipe) usuarioId: string,
+    @Body() entrada: RestablecerContrasenaDto,
+    @Req() request: RequestAutenticado,
+  ) {
+    return this.seguridadService.restablecerContrasena(
+      usuarioId,
+      request.usuario!.id_usuario,
+      entrada,
+    );
+  }
+
+  @Post("expedientes/:id/asignaciones")
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso("asignar", "derivacion_area")
+  asignarExpediente(
+    @Param("id", ParseBigIntIdPipe) expedienteId: string,
+    @Body() entrada: AsignarExpedienteDto,
+    @Req() request: RequestAutenticado,
+  ) {
+    return this.seguridadService.asignarExpediente(
+      expedienteId,
+      entrada,
       request.usuario!.id_usuario,
     );
   }

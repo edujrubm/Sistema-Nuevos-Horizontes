@@ -12,9 +12,11 @@ import {
 import { EntradaEvolutivaEntity } from "./entities/entrada-evolutiva.entity";
 import { TipoAccionEvolutivaEntity } from "./entities/tipo-accion-evolutiva.entity";
 import { EvolucionRepository } from "./evolucion.repository";
+import { SeguridadModule } from "../seguridad/seguridad.module";
 @Module({
   imports: [
     RegistroAreaModule,
+    SeguridadModule,
     TypeOrmModule.forFeature([
       EntradaEvolutivaEntity,
       TipoAccionEvolutivaEntity,

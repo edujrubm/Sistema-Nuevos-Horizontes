@@ -20,6 +20,14 @@ import { ExpedienteEntity } from "../entities/expediente.entity";
 import { FichaInicialEntity } from "../../ficha-inicial/entities/ficha-inicial.entity";
 import { DocumentoIdentificacionBeneficiariaEntity } from "../entities/documento-identificacion-beneficiaria.entity";
 
+export interface ContextoCreacionFicha {
+  usuarioId: string;
+  migracion?: {
+    sistema: string;
+    referencia: string;
+  };
+}
+
 @Injectable()
 export class BeneficiariasRepository {
   constructor(
@@ -29,16 +37,23 @@ export class BeneficiariasRepository {
     private readonly config: ConfigService,
   ) {}
 
-  private async prepararAuditoria(manager: EntityManager, motivo: string) {
-    const usuario = this.config.get<string>(
-      "AUDIT_ACTOR_USERNAME",
-      "actor_pruebas_persona1",
-    );
-    const filas = await manager.query<Array<{ id: string }>>(
-      `SELECT id_usuario::text AS id FROM new_horizons.usuario
-       WHERE nombre_usuario = $1`,
-      [usuario],
-    );
+  private async prepararAuditoria(
+    manager: EntityManager,
+    motivo: string,
+    actorId?: string,
+  ) {
+    const filas = actorId
+      ? [{ id: actorId }]
+      : await manager.query<Array<{ id: string }>>(
+          `SELECT id_usuario::text AS id FROM new_horizons.usuario
+           WHERE nombre_usuario = $1`,
+          [
+            this.config.get<string>(
+              "AUDIT_ACTOR_USERNAME",
+              "actor_pruebas_persona1",
+            ),
+          ],
+        );
     if (!filas[0])
       throw new Error("No existe el actor técnico de auditoría configurado.");
     await manager.query(
@@ -356,12 +371,13 @@ export class BeneficiariasRepository {
     });
   }
 
-  async crear(entrada: CrearBeneficiariaDto) {
+  async crear(entrada: CrearBeneficiariaDto, contexto?: ContextoCreacionFicha) {
     return this.dataSource
       .transaction(async (manager) => {
         await this.prepararAuditoria(
           manager,
           "Registro inicial de beneficiaria",
+          contexto?.usuarioId,
         );
         const repositorio = manager.getRepository(BeneficiariaEntity);
         if (entrada.numeroDocumento) {
@@ -430,6 +446,14 @@ export class BeneficiariasRepository {
                   `${entrada.fichaInicial.fechaEntrevista}T12:00:00.000Z`,
                 )
               : new Date(),
+            creadoPorUsuarioId: contexto?.usuarioId ?? null,
+            origenRegistro: contexto?.migracion ? "MIGRADO" : "NUEVO",
+            sistemaOrigen: contexto?.migracion?.sistema ?? null,
+            referenciaOrigen: contexto?.migracion?.referencia ?? null,
+            migradoPorUsuarioId: contexto?.migracion
+              ? contexto.usuarioId
+              : null,
+            migradoEn: contexto?.migracion ? new Date() : null,
           });
         for (const [seccion, contenido] of Object.entries(
           entrada.fichaInicial.seccionesIniciales ?? {},

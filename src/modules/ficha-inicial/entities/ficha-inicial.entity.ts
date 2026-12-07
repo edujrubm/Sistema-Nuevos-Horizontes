@@ -20,4 +20,16 @@ export class FichaInicialEntity {
   @Column({ type: "integer" }) version!: number;
   @Column({ name: "creado_en", type: "timestamptz" }) creadoEn!: Date;
   @Column({ name: "actualizado_en", type: "timestamptz" }) actualizadoEn!: Date;
+  @Column({ name: "creado_por_usuario_id", type: "bigint", nullable: true })
+  creadoPorUsuarioId!: string | null;
+  @Column({ name: "origen_registro", type: "varchar", default: "NUEVO" })
+  origenRegistro!: "NUEVO" | "MIGRADO";
+  @Column({ name: "sistema_origen", type: "text", nullable: true })
+  sistemaOrigen!: string | null;
+  @Column({ name: "referencia_origen", type: "text", nullable: true })
+  referenciaOrigen!: string | null;
+  @Column({ name: "migrado_por_usuario_id", type: "bigint", nullable: true })
+  migradoPorUsuarioId!: string | null;
+  @Column({ name: "migrado_en", type: "timestamptz", nullable: true })
+  migradoEn!: Date | null;
 }

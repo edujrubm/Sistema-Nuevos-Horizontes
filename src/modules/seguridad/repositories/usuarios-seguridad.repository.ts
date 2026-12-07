@@ -128,6 +128,23 @@ export class UsuariosSeguridadRepository {
         id_empleado: entrada.empleadoId,
         activo: true,
       });
+      const [rol] = await manager.query<Array<{ areaId: string | null }>>(
+        `SELECT id_area::text AS "areaId"
+         FROM new_horizons.rol WHERE id_rol=$1::bigint`,
+        [empleado.rol_id],
+      );
+      await manager.query(
+        `INSERT INTO new_horizons.usuario_rol_asignacion
+          (usuario_id,rol_id,area_id,es_principal,asignado_por,motivo)
+         VALUES($1::bigint,$2::bigint,$3::bigint,true,$4::bigint,
+                'Rol principal asignado al crear la cuenta')`,
+        [
+          usuario.id_usuario,
+          empleado.rol_id,
+          rol?.areaId ?? null,
+          administradorId,
+        ],
+      );
       return { estado: "CREADO", usuario, rolId: empleado.rol_id };
     });
   }
@@ -157,6 +174,43 @@ export class UsuariosSeguridadRepository {
            jsonb_build_object('sesiones_revocadas',true),$2::bigint,
            'Cambio de contraseña realizado por el usuario')`,
         [usuarioId, usuarioId],
+      );
+      return true;
+    });
+  }
+
+  restablecerContrasena(
+    usuarioId: string,
+    administradorId: string,
+    contrasenaHash: string,
+  ) {
+    return this.dataSource.transaction(async (manager) => {
+      const usuarios = manager.getRepository(Usuario);
+      const usuario = await usuarios.findOne({
+        where: { id_usuario: usuarioId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!usuario) return false;
+      await this.contextoAuditoria(
+        manager,
+        administradorId,
+        "Restablecimiento administrativo de contraseña",
+      );
+      await usuarios.update(
+        { id_usuario: usuarioId },
+        {
+          contrasena_hash: contrasenaHash,
+          debe_cambiar_contrasena: true,
+        },
+      );
+      await this.sesiones.revocarTodas(usuarioId, manager);
+      await manager.query(
+        `INSERT INTO new_horizons.revision_registro
+          (tabla,registro_id,operacion,anterior,nuevo,actor_id,motivo)
+         VALUES ('usuario',$1,'RESTABLECER_ACCESO',NULL,
+           jsonb_build_object('sesiones_revocadas',true,'cambio_obligatorio',true),
+           $2::bigint,'Restablecimiento administrativo de contraseña')`,
+        [usuarioId, administradorId],
       );
       return true;
     });

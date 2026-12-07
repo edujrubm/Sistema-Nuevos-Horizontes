@@ -278,3 +278,16 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
   Albergue (6 pruebas) y `git diff --check` aprobados.
 - Rama y publicación: `feat/ficha-inicial-catalogos-normalizacion`; trabajo
   local, sin commit ni push solicitado.
+
+## 2026-12-06 — Reportes institucionales de Administración General
+
+- Alcance: nueva ruta `/reportes` con pestaña de tablero anual y pestaña de
+  consolidado de los 17 bloques aprobados; filtro de año obligatorio y mes
+  opcional sobre `GET /api/v1/reportes/administracion`.
+- Datos: el tablero muestra únicamente indicadores que el contrato expone. El
+  conteo independiente de fichas iniciales del año requiere ampliar la API y no
+  se infiere desde totales de atención.
+- Verificación: `pnpm typecheck:web`, 27 pruebas de reportes y rutas, compilación
+  de producción y `git diff --check` aprobados.
+- Rama y publicación: `feat/ficha-inicial-catalogos-normalizacion`; trabajo
+  local, sin commit ni push solicitado.
