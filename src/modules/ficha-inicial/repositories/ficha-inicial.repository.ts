@@ -254,7 +254,6 @@ export class FichaInicialRepository {
           pagina,
           secciones,
         );
-
         const ninos = manager.getRepository(NinoEntity);
         const hijosGuardados: NinoEntity[] = [];
         for (const entrada of hijos) {
