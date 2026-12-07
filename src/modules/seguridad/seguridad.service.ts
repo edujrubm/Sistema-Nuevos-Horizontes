@@ -16,6 +16,11 @@ import { Usuario } from "./entities/usuario.entity";
 import { Empleado } from "./entities/empleado.entity";
 import { Rol } from "./entities/rol.entity";
 import { LoginDto } from "./dto/login.dto";
+import { ErrorApi } from "../../common/errors/error-api";
+import { ControlIntentosService } from "./servicios/control-intentos.service";
+import { IdentificacionLoginService } from "./servicios/identificacion-login.service";
+import { RefreshTokenService } from "./servicios/refresh-token.service";
+
 import { CrearUsuarioDto } from "./dto/crear-usuario.dto";
 import { CambiarContrasenaDto } from "./dto/cambiar-contrasena.dto";
 
@@ -34,9 +39,33 @@ export class SeguridadService {
     private readonly jwtService: JwtService,
 
     private readonly dataSource: DataSource,
+
+    private readonly controlIntentos: ControlIntentosService,
+
+    private readonly identificacionLogin: IdentificacionLoginService,
+
+    private readonly refreshTokens: RefreshTokenService,
   ) {}
 
-  async login(datos: LoginDto) {
+  async login(datos: LoginDto, origen: string) {
+    const identificadorCuenta = this.identificacionLogin.identificarCuenta(
+      datos.nombre_usuario,
+    );
+
+    const identificadorOrigen =
+      this.identificacionLogin.identificarOrigen(origen);
+
+    // Reservar antes de consultar usuarios o verificar contraseñas.
+    // PostgreSQL coordina las solicitudes concurrentes.
+    const reserva = await this.controlIntentos.reservarIntento(
+      identificadorCuenta,
+      identificadorOrigen,
+    );
+
+    if (!reserva.admitido) {
+      throw new ErrorApi("DEMASIADAS_SOLICITUDES");
+    }
+
     const credencialesInvalidas = new UnauthorizedException(
       "Usuario o contraseña incorrectos",
     );
@@ -90,6 +119,15 @@ export class SeguridadService {
       throw new UnauthorizedException("La cuenta no tiene un rol habilitado");
     }
 
+    // Las credenciales y el rol son válidos.
+    // Conservar la cuota de reservas durante su ventana temporal.
+    // Eliminarla aquí permitiría nuevas reservas mientras otras
+    // solicitudes admitidas todavía verifican sus credenciales.
+
+    // Generar una credencial de renovación independiente del JWT.
+    const refresh_token = this.refreshTokens.generarToken();
+    const refreshTokenHash = this.refreshTokens.generarHash(refresh_token);
+
     // Identificador único de la sesión.
     const sesionId = randomUUID();
 
@@ -111,15 +149,17 @@ export class SeguridadService {
         INSERT INTO new_horizons.sesion_usuario (
           id_sesion,
           id_usuario,
-          expira_en
+          expira_en,
+          refresh_token_hash
         )
         VALUES (
           $1::uuid,
           $2::bigint,
-          CURRENT_TIMESTAMP + INTERVAL '15 minutes'
+          CURRENT_TIMESTAMP + INTERVAL '8 hours',
+          $3
         )
         `,
-        [sesionId, usuario.id_usuario],
+        [sesionId, usuario.id_usuario, refreshTokenHash],
       );
 
       return this.jwtService.signAsync(payload, {
@@ -129,6 +169,7 @@ export class SeguridadService {
     // Respuesta sin contraseña ni datos sensibles
     return {
       access_token,
+      refresh_token,
       token_type: "Bearer",
       expires_in: 900,
       debe_cambiar_contrasena: usuario.debe_cambiar_contrasena,
@@ -145,6 +186,84 @@ export class SeguridadService {
           id_area: rol.id_area,
         },
       },
+    };
+  }
+
+  async renovarToken(tokenActual: unknown) {
+    if (!this.refreshTokens.validarFormato(tokenActual)) {
+      throw new UnauthorizedException("Credencial de renovación inválida");
+    }
+
+    const hashActual = this.refreshTokens.generarHash(tokenActual);
+
+    const nuevoRefreshToken = this.refreshTokens.generarToken();
+    const nuevoHash = this.refreshTokens.generarHash(nuevoRefreshToken);
+
+    // Actualización atómica: el hash anterior debe coincidir.
+    // Se exige una sesión vigente y una cuenta activa.
+    type SesionRenovada = {
+      id_sesion: string;
+      id_usuario: string;
+      id_empleado: string;
+      segundos_restantes: number;
+    };
+
+    // TypeORM devuelve [filas, cantidad] para UPDATE ... RETURNING.
+    const resultado: [SesionRenovada[], number] = await this.dataSource.query(
+      `
+      UPDATE new_horizons.sesion_usuario AS s
+      SET refresh_token_hash = $2
+      FROM new_horizons.usuario AS u
+      WHERE s.refresh_token_hash = $1
+        AND s.id_usuario = u.id_usuario
+        AND u.activo = TRUE
+        AND s.revocado_en IS NULL
+        AND s.expira_en > CURRENT_TIMESTAMP
+      RETURNING
+        s.id_sesion,
+        s.id_usuario,
+        u.id_empleado,
+        FLOOR(
+          EXTRACT(EPOCH FROM (s.expira_en - CURRENT_TIMESTAMP))
+        )::integer AS segundos_restantes
+      `,
+      [hashActual, nuevoHash],
+    );
+
+    const [sesiones, filasActualizadas] = resultado;
+
+    if (filasActualizadas !== 1 || sesiones.length !== 1) {
+      throw new UnauthorizedException(
+        "Credencial de renovación inválida o expirada",
+      );
+    }
+
+    const sesion = sesiones[0];
+
+    // El JWT nunca debe superar el vencimiento de la sesión.
+    const segundosRestantes = Number(sesion.segundos_restantes);
+    const duracionSegundos = Math.min(900, segundosRestantes);
+
+    if (duracionSegundos <= 0) {
+      throw new UnauthorizedException("La sesión ha expirado");
+    }
+
+    const access_token = await this.jwtService.signAsync(
+      {
+        sub: String(sesion.id_usuario),
+        empleado_id: String(sesion.id_empleado),
+        sid: String(sesion.id_sesion),
+      },
+      {
+        expiresIn: duracionSegundos,
+      },
+    );
+
+    return {
+      access_token,
+      refresh_token: nuevoRefreshToken,
+      token_type: "Bearer",
+      expires_in: duracionSegundos,
     };
   }
 
@@ -308,10 +427,10 @@ export class SeguridadService {
     });
   }
 
-  async crearUsuario(
-    datos: CrearUsuarioDto,
-    administradorId: string,
-  ) {
+  async crearUsuario(datos: CrearUsuarioDto, administradorId: string) {
+    const correoElectronico =
+      datos.correo_electronico?.trim().toLowerCase() ?? null;
+
     // Generar el hash fuera de la transacción para no mantener
     // bloqueos de PostgreSQL durante el procesamiento de Argon2.
     const contrasenaHash = await argon2.hash(datos.contrasena, {
@@ -338,17 +457,13 @@ export class SeguridadService {
         );
 
         if (empleados.length === 0) {
-          throw new NotFoundException(
-            "El empleado indicado no existe",
-          );
+          throw new NotFoundException("El empleado indicado no existe");
         }
 
         const empleado = empleados[0];
 
         if (!empleado.rol_id) {
-          throw new BadRequestException(
-            "El empleado no tiene un rol asignado",
-          );
+          throw new BadRequestException("El empleado no tiene un rol asignado");
         }
 
         // Comprobar si ya existe una cuenta vinculada al empleado.
@@ -394,10 +509,7 @@ export class SeguridadService {
             set_config('new_horizons.actor_id', $1, true),
             set_config('new_horizons.motivo', $2, true)
           `,
-          [
-            administradorId,
-            "Creación administrativa de usuario",
-          ],
+          [administradorId, "Creación administrativa de usuario"],
         );
 
         // Insertar la cuenta con la contraseña protegida.
@@ -412,19 +524,24 @@ export class SeguridadService {
             nombre_usuario,
             contrasena_hash,
             id_empleado,
-            activo
+            activo,
+            correo_electronico,
+            correo_verificado_en
           )
-          VALUES ($1, $2, $3::bigint, TRUE)
+          VALUES ($1, $2, $3::bigint, TRUE, $4, NULL)
           RETURNING
             id_usuario::text,
             nombre_usuario,
             id_empleado::text,
-            activo
+            activo,
+            correo_electronico,
+            correo_verificado_en
           `,
           [
             datos.nombre_usuario,
             contrasenaHash,
             datos.id_empleado,
+            correoElectronico,
           ],
         );
 
@@ -437,26 +554,57 @@ export class SeguridadService {
         };
       });
     } catch (error: unknown) {
-      // PostgreSQL: unique_violation.
-      // Respaldo ante solicitudes simultáneas.
+      // TypeORM puede envolver el error original de PostgreSQL.
+      const obtenerErrorPostgres = (valor: unknown): unknown => {
+        if (
+          typeof valor === "object" &&
+          valor !== null &&
+          "driverError" in valor
+        ) {
+          return valor.driverError;
+        }
+
+        return valor;
+      };
+
+      const errorPostgres = obtenerErrorPostgres(error);
+
       if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "23505"
+        typeof errorPostgres === "object" &&
+        errorPostgres !== null &&
+        "code" in errorPostgres &&
+        errorPostgres.code === "23505"
       ) {
+        const restriccion =
+          "constraint" in errorPostgres ? errorPostgres.constraint : undefined;
+
+        if (restriccion === "uq_usuario_correo_electronico") {
+          throw new ConflictException(
+            "El correo electrónico ya está registrado",
+          );
+        }
+
+        if (restriccion === "usuario_nombre_usuario_key") {
+          throw new ConflictException(
+            "El nombre de usuario ya está registrado",
+          );
+        }
+
+        if (restriccion === "uq_usuario_id_empleado") {
+          throw new ConflictException(
+            "El empleado ya tiene una cuenta de usuario",
+          );
+        }
+
         throw new ConflictException(
-          "El nombre de usuario o el empleado ya tiene una cuenta registrada",
+          "Ya existe una cuenta con alguno de los datos proporcionados",
         );
       }
 
       throw error;
     }
   }
-  async cambiarContrasena(
-    usuarioId: string,
-    datos: CambiarContrasenaDto,
-  ) {
+  async cambiarContrasena(usuarioId: string, datos: CambiarContrasenaDto) {
     if (datos.contrasena_nueva !== datos.confirmar_contrasena) {
       throw new BadRequestException(
         "La confirmación de la contraseña no coincide",
@@ -488,9 +636,7 @@ export class SeguridadService {
       );
 
       if (usuarios.length === 0) {
-        throw new UnauthorizedException(
-          "La cuenta no está disponible",
-        );
+        throw new UnauthorizedException("La cuenta no está disponible");
       }
 
       // Verificar la contraseña actual.
@@ -508,16 +654,13 @@ export class SeguridadService {
       }
 
       if (!contrasenaValida) {
-        throw new UnauthorizedException(
-          "La contraseña actual es incorrecta",
-        );
+        throw new UnauthorizedException("La contraseña actual es incorrecta");
       }
 
       // Generar el nuevo hash Argon2id.
-      const nuevoHash = await argon2.hash(
-        datos.contrasena_nueva,
-        { type: argon2.argon2id },
-      );
+      const nuevoHash = await argon2.hash(datos.contrasena_nueva, {
+        type: argon2.argon2id,
+      });
 
       // Actualizar la contraseña y finalizar el cambio obligatorio.
       await manager.query(
@@ -532,11 +675,25 @@ export class SeguridadService {
         [usuarioId, nuevoHash],
       );
 
+      // Invalidar todos los enlaces de recuperación pendientes.
+      // La cuenta ya está bloqueada mediante FOR UPDATE.
+      await manager.query(
+        `
+        UPDATE new_horizons.recuperacion_contrasena
+        SET utilizado_en = CURRENT_TIMESTAMP
+        WHERE id_usuario = $1::bigint
+          AND utilizado_en IS NULL
+        `,
+        [usuarioId],
+      );
+
       // Revocar todas las sesiones, incluida la actual.
       await manager.query(
         `
         UPDATE new_horizons.sesion_usuario
-        SET revocado_en = CURRENT_TIMESTAMP
+        SET
+          revocado_en = CURRENT_TIMESTAMP,
+          refresh_token_hash = NULL
         WHERE id_usuario = $1::bigint
           AND revocado_en IS NULL
         `,

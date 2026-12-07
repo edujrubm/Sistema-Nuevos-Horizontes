@@ -1,3 +1,8 @@
+import { LimiteSolicitudesPublicasService } from "./servicios/limite-solicitudes-publicas.service";
+import { GestionRecuperacionService } from "./servicios/gestion-recuperacion.service";
+import { TokenRecuperacionService } from "./servicios/token-recuperacion.service";
+import { GestionVerificacionCorreoService } from "./servicios/gestion-verificacion-correo.service";
+import { VerificacionCorreoService } from "./servicios/verificacion-correo.service";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { JwtModule } from "@nestjs/jwt";
@@ -7,6 +12,11 @@ import { Usuario } from "./entities/usuario.entity";
 import { Empleado } from "./entities/empleado.entity";
 import { Rol } from "./entities/rol.entity";
 import { SeguridadService } from "./seguridad.service";
+import { ControlIntentosService } from "./servicios/control-intentos.service";
+import { IdentificacionLoginService } from "./servicios/identificacion-login.service";
+import { RefreshTokenService } from "./servicios/refresh-token.service";
+import { CorreoService } from "./servicios/correo.service";
+
 import { SeguridadController } from "./seguridad.controller";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PermisosGuard } from "./guards/permisos.guard";
@@ -40,6 +50,15 @@ import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
   controllers: [SeguridadController],
   providers: [
     SeguridadService,
+    ControlIntentosService,
+    IdentificacionLoginService,
+    RefreshTokenService,
+    CorreoService,
+    VerificacionCorreoService,
+    TokenRecuperacionService,
+    GestionRecuperacionService,
+    LimiteSolicitudesPublicasService,
+    GestionVerificacionCorreoService,
     JwtAuthGuard,
     PermisosGuard,
     AmbitoGuard,

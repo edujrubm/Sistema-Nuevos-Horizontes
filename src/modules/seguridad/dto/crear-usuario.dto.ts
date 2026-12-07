@@ -1,12 +1,24 @@
 import {
   IsString,
   IsNotEmpty,
+  IsEmail,
+  IsOptional,
   Matches,
   MaxLength,
   MinLength,
 } from "class-validator";
 
 export class CrearUsuarioDto {
+  @IsOptional()
+  @IsEmail(
+    {},
+    {
+      message: "Debe proporcionar un correo electrónico válido",
+    },
+  )
+  @MaxLength(254)
+  correo_electronico?: string;
+
   @IsString()
   @IsNotEmpty()
   @Matches(/^[1-9]\d*$/, {
