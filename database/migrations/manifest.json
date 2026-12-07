@@ -275,6 +275,56 @@
       "archivo": "034_limite_solicitudes_publicas.sql",
       "sha256": "9ce81596562f54cb3e7d9ec0509a37172e705ad1d410dbd88add8e7aa797412a",
       "antecedentes": []
+    },
+    {
+      "archivo": "026_control_intentos_autenticacion.sql",
+      "sha256": "752a52fd665dc081e57ceaa0b95afc4cf01f9bb0bc1a0dead058328be66083cf",
+      "antecedentes": [
+        {
+          "archivo": "030_control_intentos_autenticacion.sql",
+          "sha256": "752a52fd665dc081e57ceaa0b95afc4cf01f9bb0bc1a0dead058328be66083cf"
+        }
+      ]
+    },
+    {
+      "archivo": "027_refresh_tokens_sesiones.sql",
+      "sha256": "3f24b1e64bb41bcb1cb95d617b37f1587bd28c6e514f93470b8e12a1e9f9525f",
+      "antecedentes": [
+        {
+          "archivo": "031_refresh_tokens_sesiones.sql",
+          "sha256": "3f24b1e64bb41bcb1cb95d617b37f1587bd28c6e514f93470b8e12a1e9f9525f"
+        }
+      ]
+    },
+    {
+      "archivo": "028_recuperacion_contrasenas.sql",
+      "sha256": "699da543cd58cf9a24aa8b9ac626088a46f4f1e21a84fcb5feef6d8100f9858d",
+      "antecedentes": [
+        {
+          "archivo": "032_recuperacion_contrasenas.sql",
+          "sha256": "699da543cd58cf9a24aa8b9ac626088a46f4f1e21a84fcb5feef6d8100f9858d"
+        }
+      ]
+    },
+    {
+      "archivo": "029_verificacion_correo.sql",
+      "sha256": "ff6510904de71af014876a9720fd2af9cac38ee42ffd50a0dc576383486929d9",
+      "antecedentes": [
+        {
+          "archivo": "033_verificacion_correo.sql",
+          "sha256": "ff6510904de71af014876a9720fd2af9cac38ee42ffd50a0dc576383486929d9"
+        }
+      ]
+    },
+    {
+      "archivo": "030_limite_solicitudes_publicas.sql",
+      "sha256": "9ce81596562f54cb3e7d9ec0509a37172e705ad1d410dbd88add8e7aa797412a",
+      "antecedentes": [
+        {
+          "archivo": "034_limite_solicitudes_publicas.sql",
+          "sha256": "9ce81596562f54cb3e7d9ec0509a37172e705ad1d410dbd88add8e7aa797412a"
+        }
+      ]
     }
   ]
 }
