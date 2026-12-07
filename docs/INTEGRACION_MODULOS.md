@@ -12,7 +12,8 @@ en `HISTORIAL_DOCUMENTAL.md` y el cambio efectivo se verifica en Git.
 - [x] Protección de sesión en Beneficiarias y Ficha Inicial, con el guard existente. Los errores internos incluyen método y plantilla de ruta para correlación.
 - [ ] P0. Verificar autorización efectiva por expediente, ámbito, autoría, estado y vigencia. La autenticación de entrada y las 210 capacidades estáticas no acreditan los controles de acceso por caso.
 - [ ] P1. Adaptar contratos de Beneficiarias y Ficha Inicial al esquema consolidado. Las referencias a `ficha_inicial`, `beneficiaria.cui`, `estado_estudio` y `tipo_acompanante` requieren revisar persistencia y contratos de interfaz. No reaplicar migraciones históricas para recuperar esos nombres.
-- [ ] P1. Cotejar los resultados de Legal, Social y Guardería y ejecutar recorridos por rol con cuentas sintéticas en un ambiente Neon aislado.
+- [x] Proyecto Neon aislado instalado y login/perfil/logout verificados con 22 roles sintéticos. La matriz administrativa de prueba se comportó según lo esperado.
+- [ ] P1. Cotejar los resultados de Legal, Social y Guardería y completar los recorridos de interfaz por rol en Neon aislado.
 - [ ] Cerrar los requisitos institucionales pendientes de D-02, D-03 y D-07 antes de solicitar publicación o despliegue.
 
 ## Base común

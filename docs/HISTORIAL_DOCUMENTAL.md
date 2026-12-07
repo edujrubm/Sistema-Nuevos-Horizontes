@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-07 — Instalación en Neon aislado y primeras pruebas
+
+- Responsable de ejecución: Codex, con autorización del usuario en el chat. Ventana aproximada de 16:28 a 16:44 en `America/Guatemala`.
+- Destino: proyecto `nuevos-horizontes-validacion-aislada` (`orange-fog-06139695`), rama `validacion`, base nueva `nh_validacion_aislada`. Se verificó que el esquema institucional no existía antes de instalar. El punto de partida recuperable son los dos esquemas base y el plan versionado; no se requirió respaldo previo de datos porque la base estaba vacía.
+- Fuente: `main` en `1e7d05b`, `database/migrations/manifest.json` con SHA-256 `af493238ae6123475d9d20fbcd047cf747b8b3b1fb15363bcae3ca06e7fb5dd1`. Aplicación completa de las 40 migraciones del plan hasta 044, con 025 y 029 sustituidas en instalación limpia.
+- Verificación posterior: matriz aprobada, 22 cuentas sintéticas, cinco expedientes y cinco fichas de prueba. Newman ejecutó 109 solicitudes con 107 resultados esperados y dos incompatibilidades de esquema reproducidas. El login, la revocación y el límite de intentos quedaron comprobados.
+- Publicación: registro local en `main`. El destino eventual es `origin/main` después de la autorización expresa. No hubo cambios en la rama de Neon de referencia.
+
 ### 2026-12-07 — Consolidación de main y autenticación de entrada
 
 - Alcance: cierre del merge pendiente y respaldo íntegro de autenticación. Beneficiarias y Ficha Inicial exigen sesión válida. El registro técnico de errores incluye la plantilla de ruta.
