@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "base": "f931ee70e13789134b0ecc73ea348747c23c6ad6",
   "migraciones": [
     {
@@ -254,77 +254,102 @@
     {
       "archivo": "030_control_intentos_autenticacion.sql",
       "sha256": "752a52fd665dc081e57ceaa0b95afc4cf01f9bb0bc1a0dead058328be66083cf",
-      "antecedentes": []
-    },
-    {
-      "archivo": "031_refresh_tokens_sesiones.sql",
-      "sha256": "3f24b1e64bb41bcb1cb95d617b37f1587bd28c6e514f93470b8e12a1e9f9525f",
-      "antecedentes": []
-    },
-    {
-      "archivo": "032_recuperacion_contrasenas.sql",
-      "sha256": "699da543cd58cf9a24aa8b9ac626088a46f4f1e21a84fcb5feef6d8100f9858d",
-      "antecedentes": []
-    },
-    {
-      "archivo": "033_verificacion_correo.sql",
-      "sha256": "ff6510904de71af014876a9720fd2af9cac38ee42ffd50a0dc576383486929d9",
-      "antecedentes": []
-    },
-    {
-      "archivo": "034_limite_solicitudes_publicas.sql",
-      "sha256": "9ce81596562f54cb3e7d9ec0509a37172e705ad1d410dbd88add8e7aa797412a",
-      "antecedentes": []
-    },
-    {
-      "archivo": "026_control_intentos_autenticacion.sql",
-      "sha256": "752a52fd665dc081e57ceaa0b95afc4cf01f9bb0bc1a0dead058328be66083cf",
       "antecedentes": [
         {
-          "archivo": "030_control_intentos_autenticacion.sql",
+          "archivo": "026_control_intentos_autenticacion.sql",
           "sha256": "752a52fd665dc081e57ceaa0b95afc4cf01f9bb0bc1a0dead058328be66083cf"
         }
       ]
     },
     {
-      "archivo": "027_refresh_tokens_sesiones.sql",
+      "archivo": "031_refresh_tokens_sesiones.sql",
       "sha256": "3f24b1e64bb41bcb1cb95d617b37f1587bd28c6e514f93470b8e12a1e9f9525f",
       "antecedentes": [
         {
-          "archivo": "031_refresh_tokens_sesiones.sql",
+          "archivo": "027_refresh_tokens_sesiones.sql",
           "sha256": "3f24b1e64bb41bcb1cb95d617b37f1587bd28c6e514f93470b8e12a1e9f9525f"
         }
       ]
     },
     {
-      "archivo": "028_recuperacion_contrasenas.sql",
+      "archivo": "032_recuperacion_contrasenas.sql",
       "sha256": "699da543cd58cf9a24aa8b9ac626088a46f4f1e21a84fcb5feef6d8100f9858d",
       "antecedentes": [
         {
-          "archivo": "032_recuperacion_contrasenas.sql",
+          "archivo": "028_recuperacion_contrasenas.sql",
           "sha256": "699da543cd58cf9a24aa8b9ac626088a46f4f1e21a84fcb5feef6d8100f9858d"
         }
       ]
     },
     {
-      "archivo": "029_verificacion_correo.sql",
+      "archivo": "033_verificacion_correo.sql",
       "sha256": "ff6510904de71af014876a9720fd2af9cac38ee42ffd50a0dc576383486929d9",
       "antecedentes": [
         {
-          "archivo": "033_verificacion_correo.sql",
+          "archivo": "029_verificacion_correo.sql",
           "sha256": "ff6510904de71af014876a9720fd2af9cac38ee42ffd50a0dc576383486929d9"
         }
       ]
     },
     {
-      "archivo": "030_limite_solicitudes_publicas.sql",
+      "archivo": "034_limite_solicitudes_publicas.sql",
       "sha256": "9ce81596562f54cb3e7d9ec0509a37172e705ad1d410dbd88add8e7aa797412a",
       "antecedentes": [
         {
-          "archivo": "034_limite_solicitudes_publicas.sql",
+          "archivo": "030_limite_solicitudes_publicas.sql",
           "sha256": "9ce81596562f54cb3e7d9ec0509a37172e705ad1d410dbd88add8e7aa797412a"
         }
       ]
+    },
+    {
+      "archivo": "035_valores_otros_reporteria.sql",
+      "sha256": "f6c7254d51528bbd2b3db537bf2aa44e8dbbc13bdd11e87c0a75651bc15832e3",
+      "antecedentes": []
+    },
+    {
+      "archivo": "036_catalogos_ficha_inicial.sql",
+      "sha256": "7cb061ca30d38ecc2fd125c847a63bc9fd89c76365c995820496ad5eb1982a62",
+      "antecedentes": []
+    },
+    {
+      "archivo": "037_ficha_inicial_tablas_relaciones.sql",
+      "sha256": "71f33333eb32b5e90313d9e96f57810202728e45fb397e7be9f840e996820d8c",
+      "antecedentes": []
+    },
+    {
+      "archivo": "038_ficha_atencion_consolidada.sql",
+      "sha256": "c376a104b2853bf377d8eb396a677eea1b0345dd9151ad187add2561f956da90",
+      "antecedentes": []
+    },
+    {
+      "archivo": "039_demografia_reporteria_consolidada.sql",
+      "sha256": "2f71966e264524d6d2d88056ef5feb5e5e01349b1f47cbd182508114df590103",
+      "antecedentes": []
+    },
+    {
+      "archivo": "040_expediente_identidad_geografia_consolidada.sql",
+      "sha256": "abc88609f41c5732a47e432ac8f0f622929b29008d5399e4891014f0db420fda",
+      "antecedentes": []
+    },
+    {
+      "archivo": "041_dominios_vinculos_area_consolidados.sql",
+      "sha256": "41afc3d53e6aef0384dbdfce7949ddaa39e13288f62ff2d834269a4fcd86cb79",
+      "antecedentes": []
+    },
+    {
+      "archivo": "042_integridad_historia_consolidada.sql",
+      "sha256": "b2abe1a179c49961925a4f01b61eeadc3e43738ed90ecc4ed4bf8521637bc61d",
+      "antecedentes": []
+    },
+    {
+      "archivo": "043_ficha_estructurada_consolidada.sql",
+      "sha256": "33d507cb2e88bc77bae09831884a54eec0dd0c0f9b10ee061e0352081f03d9af",
+      "antecedentes": []
+    },
+    {
+      "archivo": "044_catalogos_reportes_administracion.sql",
+      "sha256": "6efa4553df9df3a3e0369a65fc9d4804ee3b121ae189229e1bfbe601d0b5b929",
+      "antecedentes": []
     }
   ]
 }

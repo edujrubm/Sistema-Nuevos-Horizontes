@@ -14,6 +14,7 @@ const admissionNavigation = [
   { to: "/fichas/nueva", label: "Nueva ficha inicial" },
   { to: "/fichas/borradores", label: "Borradores" },
   { to: "/fichas/confirmadas", label: "Fichas confirmadas" },
+  { to: "/reportes", label: "Reportes institucionales" },
 ];
 
 const shelterNavigation = [
@@ -39,9 +40,15 @@ export function AppLayout() {
   const areaPath = guarderia ? "guarderia" : "social";
   const legalCaseId = legal?.params.id ?? references?.params.id;
   const albergue = location.pathname.startsWith("/albergue");
+  const reportes = location.pathname.startsWith("/reportes");
   const links = albergue
     ? shelterNavigation
-    : areaModule
+    : reportes
+      ? [
+          { to: "/beneficiarias", label: "Beneficiarias" },
+          { to: "/reportes", label: "Reportes institucionales" },
+        ]
+      : areaModule
       ? [
           { to: "/beneficiarias", label: "Beneficiarias" },
           { to: `/beneficiarias/${areaModule.params.id}`, label: "Expediente" },
@@ -90,9 +97,11 @@ export function AppLayout() {
               { to: location.pathname, label: "Documentos" },
             ]
           : admissionNavigation;
-  const moduleHome = albergue ? "/albergue" : "/beneficiarias";
+  const moduleHome = albergue ? "/albergue" : reportes ? "/reportes" : "/beneficiarias";
   const moduleLabel = albergue
     ? "Área Albergue"
+    : reportes
+      ? "Reportes institucionales"
     : areaModule
       ? guarderia
         ? "Área Guardería"

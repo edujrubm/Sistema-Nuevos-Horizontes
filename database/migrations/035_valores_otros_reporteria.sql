@@ -153,3 +153,4 @@ SET etiqueta_reporteria = COALESCE(
 -- volver a guardar la sección, dentro de la transacción auditada habitual.
 
 COMMIT;
+

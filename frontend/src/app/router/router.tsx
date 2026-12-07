@@ -101,6 +101,11 @@ const ShelterHistoryPage = lazy(() =>
     default: module.ShelterHistoryPage,
   })),
 );
+const ReportsPage = lazy(() =>
+  import("@/modules/reportes/ReportsPage").then((module) => ({
+    default: module.ReportsPage,
+  })),
+);
 
 function lazyPage(page: ReactNode) {
   return (
@@ -172,6 +177,7 @@ export const router = createBrowserRouter([
         element: lazyPage(<ShelterClosurePage mode="nacimiento" />),
       },
       { path: "albergue/historial", element: lazyPage(<ShelterHistoryPage />) },
+      { path: "reportes", element: lazyPage(<ReportsPage />) },
       { path: "fichas/nueva", element: lazyPage(<StartAdmissionPage />) },
       {
         path: "fichas/borradores",
