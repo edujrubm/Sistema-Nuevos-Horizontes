@@ -17,6 +17,15 @@ pendiente: deben elevar su pregunta al equipo responsable.
 - Límite: el catálogo de permisos asignados no acredita autorización integral por área/caso; las limitaciones de Seguridad siguen vigentes. Las cuentas no resuelven D-02.
 - Archivos: `scripts/usuarios-demo.cjs`, auxiliares en `scripts/usuarios-demo/`, ensayo `test/usuarios-demo.integration.cjs` y guía operativa en `GUIA_TECNICA.md`.
 
+### Catálogo y correo de capacitación — 2026-12-07
+
+- Estado: confirmado por el usuario responsable del proyecto para la base aislada de capacitación.
+- Roles: se autoriza cargar los códigos utilizados por el lote privado de 33 cuentas y el Digitalizador de Albergue exigido por la regla general: 22 roles, cuatro generales y dieciocho vinculados a las seis áreas existentes.
+- Correo: la dirección incluida para la cuenta administrativa fue aprobada exclusivamente para probar recuperación de contraseña. No se generaliza a otras cuentas ni se publica como dato sintético. Por instrucción posterior, el lote conserva `correo_verificado_en = NULL`; por tanto, la prueba debe completar primero la verificación de correo y después la recuperación.
+- Datos sintéticos: la semilla de dominio no contiene cuentas, contraseñas, correos, CUI ni documentos de identidad; exige una cuenta activa como actor de auditoría y crea únicamente perfiles, expedientes y fichas iniciales en borrador.
+- Matriz aprobada: 25 acciones, 44 recursos y 210 capacidades estáticas reflejan las operaciones y límites entregados para Dirección, Administración, coordinaciones, profesionales, Albergue, Secretaría, Guardería y Digitalización. Consultar, imprimir, descargar y exportar se mantienen independientes.
+- Límite: no existe todavía una cuenta administradora. La matriz estática no sustituye ámbito, caso, autoría, referencia, vigencia, estado ni autorización personal de corrección; esos controles siguen siendo obligatorios en el backend.
+
 | Tema | Decisión | Evidencia principal |
 | --- | --- | --- |
 | Estructura | Monorepo con backend NestJS en `src/` y frontend React/Vite en `frontend/`. | `package.json`, `frontend/package.json` |
@@ -43,9 +52,12 @@ pendiente: deben elevar su pregunta al equipo responsable.
 
 ### D-02 — Identidad, sesión y autorización
 
-- Estado: pendiente, prioridad crítica.
+- Estado: parcialmente confirmada; proveedor, MFA y bootstrap inicial continúan pendientes.
 - Decisión requerida: proveedor de autenticación, ciclo de sesión, MFA, recuperación, identidad auditada y permisos por rol/área/caso.
 - Impacto: las identidades técnicas locales no pueden convertirse en una solución de producción sin este acuerdo.
+- Resolución parcial (2026-12-07, responsable: usuario responsable del proyecto): queda aprobada la matriz detallada de roles, operaciones y límites, junto con las reglas transversales de rol principal, asignaciones adicionales auditadas, autoría, referencias, perfil compartido, separación entre consultar/imprimir/descargar/exportar, documentos por área y prohibición de borrado físico.
+- Implementación de catálogo: 22 roles técnicos, 25 acciones, 44 recursos y 210 capacidades. El backend debe verificar además ámbito, caso propio o asignado, referencia, autoría, estado, vigencia y autorización personal; una capacidad estática no concede acceso automático a otro caso o área.
+- Pendiente: mecanismo autorizado para crear el primer administrador auditado, proveedor y entrega de segundo factor, modo de verificar el correo de recuperación y revisión de cobertura dinámica ruta por ruta.
 
 ### D-03 — Almacenamiento y ciclo de vida de documentos
 
@@ -292,3 +304,16 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Pregunta para el equipo: para los bloques restantes, confirmar el límite de rangos de edad, el tratamiento de categorías sin dato y la relación exacta entre los catálogos de motivos, acciones, referencias y los registros existentes.
 - Resolución parcial (2026-11-25, responsable: Julio Tzicap, alcance explícito recibido en el chat): una mujer atendida es una beneficiaria única que tenga, en el período filtrado, una ficha inicial confirmada o una ficha de seguimiento confirmada. El filtro de año y mes se aplica únicamente a la fecha de creación del registro, no a la fecha de atención, actualización ni confirmación. La gestación es un dato institucional de la ficha inicial. Los listados aportados para estado civil, escolaridad, ocupación, etnia, referencias, parentesco de agresor, tipos de violencia, motivos y acciones son los catálogos objetivo del tablero y deben existir en la persistencia institucional correspondiente.
 - Pendiente técnico: el esquema actual conserva parte de los catálogos como tablas sin carga institucional; gestación y varios datos de ficha inicial se conservan en `ficha_inicial_seccion.contenido` JSONB; motivo de visita y acciones de seguimiento no tienen catálogo relacional vigente. No se crean tablas, migraciones ni índices hasta definir su mapeo y el contrato de captura/consulta.
+
+### D-15 — Conciliación del entorno de pruebas previo a la refactorización consolidada
+
+- Estado: resuelta para el entorno nuevo; la base anterior queda preservada para una conciliación posterior.
+- Responsable de decidir: responsable institucional de los datos de prueba y equipo de base de datos.
+- Fecha de registro: 2026-12-07.
+- Contexto: la inspección autorizada y de solo lectura de la base de pruebas en Neon encontró un esquema parcial. Faltan `015_guarderia_responsables.sql` y `016_padre_nino.sql`; la serie histórica consolidada en `040` contiene componentes presentes y ausentes; `041–044` no están completas. No existe un registro de migraciones en la base que permita resolver el estado sólo por nombre.
+- Conflictos confirmados: 11 grupos residenciales con 28 categorías; una ficha de Psicología con totales históricos de hijos; 10 movimientos de Albergue sin la nueva asignación normalizada; 37 beneficiarias con identificación anterior; 17 secciones con identificación en JSON; 11 estados de estudio, 4 estados de Albergue y 20 tipos de acompañante en uso. Las migraciones vigentes detienen expresamente estos casos para no inventar equivalencias ni perder historia.
+- Decisión requerida: elegir entre (a) conservar los datos y aprobar una conciliación campo por campo antes de continuar, o (b) declarar desechable el contenido del ambiente, respaldarlo y reconstruir una base de pruebas limpia desde los fixtures y las migraciones vigentes. También debe confirmarse el respaldo o punto de restauración de Neon y la ventana de intervención.
+- Impacto: mientras no se resuelva, no se deben ejecutar `040` completa ni `041–044`; hacerlo recrearía objetos existentes o fallaría después de transacciones parciales. No se aplicó SQL de escritura durante esta revisión.
+- Evidencia: consultas de metadatos y conteos del 2026-12-07; `database/migrations/040_expediente_identidad_geografia_consolidada.sql` a `044_catalogos_reportes_administracion.sql`; D-01 y `database/migrations/README.md`.
+- Resolución (2026-12-07, responsable: usuario responsable del proyecto): se eligió la opción 1, conservar sin cambios `nuevos_horizontes_pruebas` y crear `nuevos_horizontes_refactor_pruebas_20261207` como ambiente limpio. La base nueva se construye con los dos esquemas base y el plan versionado de migraciones, sin fixtures ni cuentas sintéticas. No se concilian ni se trasladan automáticamente los datos de la base anterior.
+- Aplicación: la instalación limpia omite `025_area_albergue.sql`, sustituida integralmente por `042_integridad_historia_consolidada.sql`, y `029_autorizaciones_ficha_inicial.sql`, sustituida por `038_ficha_atencion_consolidada.sql`. Los archivos históricos y sus hashes se conservan; el manifiesto define la sustitución y el ejecutor genera el orden aplicable.

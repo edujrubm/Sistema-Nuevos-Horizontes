@@ -49,7 +49,8 @@ try {
     'test/fixtures/fixture-migracion-test.sql',
     'test/fixtures/02_ampliacion_formularios.sql'
   )
-  $files += Get-ChildItem database/migrations -Filter '*.sql' | Sort-Object Name | ForEach-Object FullName
+  $files += & $NodeExe scripts/listar-migraciones-instalacion.cjs
+  if ($LASTEXITCODE -ne 0) { throw 'No se pudo construir el plan de migraciones.' }
   $files += 'test/fixtures/registros-area.sql'
   foreach ($file in $files) {
     & (Join-Path $PostgresBin 'psql.exe') -h 127.0.0.1 -p $Port -U legal_test -d $database -v ON_ERROR_STOP=1 -q -f $file 2>&1 | Out-File (Join-Path $results 'legal-schema.log') -Append

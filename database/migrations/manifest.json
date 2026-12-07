@@ -219,6 +219,8 @@
     {
       "archivo": "025_area_albergue.sql",
       "sha256": "5c18badf2cc0aa35a66ad666cc50577b9333904ae13043bdfea0022c5a436373",
+      "aplicarEnInstalacionLimpia": false,
+      "sustituidaPor": "042_integridad_historia_consolidada.sql",
       "antecedentes": [
         {
           "archivo": "007_area_albergue.sql",
@@ -249,6 +251,8 @@
     {
       "archivo": "029_autorizaciones_ficha_inicial.sql",
       "sha256": "a475de8cbf90cd35ddbf94f1ad8e5e9c81c5cfa95e460a096fda6933a65c406d",
+      "aplicarEnInstalacionLimpia": false,
+      "sustituidaPor": "038_ficha_atencion_consolidada.sql",
       "antecedentes": []
     },
     {

@@ -2,7 +2,20 @@
 
 La API no aplica scripts al arrancar: synchronize y migrationsRun permanecen
 desactivados. El esquema base institucional aprobado se prepara por separado;
-las migraciones incrementales de este directorio van de 003 a 029.
+las migraciones incrementales de este directorio van de 003 a 044.
+
+Para una instalación vacía, obtener siempre el orden ejecutable con:
+
+```sh
+node scripts/listar-migraciones-instalacion.cjs
+```
+
+El inventario conserva `025_area_albergue.sql` y
+`029_autorizaciones_ficha_inicial.sql` como evidencia histórica, pero no los
+ejecuta en una instalación limpia: sus estructuras finales están sustituidas,
+respectivamente, por `042_integridad_historia_consolidada.sql` y
+`038_ficha_atencion_consolidada.sql`. Ejecutar todos los archivos mediante un
+glob recrea contratos incompatibles y no es un procedimiento admitido.
 
 ## Inventario y cambios de nombre
 

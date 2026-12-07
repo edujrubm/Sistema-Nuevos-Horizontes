@@ -28,6 +28,25 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-07 — Roles y semillas de capacitación
+
+- Alcance: semilla idempotente de 22 roles, 25 acciones, 44 recursos y 210 capacidades aprobadas; semilla separada de cinco perfiles, expedientes y fichas iniciales en borrador. No se versionan contraseñas, hashes utilizables, correos ni documentos de identidad.
+- Decisión: el usuario confirmó el catálogo requerido y aprobó el correo de la cuenta administrativa sólo para probar recuperación de contraseña. La semilla no lo replica ni lo marca como verificado.
+- Verificación: dos ejecuciones locales consecutivas conservaron 22 roles, 210 capacidades, 5 perfiles, 5 expedientes, 5 fichas y 15 auditorías. Roles y matriz se aplicaron en Neon a las 14:46:42 de Guatemala; Dirección quedó sin escritura y Albergue sin documentos.
+- Ambiente: `nuevos_horizontes_refactor_pruebas_20261207`; la base anterior no fue modificada. No se crearon usuarios ni datos de expedientes en Neon.
+- Límite: los controles dinámicos deben comprobarse ruta por ruta. El SQL externo quedó validado localmente, pero las 33 cuentas aún no se han creado en Neon.
+- Adaptación posterior: el SQL privado externo se ajustó al nombre de la base refactorizada y crea primero su administrador como actor de las 33 auditorías. La prueba local confirmó 33 cuentas, 33 auditorías, 33 hashes válidos y rollback total al repetir. No se ejecutó el lote de cuentas en Neon y el archivo privado permanece fuera del repositorio.
+- Rama y publicación: `main`, cambios locales sin commit ni push; destino futuro `origin/main` sujeto a revisión.
+
+### 2026-12-07 — Base de pruebas reconstruida con plan de migraciones
+
+- Alcance: plan reproducible para instalaciones limpias, validación de sustituciones históricas y reconstrucción autorizada de una base nueva en Neon. Los 42 SQL y sus hashes permanecen intactos; se ejecutan 40, omitiendo `025` y `029` porque `042` y `038` los sustituyen en el esquema final.
+- Decisión: opción 1 de D-15 confirmada por el usuario responsable del proyecto. Se conserva `nuevos_horizontes_pruebas` y se crea `nuevos_horizontes_refactor_pruebas_20261207`; no se trasladan ni concilian automáticamente sus datos.
+- Verificación: `pnpm run check:migrations` aprobado; dos reconstrucciones PostgreSQL locales aprobadas; ejecución remota completa hasta `044`. La base nueva quedó con 105 tablas, 82 funciones, objetos finales presentes, cero beneficiarias y cero usuarios. La anterior permaneció con 89 tablas y 39 beneficiarias. El backend aprobó 112 pruebas y el frontend 248; el `check` global quedó rojo por 23 expectativas de interfaz de Legal, Social y Guardería ajenas a estos archivos, registradas en `VERIFICACION_CALIDAD.md`.
+- Resguardo y momento: la base anterior no fue alterada y permanece disponible; intervención finalizada el 2026-12-07 a las 14:30:48 de Guatemala. No se imprimieron ni documentaron secretos o datos personales.
+- Rama y publicación: `main`, base local `f4cca75`; cambios de código y documentación aún sin commit ni push. Destino de una publicación futura: `origin/main`, sujeto a revisión del equipo.
+- Pendiente: configurar la aplicación de pruebas para apuntar a la base nueva cuando el equipo lo decida. La conciliación de los 39 expedientes anteriores y la comprobación funcional completa de permisos pertenecen a trabajos separados.
+
 ### 2026-11-25 — Inicializador manual de usuarios de demostración
 
 - Alcance: once cuentas ficticias con empleados propios, roles existentes asignados explícitamente, Argon2id, alta transaccional auditada y protección contra repetición. Por corrección de Eduardo, se retira el generador PDF del PR; la entrega PDF y las claves preparadas quedan exclusivamente fuera de Git. `--credenciales` permite importar ese lote privado. No cambia módulos, permisos, esquema, migraciones ni arranque.
