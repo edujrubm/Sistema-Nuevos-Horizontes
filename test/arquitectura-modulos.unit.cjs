@@ -33,3 +33,16 @@ test("La infraestructura de formularios no importa repositorios privados de Lega
     assert.doesNotMatch(text, /(?:from|import\()\s*["'][^"']*\.\.\/(?:legal|social)\//, relative);
   }
 });
+
+test("Beneficiarias y Ficha Inicial exigen sesión a nivel de controlador", () => {
+  require("reflect-metadata");
+  const { GUARDS_METADATA } = require("@nestjs/common/constants");
+  const { JwtAuthGuard } = require("../dist/modules/seguridad/guards/jwt-auth.guard");
+  const { BeneficiariasController } = require("../dist/modules/beneficiarias/beneficiarias.controller");
+  const { FichaInicialController } = require("../dist/modules/ficha-inicial/ficha-inicial.controller");
+
+  for (const controller of [BeneficiariasController, FichaInicialController]) {
+    const guards = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+    assert.ok(guards.includes(JwtAuthGuard), controller.name);
+  }
+});
