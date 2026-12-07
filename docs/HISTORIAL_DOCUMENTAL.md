@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-07 — Consolidación de main y autenticación de entrada
+
+- Alcance: cierre del merge pendiente y respaldo íntegro de autenticación. Beneficiarias y Ficha Inicial exigen sesión válida. El registro técnico de errores incluye la plantilla de ruta.
+- Decisiones: D-02 y D-15. No se reasignaron capacidades ni se aplicaron migraciones.
+- Verificación: compilación del API, verificación de inventario y solicitudes HTTP sin sesión y con token inválido contra el backend conectado a Neon en solo lectura. El alcance del QA y los bloqueos restantes constan en VERIFICACION_CALIDAD.md.
+- Rama: `main` local, a partir de `origin/main` en `5526d5c`.
+- Publicación: cambio local. El destino eventual es `origin/main`, sujeto a aprobación expresa después de la estabilización.
+
 ### 2026-12-07 — Roles y semillas de capacitación
 
 - Alcance: semilla idempotente de 22 roles, 25 acciones, 44 recursos y 210 capacidades aprobadas; semilla separada de cinco perfiles, expedientes y fichas iniciales en borrador. No se versionan contraseñas, hashes utilizables, correos ni documentos de identidad.

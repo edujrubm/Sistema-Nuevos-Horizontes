@@ -4,6 +4,17 @@ Esta guía sustituye informes de integración por área. Describe convenciones
 vigentes, no una entrega concreta. El detalle de cada publicación se registra
 en `HISTORIAL_DOCUMENTAL.md` y el cambio efectivo se verifica en Git.
 
+## Consolidación institucional — 2026-12-07
+
+- [x] Directorio principal en `main` con seguimiento de `origin/main`. El merge pendiente apuntaba a `88ce2a4`, ancestro de `5526d5c`. Se cerró sin crear un merge obsoleto.
+- [x] El estado anterior quedó en `respaldo/fase0-merge-autenticacion-20261207` (`9d4c66b3`). El segundo padre conserva el índice y el tercero los 37 archivos sin seguimiento. El stash previo de integración sigue disponible.
+- [x] Parte de los archivos locales de Seguridad coincide con main. Las copias de pruebas que difieren y la implementación local de correcciones de Ficha Inicial requieren reconciliación puntual. La propuesta original compara con tablas de ficha previas a 038 y no se incorporó en bloque.
+- [x] Protección de sesión en Beneficiarias y Ficha Inicial, con el guard existente. Los errores internos incluyen método y plantilla de ruta para correlación.
+- [ ] P0. Verificar autorización efectiva por expediente, ámbito, autoría, estado y vigencia. La autenticación de entrada y las 210 capacidades estáticas no acreditan los controles de acceso por caso.
+- [ ] P1. Adaptar contratos de Beneficiarias y Ficha Inicial al esquema consolidado. Las referencias a `ficha_inicial`, `beneficiaria.cui`, `estado_estudio` y `tipo_acompanante` requieren revisar persistencia y contratos de interfaz. No reaplicar migraciones históricas para recuperar esos nombres.
+- [ ] P1. Cotejar los resultados de Legal, Social y Guardería y ejecutar recorridos por rol con cuentas sintéticas en un ambiente Neon aislado.
+- [ ] Cerrar los requisitos institucionales pendientes de D-02, D-03 y D-07 antes de solicitar publicación o despliegue.
+
 ## Base común
 
 Los módulos de área comparten el transporte HTTP, contrato de errores,

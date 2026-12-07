@@ -1,5 +1,59 @@
 # Verificación y calidad
 
+## Línea base de implementación institucional — 2026-12-07
+
+- `main` en `5526d5c` antes de las correcciones. Inventario de 42 migraciones válido, cinco pruebas aprobadas. El manifiesto no acredita por sí mismo el estado remoto.
+- `pnpm run check`: tipos del frontend aprobados, 112 pruebas del backend aprobadas y ocho omitidas. Frontend con 248 aprobadas, tres omitidas y 23 fallidas (13 Legal, cinco Social y cinco Guardería). El control integrado se detuvo antes de compilar.
+- Neon `nuevos_horizontes_refactor_pruebas_20261207`, conexión SSL y auditoría de metadatos en solo lectura. Se observaron las tablas de intentos, sesión, recuperación, verificación y limitación pública, junto con el modelo `ficha_atencion`. La comprobación de esos objetos no acredita la ejecución íntegra de las 42 migraciones.
+- HTTP sobre backend compilado con Neon en solo lectura: Beneficiarias y Ficha Inicial respondieron `401 AUTENTICACION_REQUERIDA` sin token y con token inválido. El resultado no verifica permisos positivos ni restricciones por registro.
+- Dictamen de esta línea base: **NO LISTO PARA IMPLEMENTACIÓN**. Los flujos con escrituras, pantallas por rol, documentos, correcciones, reportes y restauración operativa siguen pendientes de validación integral.
+
+### Diferencias entre entidades y Neon
+
+Se compararon las 29 entidades cargadas por TypeORM con `information_schema.columns`. Los resultados cubren los mapeos de entidades; las consultas manuales necesitan revisión independiente.
+
+| Prioridad | Tabla física esperada por el código | Diferencia confirmada |
+| --- | --- | --- |
+| P1 | `beneficiaria` | El código mapea `cui`, `pais_cui_id`, `tipo_acompanante_id` y `estado_estudio_id`, retiradas por 042. |
+| P1 | `ficha_inicial`, `ficha_inicial_seccion` | Las tablas esperadas fueron renombradas por 038. |
+| P1 | `formulario_area` | Faltan `area_id` e `identidad_al_atender`, retiradas por 042. |
+| P1 | `documento_area`, `entrada_evolutiva` | Sus entidades aún mapean `formulario_id`, retirado por 041 y 040 respectivamente. |
+| P1 | `padre_nino` | El código conserva `nombre`, `cui`, `telefono` y `direccion`, retiradas al normalizar identidad en 040. |
+| P1 | `estado_albergue`, `activos_albergue`, `movimiento_albergue` | Falta el catálogo retirado y las columnas `estado_albergue_id` y `trabajador_asignado`. |
+
+Las compilaciones independientes de backend y frontend finalizaron correctamente. El resultado pendiente del control integrado sigue siendo el de la línea base de interfaz.
+
+### Cobertura de cuentas por rol en Neon
+
+Las capacidades son asignaciones estáticas observadas. La última columna cubre login, pantalla inicial, menú, acciones positivas y negativas, URL directa, verificación de backend y recorrido completo. Sin pruebas por rol, todos esos resultados quedan como **NO VERIFICADO**.
+
+| Rol | Área | Capacidades | Cuentas | Prueba funcional |
+| --- | --- | ---: | ---: | --- |
+| abogado | Legal | 12 | 4 | NO VERIFICADO |
+| administrador_general | General | 15 | 1 | NO VERIFICADO |
+| coordinador_albergue | Albergue Temporal | 12 | 1 | NO VERIFICADO |
+| coordinador_guarderia | Guardería | 12 | 1 | NO VERIFICADO |
+| coordinador_legal | Legal | 17 | 1 | NO VERIFICADO |
+| coordinador_medicina | Medicina | 17 | 1 | NO VERIFICADO |
+| coordinador_psicologia | Psicología | 17 | 1 | NO VERIFICADO |
+| coordinador_trabajo_social | Trabajo Social | 17 | 1 | NO VERIFICADO |
+| digitalizador_albergue | Albergue Temporal | 5 | 0 | NO VERIFICADO |
+| digitalizador_ficha_inicial | General | 5 | 1 | NO VERIFICADO |
+| digitalizador_guarderia | Guardería | 5 | 1 | NO VERIFICADO |
+| digitalizador_legal | Legal | 5 | 1 | NO VERIFICADO |
+| digitalizador_medicina | Medicina | 5 | 1 | NO VERIFICADO |
+| digitalizador_psicologia | Psicología | 5 | 1 | NO VERIFICADO |
+| digitalizador_trabajo_social | Trabajo Social | 5 | 1 | NO VERIFICADO |
+| directora | General | 4 | 1 | NO VERIFICADO |
+| medico | Medicina | 13 | 1 | NO VERIFICADO |
+| psicologo | Psicología | 13 | 1 | NO VERIFICADO |
+| secretaria | General | 3 | 1 | NO VERIFICADO |
+| trabajador_albergue | Albergue Temporal | 9 | 3 | NO VERIFICADO |
+| trabajador_guarderia | Guardería | 3 | 1 | NO VERIFICADO |
+| trabajador_social | Trabajo Social | 11 | 8 | NO VERIFICADO |
+
+El rol adicional, `digitalizador_albergue`, está aprobado en D-02 y no tenía cuenta asociada. No se creó ninguna cuenta durante esta revisión.
+
 ## Auditoría de migraciones en Neon de pruebas — 2026-12-07
 
 - Alcance: conexión de solo lectura al ambiente `nuevos_horizontes_pruebas`; inventario de tablas, columnas, funciones, índices y disparadores; comprobación de precondiciones declaradas por las migraciones `040–044`.

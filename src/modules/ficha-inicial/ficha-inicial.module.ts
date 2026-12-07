@@ -1,3 +1,4 @@
+import { SeguridadModule } from "../seguridad/seguridad.module";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { BeneficiariasModule } from "../beneficiarias/beneficiarias.module";
@@ -11,6 +12,7 @@ import { BorradoresFichaExpiradosService } from "./borradores-ficha-expirados.se
 
 @Module({
   imports: [
+    SeguridadModule,
     TypeOrmModule.forFeature([FichaInicialEntity, FichaSeccionEntity]),
     BeneficiariasModule,
   ],

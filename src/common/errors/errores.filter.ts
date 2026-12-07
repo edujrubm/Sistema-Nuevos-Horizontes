@@ -120,11 +120,15 @@ export class ErroresApiFilter implements ExceptionFilter {
     )
       codigo = "ARCHIVO_DEMASIADO_GRANDE";
     // No registrar cuerpos, URL, SQL, valores, mensajes o pilas con datos sensibles.
+    // La plantilla de la ruta conserva los nombres de los parámetros, sin sus valores.
+    const ruta = req.route?.path;
     const code = codigoTecnico(error);
     try {
       this.logger.error(
         JSON.stringify({
           idSolicitud,
+          metodo: req.method,
+          ...(typeof ruta === "string" && { ruta }),
           estado,
           codigo,
           tipo: error instanceof Error ? error.name : "Desconocido",

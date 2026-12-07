@@ -1,3 +1,4 @@
+import { SeguridadModule } from "../seguridad/seguridad.module";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
@@ -9,7 +10,10 @@ import { BeneficiariasRepository } from "./repositories/beneficiarias.repository
 
 /** Identidad maestra; no contiene historia clínica ni formularios. */
 @Module({
-  imports: [TypeOrmModule.forFeature([BeneficiariaEntity, ExpedienteEntity])],
+  imports: [
+    SeguridadModule,
+    TypeOrmModule.forFeature([BeneficiariaEntity, ExpedienteEntity]),
+  ],
   controllers: [BeneficiariasController],
   providers: [BeneficiariasService, BeneficiariasRepository],
   exports: [BeneficiariasService],

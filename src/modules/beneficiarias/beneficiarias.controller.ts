@@ -1,3 +1,4 @@
+import { JwtAuthGuard } from "../seguridad/guards/jwt-auth.guard";
 import {
   Body,
   Controller,
@@ -6,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 
@@ -17,6 +19,7 @@ import { BuscarCoincidenciasDto } from "./dto/buscar-coincidencias.dto";
 import { CambiarEstadoDto } from "./dto/cambiar-estado.dto";
 import { ListarBeneficiariasDto } from "./dto/listar-beneficiarias.dto";
 
+@UseGuards(JwtAuthGuard)
 @Controller("v1/beneficiarias")
 @ApiTags("Beneficiarias")
 export class BeneficiariasController {

@@ -1,3 +1,4 @@
+import { JwtAuthGuard } from "../seguridad/guards/jwt-auth.guard";
 import {
   Body,
   Controller,
@@ -6,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
@@ -26,6 +28,7 @@ import { ListarFichasDto } from "./dto/listar-fichas.dto";
 import { IniciarFichaInicialDto } from "./dto/iniciar-ficha-inicial.dto";
 import { FichaInicialService } from "./ficha-inicial.service";
 
+@UseGuards(JwtAuthGuard)
 @Controller("v1")
 @ApiTags("Ficha inicial")
 export class FichaInicialController {
