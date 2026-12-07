@@ -17,6 +17,7 @@ describe("Integración del router común", () => {
     "/albergue/movimientos",
     "/albergue/cierres",
     "/albergue/historial",
+    "/reportes",
     "/beneficiarias/100/social",
     "/beneficiarias/100/social/nueva",
     "/beneficiarias/100/legal",

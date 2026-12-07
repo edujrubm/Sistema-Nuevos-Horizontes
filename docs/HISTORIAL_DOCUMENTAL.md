@@ -133,3 +133,14 @@ Publicación confirmada: commit 45fe411 en origin/depuracion. PR nuevo:
 https://github.com/edujrubm/Sistema-Nuevos-Horizontes/pull/37 (abierto hacia main,
 listo para revisión y sin conflictos de Git al consultar). El PR 36 quedó cerrado
 sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
+
+## 2026-12-07 — Recuperación y renumeración de reportería
+
+- Alcance: recuperación aislada del cliente y módulo de reportes, sin trasladar
+  cambios de Seguridad; las migraciones no aplicadas de reportería se
+  renumeraron de `035` a `044`.
+- Restricción: no se ejecutó SQL ni se modificó una base compartida.
+- Verificación: inventario de 42 migraciones, compilación API, tipos web y 27
+  pruebas de rutas y reportes aprobadas.
+- Rama y publicación: `feat/reportes-institucionales`; trabajo local, sin
+  commit ni push solicitado.
