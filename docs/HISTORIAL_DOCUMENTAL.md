@@ -34,7 +34,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Decisiones: D-19 para Medicina y D-23 para Guardería. El alcance de Ficha Inicial de Guardería está documentado y su integración sigue pendiente.
 - Verificación: en el último cambio de Albergue pasaron 19 pruebas de React en seis archivos y `pnpm run typecheck:web`. Las pruebas previas y los límites de verificación en Neon constan en `VERIFICACION_CALIDAD.md`.
 - Rama: `refactorizacion/modulos-atencion`.
-- Push: destino previsto `origin/refactorizacion/modulos-atencion`. Último commit funcional de la entrega `e4609f7`.
+- Push: publicado en `origin/refactorizacion/modulos-atencion` en `094facd`. Último commit funcional de la entrega `e4609f7`.
 - Pendientes: autorización efectiva con Seguridad, integración de Ficha Inicial con Admisión y Seguridad y decisiones de negocio y almacenamiento abiertas registradas en `DECISIONES_Y_DUDAS.md`.
 
 
