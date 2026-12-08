@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — ingreso de Albergue desde React
+
+Con Chrome, Nest y Neon aislado, la cuenta sintética de coordinación inició sesión y abrió el formulario de ingreso. Al buscar por nombre, `POST /api/v1/beneficiarias/buscar-coincidencias` respondió HTTP 500. La misma consulta TypeORM, ejecutada en solo lectura, confirmó `42703` por `beneficiaria.cui`, incluso al buscar sólo por nombre. La interfaz no llegó a seleccionar la ficha ni a enviar una solicitud de ingreso.
+
 ## Frente C — autenticación de Hoja Evolutiva
 
 - API compilada y arrancada con Neon aislado en solo lectura. Consulta, creación, corrección e historial de revisiones devolvieron ocho rechazos esperados con `401 AUTENTICACION_REQUERIDA` al probar cada ruta sin sesión y con token inválido.

@@ -18,6 +18,8 @@ en `HISTORIAL_DOCUMENTAL.md` y el cambio efectivo se verifica en Git.
 
 ## Frente C — dependencias para integrar los módulos
 
+El ingreso de Albergue consume la búsqueda de coincidencias de Admisión antes de habilitar la selección de beneficiaria. En Neon aislado, el mapeo de Admisión aún selecciona `beneficiaria.cui` y devuelve HTTP 500. Frente A debe adaptar esa proyección y conservar el identificador y la presentación enmascarada del contrato que consume React. El recorrido de ingreso por pantalla se verificará cuando ese endpoint vuelva a responder.
+
 ### Área del formulario tras 042
 
 La persistencia obtiene el área por `formulario_area.tipo → tipo_formulario.codigo → tipo_formulario.area_id → area.id_area`. En Neon aislado se comprobó en solo lectura la resolución para Legal, Referencia Legal, Guardería, Psicología de mujeres y niñez y Social. La consulta de formularios sin tipo o área válida devolvió cero filas.
