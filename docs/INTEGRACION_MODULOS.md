@@ -65,6 +65,8 @@ Refactor de pruebas confirma que las versiones de un documento conservan expedie
 
 ### Pendientes del Frente C que requieren otros frentes
 
+D-23 confirma búsqueda de madre por nombre o DPI/CUI, alta y consulta de Ficha Inicial completa para coordinación, personal operativo y digitalización de Guardería. A debe ofrecer la búsqueda y lectura de Admisión en Neon. B debe conciliar la matriz de creación y consulta y proteger la relación entre la madre y los niños devueltos. El permiso de confirmación para los dos roles adicionales sigue pendiente de decisión.
+
 GitHub mantiene `main` en `e5c465f`. Las referencias remotas de Ficha Inicial, Beneficiarias y la entrega de Seguridad consultadas no contienen commits posteriores a esa base. El Frente C sigue pendiente de una entrega de integración de A/B.
 
 **Punto de integración con B.** `BeneficiariaAmbitoGuard` lee `params.id` como beneficiaria y `AmbitoGuard` requiere un parámetro de expediente y un área explícita. Ambos cotejan asignación vigente. Refactor de pruebas contiene las columnas de `asignacion_expediente` que ambos consultan. En las rutas que reciben ficha, documento, entrada evolutiva o estancia, B y C necesitan acordar la resolución del expediente y área desde el registro. Para correcciones existe `autorizacion_modificacion_ficha` con solicitante, formulario, vencimiento y revocación. Sigue pendiente integrar esa verificación en la misma escritura auditada y comprobar el alcance por rol.

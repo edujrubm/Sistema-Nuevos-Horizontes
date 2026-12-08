@@ -390,9 +390,10 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 
 ### D-23 — Búsqueda y consulta de madre y niñez en Guardería
 
-- Estado: alcance de consulta indicado por el usuario. Quedan pendientes la proyección de campos y los roles a los que aplica.
+- Estado: creación y consulta completa de Ficha Inicial confirmadas por el usuario responsable para todos los roles de Guardería. Pendiente coordinación de implementación.
 - Evidencia del usuario: «Guarderia solo deberia poder ver la ficha inicial de cualquier madre buscando por nombre o dpi y la informacion de los ninos asignados a esa madre».
 - Interpretación para confirmar: la búsqueda encuentra madres por nombre o DPI/CUI, sin exigir asignación previa de la madre a la cuenta. La consulta se restringe a la ficha inicial y a los niños vinculados a la madre elegida.
 - Discrepancia: la matriz vigente distingue personal operativo, coordinación y digitalización. El personal operativo también tiene consulta de responsables y su CUI. La coordinación tiene operaciones de inscripción, fichas y responsables.
-- Pregunta para el equipo: ¿la restricción se aplica al personal operativo o también a coordinación y digitalización? ¿Qué campos de la ficha inicial y de niñez se muestran? Confirmar si la consulta del representante asignado continúa disponible.
+- Resolución parcial (2026-12-08): coordinación, personal operativo y digitalización de Guardería pueden crear una Ficha Inicial y consultar todos sus campos. La búsqueda de la madre es por nombre o DPI/CUI. El acceso infantil queda limitado a los niños vinculados con la madre seleccionada.
+- Pregunta pendiente: ¿personal operativo y digitalización también pueden confirmar la Ficha Inicial? Se mantiene pendiente precisar los campos infantiles y resolver la consulta de responsables en el nuevo recorrido.
 - Dependencias: A debe publicar una búsqueda compatible con Neon y la proyección aprobada. B debe hacer cumplir el acceso por capacidad y limitar los niños al vínculo con la madre seleccionada. La instrucción no resuelve la transición documental de D-21.

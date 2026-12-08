@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — permisos de Ficha Inicial para Guardería
+
+En refactor de pruebas, con una consulta de solo lectura, sólo coordinación tenía habilitados `crear:ficha_inicial` y `confirmar:ficha_inicial`. Ninguno de los tres roles tenía `consultar:ficha_inicial` explícito. Coordinación y personal operativo tenían consulta del perfil compartido. D-23 confirma creación y consulta de todos los campos para los tres roles. La brecha queda registrada para A/B.
+
 ## Frente C — alta incierta en Medicina
 
 Las pantallas de beneficiarias y niñez requieren consultar el listado tras perder la respuesta de un alta. La regresión de niñez comprobó que un fallo de consulta y el cierre del panel mantienen bloqueada una segunda creación. La consulta exitosa reabrió el acceso al listado sin repetir la escritura. Pasaron 14 pruebas dirigidas y el chequeo de tipos web con API simulada.
