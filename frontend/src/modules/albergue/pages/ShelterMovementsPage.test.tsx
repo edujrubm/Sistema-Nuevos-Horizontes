@@ -140,6 +140,45 @@ describe("ShelterMovementsPage", () => {
     );
   });
 
+  it("descarta el destino y la asignación al cambiar de estancia", async () => {
+    apiMocks.listAllActiveStays.mockResolvedValue({
+      datos: [
+        { id: "8", beneficiariaNombre: "Primera persona sintética" },
+        { id: "9", beneficiariaNombre: "Segunda persona sintética" },
+      ],
+    });
+    renderPage();
+    await screen.findByRole("option", { name: /segunda persona sintética/i });
+
+    const stay = screen.getByRole("combobox", { name: /estancia activa/i });
+    const destination = screen.getByRole("textbox", { name: /destino/i });
+    const assignment = screen.getByRole("combobox", {
+      name: "Tipo de persona asignada",
+    });
+    const submit = screen.getByRole("button", {
+      name: "Registrar salida temporal",
+    });
+
+    fireEvent.change(stay, { target: { value: "8" } });
+    fireEvent.change(destination, { target: { value: "Destino de prueba" } });
+    fireEvent.change(assignment, { target: { value: "interna" } });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /identificador de cuenta interna/i }),
+      { target: { value: "42" } },
+    );
+    expect(submit).toBeEnabled();
+
+    fireEvent.change(stay, { target: { value: "9" } });
+
+    expect(destination).toHaveValue("");
+    expect(assignment).toHaveValue("externa");
+    expect(
+      screen.getByRole("textbox", { name: /nombre de la persona externa/i }),
+    ).toHaveValue("");
+    expect(submit).toBeDisabled();
+    expect(apiMocks.createTemporaryExit).not.toHaveBeenCalled();
+  });
+
   it("pide confirmación antes de registrar un retorno", async () => {
     renderPage();
 

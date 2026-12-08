@@ -129,6 +129,10 @@ export function ShelterMovementsPage() {
                     (stay) => stay.id === event.target.value,
                   );
                   setStayId(event.target.value);
+                  setDestination("");
+                  setWorker("");
+                  setPersonaInterna(false);
+                  createMutation.reset();
                   setNinoIds(
                     selectedStay?.acompanantes?.map((child) => child.id) ?? [],
                   );
@@ -228,7 +232,7 @@ export function ShelterMovementsPage() {
                 className="button primary"
                 type="button"
                 disabled={
-                  !stayId ||
+                  !selectedStay ||
                   Boolean(destinationError) ||
                   Boolean(workerError) ||
                   createMutation.isPending
