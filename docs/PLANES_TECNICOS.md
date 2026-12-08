@@ -4,6 +4,112 @@ Este documento concentra planes de reconstrucción y estado técnico de módulos
 No crear planes, inventarios ni cierres por área; actualizar la fila aplicable
 y registrar la publicación en `HISTORIAL_DOCUMENTAL.md`.
 
+## Plan compartido de refactorización institucional — 2026-12-07
+
+Este apartado es el tablero de trabajo para ambas personas. Marcar `[x]` solo
+cuando exista evidencia comprobada, agregar fecha, responsable y referencia a
+la prueba, commit o entrada de `VERIFICACION_CALIDAD.md`. Dejar `[ ]` para lo
+pendiente, incluso si hay implementación parcial. Registrar bloqueos de negocio
+en `DECISIONES_Y_DUDAS.md`. Las asignaciones siguientes son una propuesta de
+reparto y pueden intercambiarse sin cambiar las reglas aprobadas.
+
+### Reparto y dependencias
+
+| Frente | Responsable propuesto | Alcance principal | Dependencias y coordinación |
+| --- | --- | --- | --- |
+| A. Admisión | Usuario y asistente de este chat | Beneficiarias, Ficha Inicial, catálogos, contratos y pantallas de admisión. | Usa el contexto y las políticas de Seguridad; acordar contratos antes de modificar archivos comunes. |
+| B. Seguridad | Compañero | Sesiones, autorización, cuentas y auditoría de seguridad. | Publicar una interfaz compartida para A y los demás módulos; no acoplar a roles por nombre. |
+| C. Módulos de atención | Por asignar tras A/B | Medicina, Psicología, Legal, Social, Guardería, Albergue y evolución. | Pueden inventariarse en paralelo; integrar escrituras y autorización al disponer de A/B. |
+| D. Reportes | Por asignar o en paralelo | Consolidado, MINGOB y listado anual de Ficha Inicial. | Contrastar con A y migraciones; D-06/D-14 delimitan indicadores pendientes. |
+| E. Datos y operación | Responsable compartido | Migraciones, semillas, almacenamiento, despliegue, respaldo y restauración. | Coordinar cambios de esquema con todos; D-01, D-03 y D-07. |
+| F. Integración y aceptación | Ambos | Pruebas cruzadas, matrices por rol y recorridos institucionales. | Acompaña todas las entregas y cierra después de A-E. |
+
+La persona asignada a cada frente registra aquí su nombre al comenzar. Una
+dependencia entre frentes no impide preparar pruebas o inventarios en paralelo.
+No se asignan fechas ni se considera terminada una tarea por compilar.
+
+### Estado de partida
+
+- [x] Matriz institucional de roles y reglas transversales aprobadas; su aplicación dinámica debe verificarse. Evidencia: D-02 y matriz aportada por el equipo.
+- [x] Instalación limpia y pruebas locales de migraciones 045/046 documentadas en `VERIFICACION_CALIDAD.md`.
+- [ ] Migraciones 045/046 en el ambiente de pruebas: el usuario informó su aplicación exitosa. Falta registrar en `HISTORIAL_DOCUMENTAL.md` ambiente, responsable, hora, hashes, respaldo y verificaciones posteriores conforme a D-01; no reaplicarlas para obtener evidencia.
+- [ ] Admisión compatible de extremo a extremo: la línea base documentó errores `42703` y `42P01`. La autenticación por sesión existente no acredita autorización por caso.
+- [ ] Control integral: la línea base registró 23 pruebas frontend fallidas en Legal, Social y Guardería. Ver `VERIFICACION_CALIDAD.md`; volver a medir antes de atribuirlas a cambios nuevos.
+
+### A. Beneficiarias y Ficha Inicial — usuario y asistente de este chat
+
+- [ ] Inventariar contratos, DTO, entidades, consultas, pantallas y pruebas que usan nombres retirados; identificar consumidores antes de cambiar respuestas.
+- [ ] Adaptar identidad a `documento_identificacion_beneficiaria`, expediente, residencia y fotografía demográfica. Mostrar y buscar CUI completo según permisos, con deduplicación y paginación.
+- [ ] Sustituir referencias heredadas a `ficha_inicial` y sus claves por `ficha_atencion` y tablas relacionadas, distinguiendo la Ficha Inicial de futuras atenciones.
+- [ ] Guardar beneficiaria, expediente, ficha, relaciones y auditoría en la transacción requerida por el esquema. Verificar una inicial vigente por beneficiaria y la recuperación ante conflictos.
+- [ ] Permitir a las áreas autorizadas consultar la ficha estructurada compartida; controlar los detalles restringidos mediante referencia y asignación efectiva. Conservar autoría y asignaciones simultáneas.
+- [ ] Completar guardado, reapertura y confirmación de acuerdo con los campos aprobados en D-04 y los requeridos por reportes. Las ambigüedades de campos se registran antes de imponer obligatoriedad.
+- [ ] Integrar el descarte manual y automático de D-16 con la 046; asegurar actor autorizado, auditoría mínima, siete días desde la actualización y aviso cuando resten cuatro días o menos. Resolver el mecanismo del actor automático antes de habilitarlo.
+- [ ] Respetar una selección actual en los campos múltiples aprobados sin retirar su infraestructura; identificar los campos concretos y conservar datos anteriores.
+- [ ] Probar búsqueda, duplicados, alta, edición de borrador, confirmación, descarte y respuestas de error desde React hasta PostgreSQL con usuarios autorizados y denegados.
+- Cierre: recorrido de Admisión completo y auditado en laboratorio, contratos y pruebas compartidos con B/D; registrar evidencia en `VERIFICACION_CALIDAD.md`.
+
+### B. Seguridad y cuentas — compañero
+
+- [ ] Inventariar rutas y capacidades, identificar acceso faltante por operación, ámbito, caso, referencia, asignación, autoría, vigencia y estado. Denegar por defecto y aplicar la matriz aprobada.
+- [ ] Acordar con A/C una interfaz de contexto autenticado y autorización para lectura, creación, confirmación y descarte. Definir errores y manejo de transacciones de auditoría sin cambiar contratos por inferencia.
+- [ ] Aplicar el perfil compartido y sus límites, documentos del área, permisos independientes de consultar/imprimir/descargar/exportar y consulta de auditoría sensible con motivo.
+- [ ] Completar asignaciones adicionales, vigencias y revocación de sesiones al vencer Digitalización; preservar el rol principal y el historial de autoría.
+- [ ] Compatibilizar creación y reactivación con el correo único entre cuentas activas de la 045. Resolver la opción pendiente de cambio de correo y revocación en D-02.
+- [ ] Probar usuario/contraseña, verificación de correo, recuperación, segundo factor por correo, cierre y rotación de sesiones, expiración y límites de intentos; completar únicamente las reglas ya decididas.
+- [ ] Ensayar privilegios mínimos para la conexión de aplicación, identidad separada para migraciones y validación TLS. Coordinar con E sin publicar secretos.
+- [ ] Probar accesos positivos y negativos por rol, caso propio/asignado/ajeno, área, referencia, vigencia, API y URL directa; incluir Dirección, Administración, Secretaría, Guardería y Digitalización.
+- Cierre: matriz de pruebas con evidencia por operación y caso; documentación de contratos y políticas compartidas.
+
+### C. Áreas, Guardería, Albergue y documentos
+
+- [ ] Comparar los mapeos y SQL de cada módulo con el esquema final, incluidos `formulario_area`, `documento_area`, `entrada_evolutiva`, `padre_nino` y estados derivados de Albergue.
+- [ ] Adaptar Medicina, Psicología, Legal y Social por módulo, conservando transacciones, versiones, auditoría, permisos de área y flujos confirmados.
+- [ ] Integrar correcciones personales autorizadas por coordinación, con vigencia y revocación según la matriz. No resolver reglas pendientes de D-04/D-05 por inferencia.
+- [ ] Guardería: coordinación conserva sus permisos aprobados; trabajadora consulta nombre, DPI/CUI y parentesco del representante asignado. Paternidad no concede permiso de recogida y no se registran entradas/salidas de niñas o niños. Verificar acceso y contratos.
+- [ ] Albergue: verificar ingreso, salida temporal, retorno, egreso definitivo, nacimientos, historial y permisos. Sin administración de espacios ni gestión documental en el alcance aprobado.
+- [ ] Documentos: acceso por área y caso, separación entre lectura y descarga y auditoría; integrar bucket privado y enlaces temporales cuando se definan los detalles de D-03.
+- [ ] Resolver y volver a ejecutar las pruebas fallidas de Legal, Social y Guardería; probar cada módulo con roles permitidos y denegados.
+- Cierre: cada área tiene recorrido propio persistido y auditado, contratos actualizados y pruebas con su matriz de acceso.
+
+### D. Reportes
+
+- [ ] Identificar la fuente y unidad de conteo de cada uno de los 17 bloques, incluyendo acciones; documentar los campos de Ficha Inicial que los alimentan y elevar ambigüedades a D-06/D-14.
+- [ ] Limitar consolidado, MINGOB y listado anual a Fichas Iniciales confirmadas, filtrando por fecha de creación según decisión vigente. Seguimiento queda fuera hasta su definición.
+- [ ] Incorporar `Sin dato`, alfabetización separada de escolaridad, hijas e hijos de cualquier edad y conteo de gestación conforme a las decisiones recibidas.
+- [ ] Confirmar rangos del consolidado y mapeo de acciones pendientes. En MINGOB conservar etiquetas exigidas y rangos internos acordados, documentando su diferencia y probando los límites.
+- [ ] Acordar columnas y numeración del listado anual/MINGOB; probar filtros por año/mes, impresión y exportación Excel/PDF conforme a permisos.
+- [ ] Comparar totales y filas con datos sintéticos confirmados en PostgreSQL, incluidos cero resultados, fechas límite y valores ausentes.
+- Cierre: matriz de indicadores con fuente y casos de prueba, resultados conciliados y permisos probados.
+
+### E. Migraciones, datos y operación
+
+- [ ] Conciliar el estado real de los ambientes con el manifiesto y completar la evidencia de 045/046 reportadas como aplicadas. Registrar cada ejecución futura conforme a D-01.
+- [ ] Revisar las garantías de 046 con registros históricos, relaciones compartidas, concurrencia, borradores creados por cuentas inactivas y actor automático; documentar limitaciones antes de integrarla con A/B.
+- [ ] Completar y probar la semilla sintética de perfiles y Fichas Iniciales confirmadas en laboratorio; verificar repetición y datos para reportes. Evitar cuentas o datos de demostración en la base institucional.
+- [ ] Preparar instalación institucional vacía con catálogos funcionales, geografía, roles y permisos; crear la primera cuenta administrativa mediante el procedimiento auditado aprobado. La base histórica se conserva sin traslado automático.
+- [ ] Definir y probar bucket privado, enlaces, validaciones, retención y recuperación pendientes de D-03.
+- [ ] Preparar producción en DigitalOcean y pruebas en Render/Neon según la propuesta recibida. Cerrar D-07 para responsabilidades, ubicación y frecuencia de copias, pérdida aceptable y recuperación; ensayar restauración.
+- Cierre: inventario y bitácora por ambiente, despliegue reproducible, respaldo y restauración comprobados.
+
+### F. Integración y aceptación
+
+- [ ] Mantener pruebas de contrato entre A/B y entre módulos; cubrir errores, sesión vencida, conflictos, concurrencia y auditoría transaccional.
+- [ ] Ejecutar pruebas de PostgreSQL con datos sintéticos y `pnpm run check`; registrar resultados y fallos reales en `VERIFICACION_CALIDAD.md`.
+- [ ] Verificar cada rol en navegador, menú, URL directa y API con casos positivos y negativos. Incluir usuarios con varias asignaciones y vencimiento de Digitalización.
+- [ ] Validar recorridos por área, recuperación de cuentas, documentos, reportes, impresión y exportación en computadoras y navegadores acordados.
+- [ ] Resolver las decisiones institucionales pendientes de D-02 a D-09 y D-14 que afecten el despliegue. Registrar aprobación y responsables en `DECISIONES_Y_DUDAS.md`.
+- [ ] Ensayar respaldo, restauración y plan de despliegue; completar capacitación y aceptación del equipo responsable.
+- Cierre: sin errores inesperados en flujos esenciales, permisos probados por caso, reportes conciliados, restauración demostrada y aceptación institucional registrada.
+
+### Coordinación diaria
+
+1. Antes de comenzar, cada persona anota responsable y tarea en este tablero y comunica cualquier archivo compartido que vaya a cambiar.
+2. A y B acuerdan primero el contrato de identidad y autorización; los cambios a DTO, errores, migraciones y catálogos se revisan con sus consumidores.
+3. Cada entrega indica alcance, dependencia, pruebas y estado. La evidencia de QA va en `VERIFICACION_CALIDAD.md`; la integración en `INTEGRACION_MODULOS.md`; las decisiones en `DECISIONES_Y_DUDAS.md`.
+4. No editar una migración aplicada. Si una regla requiere esquema adicional, preparar una migración nueva y coordinar su numeración, prueba aislada y registro D-01.
+5. Antes de integrar, revisar cambios y pruebas de ambas ramas; registrar cada entrega que se confirme y publique en `HISTORIAL_DOCUMENTAL.md`.
+
 ## Estado actual
 
 | Tema | Estado técnico | Siguiente trabajo permitido |
