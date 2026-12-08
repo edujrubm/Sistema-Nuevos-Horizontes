@@ -1,4 +1,3 @@
-import { JwtAuthGuard } from "../seguridad/guards/jwt-auth.guard";
 import {
   Body,
   Controller,
@@ -7,7 +6,7 @@ import {
   Patch,
   Post,
   Query,
-  UseGuards,
+  Req,
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
@@ -27,14 +26,17 @@ import { DescartarFichaDto } from "./dto/descartar-ficha.dto";
 import { ListarFichasDto } from "./dto/listar-fichas.dto";
 import { IniciarFichaInicialDto } from "./dto/iniciar-ficha-inicial.dto";
 import { FichaInicialService } from "./ficha-inicial.service";
+import { RequestAutenticado } from "../seguridad/guards/jwt-auth.guard";
 
-@UseGuards(JwtAuthGuard)
+import { SoloSesion } from "../seguridad/decorators/solo-sesion.decorator";
+import { RequierePermiso } from "../seguridad/decorators/requiere-permiso.decorator";
 @Controller("v1")
 @ApiTags("Ficha inicial")
 export class FichaInicialController {
   constructor(private readonly service: FichaInicialService) {}
 
   @Post("fichas-iniciales")
+  @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({
     summary:
       "Inicia una ficha: crea beneficiaria, expediente y borrador en una sola transacción",
@@ -51,23 +53,35 @@ export class FichaInicialController {
     description: "Fallo inesperado normalizado sin detalles internos",
     type: ErrorApiDto,
   })
-  iniciar(@Body() entrada: IniciarFichaInicialDto) {
-    return this.service.iniciar(entrada);
+  iniciar(@Body() entrada: IniciarFichaInicialDto, @Req() request: RequestAutenticado) {
+    return this.service.iniciar(entrada, request.usuario!.id_usuario);
   }
 
   @Get("fichas-iniciales")
+  @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({ summary: "Lista fichas iniciales con cursor y estado" })
-  listar(@Query() filtro: ListarFichasDto) {
-    return this.service.listar(filtro);
+  listar(@Query() filtro: ListarFichasDto, @Req() request: RequestAutenticado) {
+    return this.service.listar(filtro, request.usuario!.id_usuario);
   }
 
   @Get("fichas-iniciales/:id")
+  @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({ summary: "Consulta cabecera y secciones de una ficha" })
-  consultar(@Param("id", ParseBigIntIdPipe) id: string) {
-    return this.service.consultar(id);
+  consultar(@Param("id", ParseBigIntIdPipe) id: string, @Req() request: RequestAutenticado) {
+    return this.service.consultar(id, request.usuario!.id_usuario);
+  }
+
+  @Get("beneficiarias/:id/ficha-inicial/narrativas")
+  @SoloSesion()
+  consultarNarrativas(
+    @Param("id", ParseBigIntIdPipe) id: string,
+    @Req() request: RequestAutenticado,
+  ) {
+    return this.service.consultarNarrativas(id, request.usuario!.id_usuario);
   }
 
   @Patch("fichas-iniciales/:id/paginas/:pagina")
+  @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({
     summary: "Guarda una de las 8 páginas visibles de la ficha en borrador",
   })
@@ -80,27 +94,32 @@ export class FichaInicialController {
     @Param("id", ParseBigIntIdPipe) id: string,
     @Param("pagina") pagina: string,
     @Body() entrada: ActualizarPaginaDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.service.guardarPagina(id, pagina, entrada);
+    return this.service.guardarPagina(id, pagina, entrada, request.usuario!.id_usuario);
   }
 
   @Post("fichas-iniciales/:id/confirmar")
+  @RequierePermiso("confirmar", "ficha_inicial")
   @ApiOperation({ summary: "Confirma atómicamente una ficha completa" })
   confirmar(
     @Param("id", ParseBigIntIdPipe) id: string,
     @Body() entrada: ConfirmarFichaDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.service.confirmar(id, entrada);
+    return this.service.confirmar(id, entrada, request.usuario!.id_usuario);
   }
 
   @Post("fichas-iniciales/:id/descartar")
+  @SoloSesion()
   @ApiOperation({
-    summary: "Descarta de forma lógica un borrador de ficha inicial",
+    summary: "Descarta un borrador propio de ficha inicial",
   })
   descartar(
     @Param("id", ParseBigIntIdPipe) id: string,
     @Body() entrada: DescartarFichaDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.service.descartar(id, entrada);
+    return this.service.descartar(id, entrada, request.usuario!.id_usuario);
   }
 }

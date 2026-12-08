@@ -1,6 +1,7 @@
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsOptional,
+  Length,
   IsString,
   MaxLength,
   IsISO8601,
@@ -37,3 +38,13 @@ export class EditarReferenciaDto extends TransicionDto {
   detalle!: DetalleReferenciaDto;
 }
 export { DetalleReferenciaDto as ReferenciaLegalDetalleDto };
+
+export class RegistrarDerivacionInternaDto {
+  @IsPgId()
+  areaDestinoId!: string;
+
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
+  @IsString()
+  @Length(3, 500)
+  motivo!: string;
+}

@@ -9,11 +9,13 @@ import { Module } from "@nestjs/common";
 import { RegistroAreaModule } from "../../common/registros-area/registro-area.module";
 import { DocumentosController } from "./documentos.controller";
 import { CargaPdfService } from "./carga-pdf.service";
+import { DescargaAutorizacionRepository } from "./repositories/descarga-autorizacion.repository";
 
 @Module({
   imports: [RegistroAreaModule, TypeOrmModule.forFeature([DocumentoArea, AreaFormularioEntity, FormularioAreaEntity])],
   controllers: [DocumentosController],
   providers: [
+    DescargaAutorizacionRepository,
     CargaPdfService,
     DocumentosService,
     DocumentosRepository,

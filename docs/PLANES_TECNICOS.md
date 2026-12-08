@@ -18,7 +18,7 @@ reparto y pueden intercambiarse sin cambiar las reglas aprobadas.
 | Frente | Responsable propuesto | Alcance principal | Dependencias y coordinación |
 | --- | --- | --- | --- |
 | A. Admisión | Usuario y asistente de este chat | Beneficiarias, Ficha Inicial, catálogos, contratos y pantallas de admisión. | Usa el contexto y las políticas de Seguridad; acordar contratos antes de modificar archivos comunes. |
-| B. Seguridad | Compañero | Sesiones, autorización, cuentas y auditoría de seguridad. | Publicar una interfaz compartida para A y los demás módulos; no acoplar a roles por nombre. |
+| B. Seguridad | Julio Tzicap | Sesiones, autorización, cuentas y auditoría de seguridad. | Publicar una interfaz compartida para A y los demás módulos; no acoplar a roles por nombre. |
 | C. Módulos de atención | Por asignar tras A/B | Medicina, Psicología, Legal, Social, Guardería, Albergue y evolución. | Pueden inventariarse en paralelo; integrar escrituras y autorización al disponer de A/B. |
 | D. Reportes | Por asignar o en paralelo | Consolidado, MINGOB y listado anual de Ficha Inicial. | Contrastar con A y migraciones; D-06/D-14 delimitan indicadores pendientes. |
 | E. Datos y operación | Responsable compartido | Migraciones, semillas, almacenamiento, despliegue, respaldo y restauración. | Coordinar cambios de esquema con todos; D-01, D-03 y D-07. |
@@ -51,7 +51,7 @@ No se asignan fechas ni se considera terminada una tarea por compilar.
 
 ### B. Seguridad y cuentas — compañero
 
-- [ ] Inventariar rutas y capacidades, identificar acceso faltante por operación, ámbito, caso, referencia, asignación, autoría, vigencia y estado. Denegar por defecto y aplicar la matriz aprobada.
+- [ ] Inventariar rutas y capacidades, identificar acceso faltante por operación, ámbito, caso, referencia, asignación, autoría, vigencia y estado. Denegar por defecto y aplicar la matriz aprobada. Inventario estático del 2026-12-08 registrado en `VERIFICACION_CALIDAD.md`. Aplicación dinámica parcial. Ver el traspaso y plan en esta sección.
 - [ ] Acordar con A/C una interfaz de contexto autenticado y autorización para lectura, creación, confirmación y descarte. Definir errores y manejo de transacciones de auditoría sin cambiar contratos por inferencia.
 - [ ] Aplicar el perfil compartido y sus límites, documentos del área, permisos independientes de consultar/imprimir/descargar/exportar y consulta de auditoría sensible con motivo.
 - [ ] Completar asignaciones adicionales, vigencias y revocación de sesiones al vencer Digitalización; preservar el rol principal y el historial de autoría.
@@ -60,6 +60,43 @@ No se asignan fechas ni se considera terminada una tarea por compilar.
 - [ ] Ensayar privilegios mínimos para la conexión de aplicación, identidad separada para migraciones y validación TLS. Coordinar con E sin publicar secretos.
 - [ ] Probar accesos positivos y negativos por rol, caso propio/asignado/ajeno, área, referencia, vigencia, API y URL directa; incluir Dirección, Administración, Secretaría, Guardería y Digitalización.
 - Cierre: matriz de pruebas con evidencia por operación y caso; documentación de contratos y políticas compartidas.
+
+#### Traspaso de B.1 y plan de continuidad — 2026-12-08
+
+El trabajo está en la copia local de `Sistema-Nuevos-Horizontes`, rama `main`, base `e5c465f`. Al preparar el traspaso había 150 entradas en `git status --short`, incluidos cambios previos y archivos nuevos. Revisar el diff y los archivos sin seguimiento antes de mover o confirmar nada. El alcance de continuidad es B.1 y sus dependencias solicitadas de captura y confirmación. Mantener abierta la primera casilla de B hasta cumplir los criterios de cierre de este apartado.
+
+**Fuentes de decisión**
+
+- Usar `DECISIONES_Y_DUDAS.md` como registro de acuerdos, la matriz institucional aprobada y `database/seeds/003_matriz_permisos_aprobada.sql` como representación de permisos instalada. Si discrepan, comprobar el acuerdo antes de ampliar acceso. La matriz de referencia está en [Matriz institucional](https://docs.google.com/document/d/1lXV63u6iuPH_ydJ0nl3RTitU4Rn3cUkQ-BvHnWQT2jg/edit).
+- La fuente de campos por variante está en [Fichas de área](https://docs.google.com/document/d/13JxtFGlq7D9jEcwGpP3Z_wKBNm8iTZbG4XlXyfHXS0Y/edit). Guardería usa la ficha Word aportada por el responsable y los acuerdos de D-04. Las tareas de documentos de traspaso históricos se contrastan con la petición vigente.
+- El perfil compartido básico se consulta en cualquier expediente con su capacidad. Los datos restringidos se controlan por alcance y, donde corresponda, por referencia interna al área y asignación vigente. El país de nacionalidad es independiente del de origen. El borrador inicial lo guarda su creadora. El borrador de área lo descarta su capturista con autorización vigente de esa área. Administración adicional vigente puede asignar roles si tiene la capacidad.
+- La firma es la cuenta autenticada que confirma, con fecha en la base. Las correcciones admiten varios guardados bajo autorización personal, revocable y de 24 horas. Cada guardado lleva su propio motivo y registra actor, fecha y valores anteriores y posteriores. En Guardería se admiten excepciones aplicables y se exige al menos un responsable identificado con nombre, DPI, parentesco y teléfono.
+
+**Implementación local que debe conservarse**
+
+| Bloque | Cambios y puntos de entrada |
+| --- | --- |
+| Seguridad y acceso | Inventario de 101 rutas en `VERIFICACION_CALIDAD.md`. Guardias y autorización dinámica por rol principal o adicional vigente, ámbito y expediente. Proyección básica compartida, lecturas infantiles y narrativas limitadas por caso y área, Valores Otros restringido a su capacidad. Consultas de fichas filtran antes de paginar. Documentos usa la relación de expediente y área. Egreso de Albergue comprueba coordinación y asignación. |
+| Migraciones | 047 y 048 crean/protegen asignaciones adicionales, 049 admite Administración adicional vigente, 050 fija el área de destino de la referencia interna, 051 registra firma por cuenta, 052 exige responsable de Guardería, 053 guarda excepciones de Guardería. Están en `database/migrations/manifest.json`. El historial documenta aplicaciones anteriores de asignaciones en Neon. Comparar por hash y esquema antes de cualquier aplicación posterior. |
+| Guardería | Selector con capacidad de inscripción, referencia y asignación. Borrador de un niño activo del expediente. Responsables con proyección acotada para personal y gestión por Coordinación. Confirmación con datos escolares, familiares y de salud, excepciones explícitas y firma por cuenta. Paternidad utiliza `persona_relacionada` y `padre_nino` con versión y auditoría. Puntos de entrada en `src/modules/formularios/guarderia` y `frontend/src/modules/guarderia`. |
+| Ficha Inicial | Autoría, descarte auditado, identificación, residencia, datos generales y fotografía demográfica. `ficha-inicial.repository.ts` completa la fotografía al confirmar. `secciones-catalogadas.ts` guarda y reconstruye motivo de consulta, situación socioeconómica, idioma, estado migratorio y origen de referencia. Mantener compatibilidad con los nombres del asistente de admisión. |
+| Áreas clínicas y correcciones | El motor de `src/modules/formularios/shared` captura y valida las tres variantes de Medicina; Psicología guarda detalle y examen mental. Legal y Trabajo Social tienen captura, confirmación y corrección auditada. La API ofrece solicitar, aprobar y revocar correcciones. Confirmación de Psicología e interfaz de correcciones pendientes. |
+
+**Primer fallo reproducible.** La corrida con `B1_TEST_MATRIZ=1` se detiene en la página Datos generales de Ficha Inicial. La restricción `ck_secciones_solo_narrativa` rechaza los cuatro valores declarados de estado civil, escolaridad, ocupación y etnia que todavía se envían a `ficha_atencion_seccion` después de resolver los datos estructurados. Corregir este guardado y reconstruir los valores al reabrir antes de evaluar las aserciones siguientes. Ver la revalidación del puerto 55469 en `VERIFICACION_CALIDAD.md`.
+
+**Orden de trabajo**
+
+1. **Reproducir la base.** Revisar `AGENTS.md`, `GUIA_TECNICA.md` y D-04. Conservar cambios previos del checkout. Compilar TypeScript, verificar el manifiesto, y ejecutar el ensayo completo con el indicador de matriz activado. Registrar cada fallo con su operación y estado esperado antes de cambiar reglas.
+2. **Cerrar la captura de Ficha Inicial.** Inventariar campos del asistente por sección contra los mapeos y restricciones vigentes. Completar tipos de violencia, objetos, factores, tiempo y vínculos de riesgo, y los campos aún faltantes de identificación, residencia, salud y referencias que el esquema exige estructurar. Resolver cada selección por clave de catálogo. Conservar los textos libres y el historial de «Otro» en sus relaciones auditadas. Usar las reglas ya aprobadas para reactivar o retirar relaciones, y resolver ambigüedades reales antes de alterar el esquema. Probar guardar, cambiar, retirar, reabrir y confirmar todas las páginas desde el asistente, con dos cuentas.
+3. **Cerrar Psicología.** Mapear datos generales a su representación canónica, familiares de niñez y de mujer a sus relaciones, y fotografía de hijos y cónyuge donde corresponde. Comparar cada campo requerido con la fuente, conectar captura y validación en las dos pantallas, aceptar cero y falso como valores ingresados, y exigir detalle condicional solo cuando aplique. Verificar borrador, recarga, errores por campo, negativa por falta de acceso y firma por cuenta en ambas variantes. Repetir la prueba de las tres variantes de Medicina sobre las rutas HTTP y el formulario web.
+4. **Completar correcciones.** Conectar desde las fichas las solicitudes y la resolución por Coordinación. Trasladar la autorización personal y el motivo de cada guardado a las interfaces. Verificar alcance del área, caducidad, revocación, múltiples guardados, auditoría y firma original. Ampliar variantes o campos corregibles únicamente conforme a los acuerdos vigentes y dentro del alcance solicitado.
+5. **Cerrar B.1 por operación.** Revisar las 30 rutas aún denegadas del inventario y su correspondencia con la matriz. Para cada una, registrar permiso o denegación explícita y verificar la ruta HTTP para cuenta sin sesión, sin capacidad, área ajena, expediente ajeno, referencia incorrecta, asignación vencida y estados pertinentes. Validar totales, respuesta y auditoría. Mantener la denegación por defecto para operaciones sin autorización aprobada. Marcar B.1 completa solo al adjuntar evidencia y confirmar cobertura de las rutas ya habilitadas.
+
+**Reproducción de pruebas**
+
+- Usar Node.js 24 y PostgreSQL 18 local desechable. Desde el checkout, ejecutar `node scripts/listar-migraciones-instalacion.cjs` y `node node_modules/typescript/bin/tsc -p tsconfig.build.json`.
+- El ensayo de escritorio está en `C:/Users/VICTUS/Documents/Codex/2026-12-08/hola-como-estas-x20/work/verificar-b1-matriz.ps1`, con el código en `verificar-b1.cjs` en la misma carpeta. En PowerShell establecer `$env:B1_TEST_MATRIZ='1'` antes de ejecutar el script con `-Port <puerto-local-libre>`. El script instala el manifiesto en una base desechable y guarda el TAP bajo `test-results`. Confirmar que se ejecuta la rama de la matriz, pues el ensayo base pasa aunque esa rama esté desactivada. Si el siguiente agente trabaja en otro checkout, ajustar las rutas de ambos scripts o trasladar las pruebas al arnés del repositorio.
+- Referencia de resultados y límites en `VERIFICACION_CALIDAD.md`. Distinguir inspección estática, pruebas web con servicios simulados, ejecución del repositorio en PostgreSQL y recorrido HTTP/UI integrado. Usar exclusivamente datos ficticios y registrar los resultados en el documento canónico.
 
 ### C. Áreas, Guardería, Albergue y documentos
 

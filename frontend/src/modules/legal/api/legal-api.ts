@@ -10,6 +10,18 @@ export interface LegalDraft {
   detalle: Record<string, unknown>;
 }
 export const legalApi = {
+  destinosInternos: (signal: AbortSignal) =>
+    apiRequest<{ data: Array<{ id: string; nombre: string }> }>(
+      "/legal/derivaciones-internas/destinos",
+      { signal },
+      areaRequestOptions,
+    ),
+  derivarInternamente: (beneficiariaId: string, areaDestinoId: string, motivo: string) =>
+    apiRequest<{ data: { id: string; areaDestinoId: string } }>(
+      `/legal/beneficiarias/${beneficiariaId}/derivaciones-internas`,
+      { method: "POST", body: JSON.stringify({ areaDestinoId, motivo }) },
+      areaRequestOptions,
+    ),
   list: (id: string, reference: boolean, page: number, signal: AbortSignal) =>
     reference
       ? records.referencias(id, page, signal)

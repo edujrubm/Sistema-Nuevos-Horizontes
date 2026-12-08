@@ -54,6 +54,7 @@ export class IniciarFichaInicialDto {
   @IsOptional() @IsString() @Length(1, 50) nombreEnfermedad?: string;
   @IsOptional() @IsString() @Length(1, 100) tipoTratamiento?: string;
   @IsOptional() @IsString() @Length(1, 100) otrosPadecimientos?: string;
+  @IsOptional() @Matches(/^[1-9]\d{0,17}$/) nacionalidadPaisId?: string;
   @IsOptional() @Matches(/^\d+$/) paisCuiId?: string;
   @IsOptional() @Matches(/^\d+$/) tipoAcompananteId?: string;
   @IsOptional() @Matches(/^\d+$/) estadoCivilId?: string;

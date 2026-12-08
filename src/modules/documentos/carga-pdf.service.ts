@@ -6,7 +6,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
 import { CargaPdfRepository } from "./repositories/carga-pdf.repository";
-import { AmbitoLocalService } from "../../common/registros-area/ambito-local.service";
+import { UsuarioAutenticado } from "../seguridad/guards/jwt-auth.guard";
+import { DescargaAutorizacionRepository } from "./repositories/descarga-autorizacion.repository";
 import { CargaPdfDto } from "./carga-pdf.dto";
 
 export interface ArchivoPdf {
@@ -20,11 +21,11 @@ export interface ArchivoPdf {
 export class CargaPdfService {
   constructor(
     readonly repo: CargaPdfRepository,
-    readonly ambito: AmbitoLocalService,
+    readonly autorizacion: DescargaAutorizacionRepository,
   ) {}
 
-  async cargar(beneficiaria: string, dto: CargaPdfDto, archivo?: ArchivoPdf) {
-    this.ambito.area();
+  async cargar(beneficiaria: string, dto: CargaPdfDto, archivo: ArchivoPdf | undefined, usuario: UsuarioAutenticado) {
+    await this.autorizacion.exigirCarga(dto.formularioId, beneficiaria, usuario);
     if (dto.documentoAnteriorId && !dto.motivoCambio?.trim())
       throw new ErrorApi("CAMPO_OBLIGATORIO");
     if (!archivo) throw new ErrorApi("ARCHIVO_REQUERIDO");
@@ -94,7 +95,7 @@ export class CargaPdfService {
         key,
         sha256,
         tamanoBytes: archivo.buffer.length,
-      });
+      }, usuario);
     } catch (error) {
       // Si se perdió la confirmación, el archivo puede tener un documento persistido: no borrarlo.
       if (!(

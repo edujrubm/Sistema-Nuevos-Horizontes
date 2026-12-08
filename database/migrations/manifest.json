@@ -364,6 +364,41 @@
       "archivo": "046_descarte_ficha_inicial.sql",
       "sha256": "f1832797eb482040940327c7bc8bc6aa9ddea92afca2b6de14ee9e0e2d284003",
       "antecedentes": []
+    },
+    {
+      "archivo": "047_asignaciones_roles.sql",
+      "sha256": "c1fc5c7cc58438672e5dbffeec8359207bc472ab49e600550b3850c56c312953",
+      "antecedentes": []
+    },
+    {
+      "archivo": "048_protecciones_asignaciones_roles.sql",
+      "sha256": "9b12d31c18aa01cca4136a58da554394198b636fe3b27b4a72c7dd81532601e1",
+      "antecedentes": []
+    },
+    {
+      "archivo": "049_autorizar_asignaciones_rol_adicional.sql",
+      "sha256": "f816ae5fb18dded15d219252dd768375d8e5cb636774254bff8ef7a03107b302",
+      "antecedentes": []
+    },
+    {
+      "archivo": "050_area_destino_derivacion_interna.sql",
+      "sha256": "5e9f6978fb9a628e34f3e4e999acee9852e605a6aa61ec09fdfb1c714718cfbc",
+      "antecedentes": []
+    },
+    {
+      "archivo": "051_firma_por_cuenta.sql",
+      "sha256": "cb6951ec8a611cc3b03e9fc2fb61e47ace30af22c927a812a73480e2522db0c2",
+      "antecedentes": []
+    },
+    {
+      "archivo": "052_responsable_obligatorio_guarderia.sql",
+      "sha256": "4779a36dd778bbf0186731ceb53a2fdaf7698c78fd1aec58239c0e6bc459120c",
+      "antecedentes": []
+    },
+    {
+      "archivo": "053_excepciones_confirmacion_guarderia.sql",
+      "sha256": "827f2c1492d5820f86c97eddd32031fb687c06a80c027e11527ddb4d009d15c3",
+      "antecedentes": []
     }
   ]
 }

@@ -107,11 +107,13 @@ export class ReportesRepository {
         [administradorId, "Corrección de etiqueta para reportería"],
       );
       const actualizadas = await manager.query<Array<{ id: string }>>(
-        `UPDATE new_horizons.valor_otro_ficha_inicial
+        `WITH actualizada AS (
+           UPDATE new_horizons.valor_otro_ficha_inicial
          SET etiqueta_reporteria=$4,actualizado_por=$5::bigint,
              actualizado_en=clock_timestamp(),version=version+1
          WHERE seccion=$1 AND campo=$2 AND valor_normalizado=$3
-         RETURNING id::text`,
+           RETURNING id
+         ) SELECT id::text FROM actualizada`,
         [seccion, campo, valorNormalizado, etiqueta, administradorId],
       );
       if (!actualizadas.length) return null;

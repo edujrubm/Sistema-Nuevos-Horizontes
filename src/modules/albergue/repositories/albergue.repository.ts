@@ -1,3 +1,5 @@
+import { ROLES_VIGENTES_CASO_SQL } from "../../../common/database/autorizacion-caso-referido";
+import { establecerActorAutenticado } from "../../../common/database/actor-autenticado";
 import { EstanciaNino } from "../entities/estancia-nino.entity";
 import { MovimientoNino } from "../entities/movimiento-nino.entity";
 import { EventoAlbergue } from "../entities/evento-albergue.entity";
@@ -10,6 +12,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
   BadRequestException,
   InternalServerErrorException,
 } from "@nestjs/common";
@@ -380,86 +383,64 @@ export class AlbergueRepository {
     });
   }
 
-  async registrarEgreso(
-    estanciaId: string,
-    motivo: string,
-  ): Promise<ActivoAlbergue> {
-    if (!/^[1-9]\d*$/.test(estanciaId)) {
-      throw new BadRequestException("El ID de la estancia no es válido");
-    }
-
+  /** Valida la capacidad de egreso y la asignación del expediente antes de cerrar la estancia. */
+  async registrarEgreso(estanciaId: string, motivo: string, actorId: string) {
     return this.dataSource.transaction(async (manager) => {
-      // 1. Bloquear la estancia
-      const estancia = await manager
-        .getRepository(ActivoAlbergue)
-        .createQueryBuilder("estancia")
-        .setLock("pessimistic_write")
-        .where("estancia.id = :id", { id: estanciaId })
-        .getOne();
-
-      if (!estancia) {
-        throw new NotFoundException("La estancia no existe");
-      }
-
-      // 2. Verificar que no haya egresado
-      if (estancia.fechaEgreso !== null) {
-        throw new ErrorApi("ESTANCIA_FINALIZADA");
-      }
-
-      // 3. Impedir egreso con una salida temporal pendiente
-      const salidaPendiente = await manager.findOne(MovimientoAlbergue, {
-        where: {
-          activoAlbergueId: estanciaId,
-          entrada: IsNull(),
-        },
-      });
-
-      if (salidaPendiente) {
-        throw new ErrorApi("SALIDA_TEMPORAL_EXISTENTE");
-      }
-
-      // 4. Consultar el estado Inactivo
-      const estados = await manager.getRepository(EstadoAlbergue).find({
-        where: { nombre: ILike("inactivo") },
-        order: { id: "ASC" },
-        take: 1,
-      });
-
-      if (estados.length === 0) {
-        throw new InternalServerErrorException(
-          "No existe el estado Inactivo en el catálogo de Albergue",
-        );
-      }
-
-      // 5. Obtener la fecha actual de Guatemala
-      const fechaActual = await manager.query(
-        `
-      SELECT
-        (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guatemala')::date::text
-        AS fecha
-      `,
+      const [estancia] = await manager.query<Array<{ id: string; fechaEgreso: string | null }>>(
+        `WITH roles AS (${ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$2::bigint")})
+         SELECT s.activo_albergue_id::text AS id,s.fecha_egreso AS "fechaEgreso"
+         FROM new_horizons.activos_albergue s
+         JOIN new_horizons.expediente e ON e.beneficiaria_id=s.beneficiaria_id AND e.activo
+         WHERE s.activo_albergue_id=$1::bigint AND EXISTS (
+           SELECT 1 FROM roles
+           JOIN new_horizons.area a ON a.id_area=roles.id_area AND a.nombre_area='Albergue Temporal'
+           JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+           JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+           JOIN new_horizons.recursos r ON r.id_recursos=rp.id_recursos
+           JOIN new_horizons.asignacion_expediente ae ON ae.expediente_id=e.id_expediente
+             AND ae.area_id=roles.id_area AND ae.empleado_id=roles.id_empleado
+           WHERE p.tipo_permisos='confirmar_egreso' AND r.tipo_recursos='estancias_albergue'
+             AND ae.fecha_inicio<=CURRENT_TIMESTAMP
+             AND (ae.fecha_fin IS NULL OR ae.fecha_fin>CURRENT_TIMESTAMP)
+         ) FOR UPDATE OF s,e`,
+        [estanciaId, actorId],
       );
+      if (!estancia) throw new ForbiddenException("No se autorizó el egreso de esta estancia.");
+      if (estancia.fechaEgreso !== null) throw new ErrorApi("ESTANCIA_FINALIZADA");
+      const [movimiento] = await manager.query<Array<{ pendiente: boolean }>>(
+        `SELECT EXISTS (
+           SELECT 1 FROM new_horizons.movimiento_albergue
+           WHERE activo_albergue_id=$1::bigint AND entrada IS NULL
+         ) AS pendiente`,
+        [estanciaId],
+      );
+      if (movimiento.pendiente) throw new ErrorApi("SALIDA_TEMPORAL_EXISTENTE");
 
-      // 6. Actualizar la estancia
-      estancia.fechaEgreso = fechaActual[0].fecha;
-      estancia.estadoAlbergueId = String(estados[0].id);
-
-      await this.actor(manager);
-      await manager.query("SELECT set_config('new_horizons.motivo',$1,true)", [
-        motivo,
-      ]);
-      await manager
-        .getRepository(EstanciaNino)
-        .createQueryBuilder()
-        .update()
-        .set({ fechaEgreso: () => "clock_timestamp()" })
-        .where({ activoAlbergueId: estanciaId, fechaEgreso: IsNull() })
-        .execute();
-      await this.evento(manager, estanciaId, "EGRESO", motivo);
-      return manager.save(estancia);
+      await establecerActorAutenticado(manager, actorId, motivo);
+      const [cerrada] = await manager.query<Array<{
+        id: string; beneficiariaId: string; fechaIngreso: string; fechaEgreso: string;
+      }>>(
+        `WITH egreso AS (
+           UPDATE new_horizons.activos_albergue
+           SET fecha_egreso=(CURRENT_TIMESTAMP AT TIME ZONE 'America/Guatemala')::date
+           WHERE activo_albergue_id=$1::bigint
+           RETURNING activo_albergue_id,beneficiaria_id,fecha_ingreso,fecha_egreso
+         )
+         SELECT activo_albergue_id::text AS id,beneficiaria_id::text AS "beneficiariaId",
+                fecha_ingreso::text AS "fechaIngreso",fecha_egreso::text AS "fechaEgreso"
+         FROM egreso`,
+        [estanciaId],
+      );
+      await manager.query(
+        "UPDATE new_horizons.estancia_nino SET fecha_egreso=clock_timestamp() WHERE activo_albergue_id=$1::bigint AND fecha_egreso IS NULL",
+        [estanciaId],
+      );
+      await manager.getRepository(EventoAlbergue).insert({
+        estanciaId, tipo: "EGRESO", registradoPor: actorId, motivo,
+      });
+      return cerrada;
     });
   }
-
   async registrarNacimiento(estanciaId: string, dto: CrearNacimientoDto) {
     if (!/^[1-9]\d*$/.test(estanciaId)) {
       throw new BadRequestException("El ID de la estancia no es válido");

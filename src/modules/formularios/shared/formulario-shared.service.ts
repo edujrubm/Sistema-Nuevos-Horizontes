@@ -61,6 +61,12 @@ export class FormularioSharedService {
   ) {
     if (valor === null) return;
     const nombreCampo = campo.split(".").at(-1) ?? campo;
+    if (["excepcionDatosMadre", "excepcionDatosPadre", "excepcionEscolaridad"].includes(nombreCampo)
+        && valor !== "No aplica" && valor !== "No disponible") {
+      throw new ErrorApi("DATOS_INVALIDOS", [
+        { campo, mensaje: "Selecciona No aplica o No disponible." },
+      ]);
+    }
     const numerosPositivos = new Set([
       "frecuenciaCardiacaLpm",
       "frecuenciaRespiratoriaRpm",
@@ -124,7 +130,7 @@ export class FormularioSharedService {
     const errores: ErrorCampo[] = [];
     for (const [campo, valor] of Object.entries(objeto)) {
       const tipo = permitidos[campo];
-      if (!tipo) {
+      if (!Object.hasOwn(permitidos, campo) || !tipo) {
         errores.push({
           campo: `${nombre}.${campo}`,
           mensaje: "Este campo no está permitido en este formulario.",
@@ -169,9 +175,9 @@ export class FormularioSharedService {
     return definicion;
   }
 
-  async listar(beneficiariaId: string, filtro: ListarFormulariosDto) {
+  async listar(beneficiariaId: string, filtro: ListarFormulariosDto, actorId: string) {
     if (filtro.tipo) this.definicion(filtro.tipo);
-    const filas = await this.repository.listar(beneficiariaId, filtro);
+    const filas = await this.repository.listar(beneficiariaId, filtro, actorId);
     const tieneMas = filas.length > filtro.limite;
     const data = filas.slice(0, filtro.limite);
     return {
@@ -183,14 +189,25 @@ export class FormularioSharedService {
     };
   }
 
-  async consultar(id: string) {
-    const formulario = await this.repository.obtener(id);
+  async listarPagina(beneficiariaId: string, tipo: CodigoTipoFormulario, pagina: number, limite: number, actorId: string) {
+    const resultado = await this.repository.listarPaginaAutorizada(beneficiariaId, tipo, pagina, limite, actorId);
+    return { ...resultado, datos: resultado.datos.map(presentar) };
+  }
+
+  async consultarPorTipo(id: string, tipo: CodigoTipoFormulario, actorId: string) {
+    const fila = await this.repository.obtenerAutorizado(id, actorId);
+    if (fila?.tipo !== tipo) throw new NotFoundException("Formulario de área no encontrado.");
+    return presentar(fila);
+  }
+
+  async consultar(id: string, actorId: string) {
+    const formulario = await this.repository.obtenerAutorizado(id, actorId);
     if (!formulario)
       throw new NotFoundException("Formulario de área no encontrado.");
     return { data: presentar(formulario) };
   }
 
-  async crear(beneficiariaId: string, entrada: CrearFormularioDto) {
+  async crear(beneficiariaId: string, entrada: CrearFormularioDto, actorId: string) {
     const definicion = this.validarContenido(
       entrada.tipo,
       entrada.detalle,
@@ -204,29 +221,19 @@ export class FormularioSharedService {
           : "Esta variante corresponde a la beneficiaria y no admite ninoId.",
       });
 
-    const resultado = await this.repository.crear(beneficiariaId, entrada);
+    const resultado = await this.repository.crear(beneficiariaId, entrada, actorId);
     if (resultado.estado === "CATALOGO_ESTADO_NO_CONFIGURADO")
       this.errorCatalogoEstado();
-    if (resultado.estado === "TIPO_NO_ENCONTRADO")
-      throw new BadRequestException({
-        code: "INVALID_FORM_TYPE",
-        message: "El tipo no está habilitado en el catálogo.",
-      });
     if (resultado.estado === "SIN_EXPEDIENTE")
       throw new NotFoundException(
         "No existe un expediente activo para la beneficiaria.",
       );
-    if (resultado.estado === "NINO_NO_PERTENECE")
-      throw new BadRequestException({
-        code: "CHILD_NOT_IN_CASE_FILE",
-        message: "La hija o hijo no pertenece al expediente.",
-      });
     if (resultado.estado === "PROFESIONAL_NO_ENCONTRADO")
       throw new ErrorApi("DATOS_INVALIDOS", [
         {
           campo: "profesionalId",
           mensaje:
-            "El profesional seleccionado no existe. Usa su identificador interno registrado en el sistema.",
+            "El profesional debe corresponder a la cuenta que captura la ficha.",
         },
       ]);
     if (resultado.formulario === undefined) {
@@ -235,7 +242,7 @@ export class FormularioSharedService {
     return { data: presentar(resultado.formulario) };
   }
 
-  async actualizar(id: string, entrada: ActualizarFormularioDto) {
+  async actualizar(id: string, entrada: ActualizarFormularioDto, actorId: string) {
     const tieneDetalle = Boolean(
       entrada.detalle && Object.keys(entrada.detalle).length,
     );
@@ -253,11 +260,11 @@ export class FormularioSharedService {
         message: "Debe indicar al menos un campo para actualizar.",
       });
 
-    const actual = await this.repository.obtener(id);
+    const actual = await this.repository.obtenerAutorizado(id, actorId);
     if (!actual)
       throw new NotFoundException("Formulario de área no encontrado.");
     this.validarContenido(actual.tipo, entrada.detalle, entrada.examenMental);
-    const resultado = await this.repository.actualizar(id, entrada);
+    const resultado = await this.repository.actualizar(id, entrada, actorId);
     if (resultado.estado === "NO_ENCONTRADO")
       throw new NotFoundException("Formulario de área no encontrado.");
     if (resultado.estado === "NO_ES_BORRADOR")
@@ -275,7 +282,7 @@ export class FormularioSharedService {
         {
           campo: "profesionalId",
           mensaje:
-            "El profesional seleccionado no existe. Usa su identificador interno registrado en el sistema.",
+            "El profesional debe corresponder a la cuenta que captura la ficha.",
         },
       ]);
     if (resultado.formulario === undefined) {
@@ -284,11 +291,12 @@ export class FormularioSharedService {
     return { data: presentar(resultado.formulario) };
   }
 
-  async confirmar(id: string, entrada: ConfirmarFormularioDto) {
+  async confirmar(id: string, entrada: ConfirmarFormularioDto, actorId: string) {
     const resultado = await this.repository.confirmar(
       id,
       entrada.version,
-      entrada.motivo,
+      entrada.motivo.trim(),
+      actorId,
     );
     if (resultado.estado === "CATALOGO_ESTADO_NO_CONFIGURADO")
       this.errorCatalogoEstado();
@@ -310,11 +318,12 @@ export class FormularioSharedService {
     return { data: presentar(resultado.formulario) };
   }
 
-  async descartar(id: string, entrada: DescartarFormularioDto) {
+  async descartar(id: string, entrada: DescartarFormularioDto, actorId: string) {
     const resultado = await this.repository.descartar(
       id,
       entrada.version,
-      entrada.motivo.trim(),
+      entrada.motivo?.trim() || "Descarte manual del borrador propio",
+      actorId,
     );
     if (resultado.estado === "CATALOGO_ESTADO_NO_CONFIGURADO")
       this.errorCatalogoEstado();
@@ -334,6 +343,14 @@ export class FormularioSharedService {
       throw new ErrorApi("CONFIGURACION_INCOMPLETA");
     }
     return { data: presentar(resultado.formulario) };
+  }
+
+  async solicitarCorreccion(id: string, motivo: string, actorId: string) {
+    return { data: await this.repository.solicitarCorreccion(id, motivo.trim(), actorId) };
+  }
+
+  async resolverCorreccion(id: string, operacion: "aprobar" | "revocar", motivo: string, actorId: string) {
+    return { data: await this.repository.resolverCorreccion(id, operacion, motivo.trim(), actorId) };
   }
 
   async tipos() {

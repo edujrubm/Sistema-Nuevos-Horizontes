@@ -26,6 +26,7 @@ const schema = z
     fechaNacimiento: z.string().min(1, "Selecciona la fecha de nacimiento."),
     paisCuiId: z.string(),
     tipoAcompananteId: z.string(),
+    nacionalidadPaisId: z.string().min(1, "Selecciona el país de nacionalidad."),
     paisOrigenId: z.string().min(1, "Selecciona el país de origen."),
     departamentoOrigenId: z
       .string()
@@ -88,6 +89,7 @@ export function StartAdmissionPage() {
       fechaNacimiento: "",
       paisCuiId: "",
       tipoAcompananteId: "",
+      nacionalidadPaisId: "",
       paisOrigenId: "",
       departamentoOrigenId: "",
       municipioOrigenId: "",
@@ -390,6 +392,30 @@ export function StartAdmissionPage() {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="field">
+            <label htmlFor="nationalityCountry">
+              País de nacionalidad <span aria-hidden="true">*</span>
+            </label>
+            <select
+              id="nationalityCountry"
+              {...form.register("nacionalidadPaisId")}
+              aria-required="true"
+              aria-invalid={!!form.formState.errors.nacionalidadPaisId}
+              aria-describedby={form.formState.errors.nacionalidadPaisId ? "nationalityCountryError" : undefined}
+            >
+              <option value="">Seleccionar país</option>
+              {countriesQuery.data?.data.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.nombre ?? `País ${option.id}`}
+                </option>
+              ))}
+            </select>
+            {form.formState.errors.nacionalidadPaisId && (
+              <span id="nationalityCountryError" className="field-error">
+                {form.formState.errors.nacionalidadPaisId.message}
+              </span>
+            )}
           </div>
           <div className="field">
             <label htmlFor="originCountry">

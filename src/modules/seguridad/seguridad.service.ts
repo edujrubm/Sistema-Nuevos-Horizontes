@@ -26,6 +26,27 @@ import { CambiarContrasenaDto } from "./dto/cambiar-contrasena.dto";
 
 @Injectable()
 export class SeguridadService {
+  /** Capacidades estáticas del rol actual; no sustituyen autorización por caso. */
+  async capacidadesDelRol(rolId: string, usuarioId?: string) {
+    const capacidades = await this.dataSource.query<Array<{ accion: string; recurso: string }>>(
+      `SELECT DISTINCT p.tipo_permisos AS accion, r.tipo_recursos AS recurso
+       FROM new_horizons.rol_permisos_por_recurso rp
+       JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+       JOIN new_horizons.recursos r ON r.id_recursos=rp.id_recursos
+       WHERE rp.id_rol=$1::bigint
+          OR rp.id_rol IN (
+            SELECT a.rol_id FROM new_horizons.usuario_rol_asignacion a
+            JOIN new_horizons.rol adicional ON adicional.id_rol=a.rol_id
+            WHERE a.usuario_id=$2::bigint AND a.revocado_en IS NULL
+              AND a.vigente_desde<=CURRENT_TIMESTAMP
+              AND (a.vigente_hasta IS NULL OR a.vigente_hasta>CURRENT_TIMESTAMP)
+              AND a.area_id IS NOT DISTINCT FROM adicional.id_area
+          ) ORDER BY accion,recurso`,
+      [rolId, usuarioId ?? null],
+    );
+    return { capacidades, alcance: usuarioId ? "ASIGNACIONES_VIGENTES" as const : "ROL_PRINCIPAL" as const };
+  }
+
   constructor(
     @InjectRepository(Usuario)
     private readonly usuarioRepository: Repository<Usuario>,
@@ -424,6 +445,15 @@ export class SeguridadService {
         mensaje: "Usuario reactivado correctamente",
         usuarioId: usuarioObjetivoId,
       };
+    }).catch((error: unknown) => {
+      // La unicidad parcial de 045 se verifica en PostgreSQL incluso ante
+      // reactivaciones concurrentes. Traducir únicamente ese conflicto conocido.
+      const original = error as { driverError?: { code?: string; constraint?: string }; code?: string; constraint?: string };
+      const postgres = original?.driverError ?? original;
+      if (postgres?.code === "23505" && postgres.constraint === "uq_usuario_correo_electronico") {
+        throw new ConflictException("El correo electrónico ya está registrado en otra cuenta activa");
+      }
+      throw error;
     });
   }
 

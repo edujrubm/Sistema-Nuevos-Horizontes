@@ -5,8 +5,11 @@ import { Link, useParams } from "react-router-dom";
 import {
   createBeneficiaryChild,
   getBeneficiary,
+  getRestrictedNarratives,
+  narrativeTitles,
   listBeneficiaryChildren,
 } from "../api/beneficiaries-api";
+import { useCan } from "@/modules/auth/AuthContext";
 import { ApiError } from "@/shared/api/api-error";
 import { PageHeader } from "@/shared/components/PageHeader";
 
@@ -24,6 +27,8 @@ function yesNoUnknown(value?: boolean | null) {
 
 export function BeneficiaryProfilePage() {
   const { id = "" } = useParams();
+  const perfilCompartido = useCan("consultar", "perfil_compartido");
+  const expedienteCompleto = useCan("consultar", "expediente_completo");
   const queryClient = useQueryClient();
   const [showChildForm, setShowChildForm] = useState(false);
   const [childForm, setChildForm] = useState({
@@ -155,6 +160,7 @@ export function BeneficiaryProfilePage() {
           Evolución
         </Link>
       </nav>
+      {(perfilCompartido || expedienteCompleto) && <NarrativasRestringidas key={id} id={id} />}
       <div className="profile-summary">
         <article className="panel profile-card">
           <div className="card-heading">
@@ -459,6 +465,46 @@ export function BeneficiaryProfilePage() {
           </>
         )}
       </article>
+    </section>
+  );
+}
+
+function NarrativasRestringidas({ id }: { id: string }) {
+  const [visible, setVisible] = useState(false);
+  const consulta = useMutation({
+    mutationFn: () => getRestrictedNarratives(id, AbortSignal.timeout(20_000)),
+  });
+
+  return (
+    <section className="panel">
+      <button
+        type="button"
+        className="button secondary"
+        aria-expanded={visible}
+        disabled={consulta.isPending}
+        onClick={() => {
+          if (visible) {
+            setVisible(false);
+            consulta.reset();
+          } else {
+            setVisible(true);
+            consulta.mutate();
+          }
+        }}
+      >
+        {visible ? "Ocultar narrativas" : "Consultar narrativas de la ficha inicial"}
+      </button>
+      {visible && consulta.isPending && <p role="status">Consultando narrativas…</p>}
+      {visible && consulta.isError && (
+        <p role="alert">Las narrativas no están disponibles para este expediente.</p>
+      )}
+      {visible && consulta.data?.data.length === 0 && <p>No hay narrativas registradas.</p>}
+      {visible && consulta.data?.data.map(({ seccion, contenido }) => (
+        <article key={seccion}>
+          <h3>{narrativeTitles[seccion]}</h3>
+          {Object.entries(contenido).map(([campo, texto]) => <p key={campo}>{texto}</p>)}
+        </article>
+      ))}
     </section>
   );
 }

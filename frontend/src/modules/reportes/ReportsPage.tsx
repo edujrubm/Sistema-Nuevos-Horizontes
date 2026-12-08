@@ -222,7 +222,6 @@ export function ReportsPage() {
         >
           Consolidado institucional
         </button>
-        <button className={tab === "seguimiento" ? "active" : ""} type="button" role="tab" aria-selected={tab === "seguimiento"} onClick={() => setTab("seguimiento")}>Seguimiento</button>
         <button className={tab === "mingob" ? "active" : ""} type="button" role="tab" aria-selected={tab === "mingob"} onClick={() => setTab("mingob")}>Mingob</button>
       </div>
 
@@ -270,7 +269,6 @@ export function ReportsPage() {
       {!activeQuery.isLoading && !activeQuery.error && tab === "consolidado" && report.data ? (
         <ConsolidatedReport report={report.data.data} />
       ) : null}
-      {tab === "seguimiento" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="SEGUIMIENTO" year={year} month={month} /> : null}
       {tab === "mingob" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="MINGOB" year={year} month={month} /> : null}
     </section>
   );

@@ -23,7 +23,7 @@ export class CatalogosService {
 
   async obtener(tipo: string) {
     const definicion = CATALOGOS_PERMITIDOS[tipo];
-    if (!definicion)
+    if (!Object.hasOwn(CATALOGOS_PERMITIDOS, tipo) || !definicion)
       throw new NotFoundException("Tipo de catálogo no permitido.");
     return { data: await this.repository.catalogo(definicion) };
   }

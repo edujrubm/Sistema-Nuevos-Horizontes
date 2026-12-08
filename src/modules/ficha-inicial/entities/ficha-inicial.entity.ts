@@ -1,11 +1,13 @@
 import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 
-@Entity({ schema: "new_horizons", name: "ficha_inicial" })
+@Entity({ schema: "new_horizons", name: "ficha_atencion" })
 export class FichaInicialEntity {
-  @PrimaryGeneratedColumn({ name: "id_ficha_inicial", type: "bigint" })
+  @PrimaryGeneratedColumn({ name: "id_ficha_atencion", type: "bigint" })
   id!: string;
+  @Column({ type: "varchar" }) tipo!: "INICIAL" | "SEGUIMIENTO";
+  @Column({ name: "creado_por_usuario_id", type: "bigint", nullable: true }) creadoPorUsuarioId!: string | null;
   @Column({ name: "expediente_id", type: "bigint" }) expedienteId!: string;
-  @Column({ name: "correlativo_ficha", type: "varchar", nullable: true })
+  @Column({ name: "correlativo", type: "varchar", nullable: true })
   correlativo!: string | null;
   @Column({ type: "varchar", nullable: true }) lugar!: string | null;
   @Column({ type: "timestamptz", nullable: true }) fecha!: Date | null;
@@ -16,4 +18,8 @@ export class FichaInicialEntity {
   @Column({ type: "integer" }) version!: number;
   @Column({ name: "creado_en", type: "timestamptz" }) creadoEn!: Date;
   @Column({ name: "actualizado_en", type: "timestamptz" }) actualizadoEn!: Date;
+  @Column({ name: "firmado_por_usuario_id", type: "bigint", nullable: true })
+  firmadoPorUsuarioId!: string | null;
+  @Column({ name: "firmado_en", type: "timestamptz", nullable: true })
+  firmadoEn!: Date | null;
 }

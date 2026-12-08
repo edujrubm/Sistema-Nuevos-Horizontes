@@ -1,5 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
   DataSource,
@@ -18,6 +17,12 @@ import { ListarBeneficiariasDto } from "../dto/listar-beneficiarias.dto";
 import { BeneficiariaEntity } from "../entities/beneficiaria.entity";
 import { ExpedienteEntity } from "../entities/expediente.entity";
 import { FichaInicialEntity } from "../../ficha-inicial/entities/ficha-inicial.entity";
+import { establecerActorAutenticado } from "../../../common/database/actor-autenticado";
+
+type PerfilBasicoFila = Pick<BeneficiariaEntity, "id" | "nombre" | "fechaNacimiento" | "cui"> & {
+  expedienteId: string;
+  expedienteActivo: boolean;
+};
 
 @Injectable()
 export class BeneficiariasRepository {
@@ -25,51 +30,60 @@ export class BeneficiariasRepository {
     @InjectRepository(BeneficiariaEntity)
     private readonly repository: Repository<BeneficiariaEntity>,
     private readonly dataSource: DataSource,
-    private readonly config: ConfigService,
   ) {}
 
-  private async prepararAuditoria(manager: EntityManager, motivo: string) {
-    const usuario = this.config.get<string>(
-      "AUDIT_ACTOR_USERNAME",
-      "actor_pruebas_persona1",
-    );
-    const filas = await manager.query<Array<{ id: string }>>(
-      `SELECT id_usuario::text AS id FROM new_horizons.usuario
-       WHERE nombre_usuario = $1`,
-      [usuario],
-    );
-    if (!filas[0])
-      throw new Error("No existe el actor técnico de auditoría configurado.");
-    await manager.query(
-      "SELECT set_config('new_horizons.actor_id', $1, true)",
-      [filas[0].id],
-    );
-    await manager.query("SELECT set_config('new_horizons.motivo', $1, true)", [
-      motivo,
-    ]);
+  /** Proyección de la matriz para perfiles, sin direcciones, notas ni contenido clínico. */
+  private consultaPerfilBasico() {
+    return this.repository.createQueryBuilder("beneficiaria")
+      .innerJoin(ExpedienteEntity, "expediente", "expediente.beneficiaria_id = beneficiaria.id_beneficiaria")
+      .select("beneficiaria.id_beneficiaria", "id")
+      .addSelect("beneficiaria.nombre", "nombre")
+      .addSelect("beneficiaria.fecha_nac::text", "fechaNacimiento")
+      .addSelect("expediente.id_expediente", "expedienteId")
+      .addSelect("expediente.activo", "expedienteActivo")
+      .addSelect(
+        `(SELECT d.numero FROM new_horizons.documento_identificacion_beneficiaria d
+          WHERE d.beneficiaria_id=beneficiaria.id_beneficiaria AND d.tipo_documento='DPI_CUI'
+          ORDER BY d.id LIMIT 1)`,
+        "cui",
+      );
   }
 
-  async listar(filtros: ListarBeneficiariasDto): Promise<BeneficiariaEntity[]> {
-    const consulta = this.repository
-      .createQueryBuilder("beneficiaria")
+  async listar(filtros: ListarBeneficiariasDto) {
+    const consulta = this.consultaPerfilBasico()
       .orderBy("beneficiaria.id_beneficiaria", "ASC")
-      .take(filtros.limite + 1);
-
+      .limit(filtros.limite + 1);
     if (filtros.cursor) {
-      consulta.andWhere("beneficiaria.id_beneficiaria > :cursor", {
-        cursor: filtros.cursor,
-      });
+      consulta.andWhere("beneficiaria.id_beneficiaria > :cursor", { cursor: filtros.cursor });
     }
     if (filtros.nombre?.trim()) {
-      consulta.andWhere("beneficiaria.nombre ILIKE :nombre", {
-        nombre: `%${filtros.nombre.trim()}%`,
-      });
+      consulta.andWhere("beneficiaria.nombre ILIKE :nombre", { nombre: `%${filtros.nombre.trim()}%` });
     }
-    return consulta.getMany();
+    return consulta.getRawMany<PerfilBasicoFila>();
   }
 
-  buscarPorId(id: string): Promise<BeneficiariaEntity | null> {
-    return this.repository.findOne({ where: { id } });
+  buscarPerfilBasico(id: string) {
+    return this.consultaPerfilBasico()
+      .where("beneficiaria.id_beneficiaria = :id", { id })
+      .getRawOne<PerfilBasicoFila>();
+  }
+
+  async buscarPorId(id: string): Promise<BeneficiariaEntity | null> {
+    const beneficiaria = await this.repository.findOne({ where: { id }, select: {
+      id: true, nombre: true, fechaNacimiento: true, version: true,
+      residenciaId: true, lugarOcupacionId: true, ocupacionId: true, estadoCivilId: true,
+      alfabetismo: true, enfermedadPermanente: true, nombreEnfermedad: true,
+      tipoTratamiento: true, otrosPadecimientos: true, nivelEstudioId: true,
+      paisOrigenId: true, departamentoOrigenId: true, municipioOrigenId: true,
+      creadoEn: true, actualizadoEn: true,
+    } });
+    if (!beneficiaria) return null;
+    const [documento] = await this.dataSource.query<Array<{ numero: string }>>(
+      `SELECT numero FROM new_horizons.documento_identificacion_beneficiaria
+       WHERE beneficiaria_id=$1::bigint AND tipo_documento='DPI_CUI' ORDER BY id LIMIT 1`, [id],
+    );
+    beneficiaria.cui = documento?.numero ?? null;
+    return beneficiaria;
   }
 
   async buscarDetallePorId(id: string) {
@@ -120,12 +134,12 @@ export class BeneficiariasRepository {
     const [fichaInicial] = await this.dataSource.query<
       Array<Record<string, unknown>>
     >(
-      `SELECT f.id_ficha_inicial::text AS id, f.correlativo_ficha AS correlativo,
+      `SELECT f.id_ficha_atencion::text AS id, f.correlativo AS correlativo,
               f.lugar, f.fecha, f.estado, f.version
-       FROM new_horizons.ficha_inicial f
+       FROM new_horizons.ficha_atencion f
        JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id
-       WHERE e.beneficiaria_id=$1::bigint
-       ORDER BY (f.estado='BORRADOR') DESC, f.id_ficha_inicial DESC LIMIT 1`,
+       WHERE e.beneficiaria_id=$1::bigint AND f.tipo='INICIAL'
+       ORDER BY (f.estado='BORRADOR') DESC, f.id_ficha_atencion DESC LIMIT 1`,
       [id],
     );
     return {
@@ -259,20 +273,21 @@ export class BeneficiariasRepository {
     return fila.id;
   }
 
-  async crear(entrada: CrearBeneficiariaDto) {
+  async crear(entrada: CrearBeneficiariaDto, actorId: string) {
     return this.dataSource
       .transaction(async (manager) => {
-        await this.prepararAuditoria(
+        await establecerActorAutenticado(
           manager,
+          actorId,
           "Registro inicial de beneficiaria",
         );
         const repositorio = manager.getRepository(BeneficiariaEntity);
         if (entrada.cui) {
           const cuiNormalizado = entrada.cui.replace(/\D/g, "");
           const [duplicada] = await manager.query<Array<{ id: string }>>(
-            `SELECT id_beneficiaria::text AS id
-             FROM new_horizons.beneficiaria
-             WHERE regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g') = $1
+            `SELECT beneficiaria_id::text AS id
+             FROM new_horizons.documento_identificacion_beneficiaria
+             WHERE tipo_documento='DPI_CUI' AND numero = $1
              LIMIT 1`,
             [cuiNormalizado],
           );
@@ -289,7 +304,6 @@ export class BeneficiariasRepository {
         const beneficiaria = await repositorio.save(
           repositorio.create({
             nombre: entrada.nombre.trim(),
-            cui: entrada.cui?.replace(/\D/g, "") || null,
             fechaNacimiento: entrada.fechaNacimiento ?? null,
             alfabetismo: entrada.alfabetismo ?? null,
             paisOrigenId: entrada.paisOrigenId ?? null,
@@ -300,21 +314,43 @@ export class BeneficiariasRepository {
             nombreEnfermedad: entrada.nombreEnfermedad?.trim() ?? null,
             tipoTratamiento: entrada.tipoTratamiento?.trim() ?? null,
             otrosPadecimientos: entrada.otrosPadecimientos?.trim() ?? null,
-            paisCuiId: entrada.paisCuiId ?? null,
-            tipoAcompananteId: entrada.tipoAcompananteId ?? null,
             lugarOcupacionId,
             estadoCivilId: entrada.estadoCivilId ?? null,
             nivelEstudioId: entrada.nivelEstudioId ?? null,
             residenciaId,
-            estadoEstudioId: entrada.estadoEstudioId ?? null,
           }),
         );
+        const identificacion = entrada.fichaInicial.seccionesIniciales?.identificacion;
+        const tipoAlternativo = identificacion?.tipoDocumento;
+        if (entrada.cui) {
+          await manager.query(
+            `INSERT INTO new_horizons.documento_identificacion_beneficiaria
+             (beneficiaria_id, tipo_documento, numero, pais_emisor_id)
+             VALUES ($1::bigint,'DPI_CUI',$2,$3::bigint)`,
+            [beneficiaria.id, entrada.cui.replace(/\D/g, ""), entrada.paisCuiId ?? null],
+          );
+        }
+        if (tipoAlternativo === "PASAPORTE" || tipoAlternativo === "OTRO") {
+          await manager.query(
+            `INSERT INTO new_horizons.documento_identificacion_beneficiaria
+             (beneficiaria_id, tipo_documento, numero, otro_tipo_documento, pais_emisor_id)
+             VALUES ($1::bigint,$2,$3,$4,$5::bigint)`,
+            [
+              beneficiaria.id,
+              tipoAlternativo,
+              identificacion?.documentoAlternativo,
+              identificacion?.otroTipoDocumento ?? null,
+              entrada.paisCuiId ?? null,
+            ],
+          );
+        }
         const expediente = await manager.getRepository(ExpedienteEntity).save({
           beneficiariaId: beneficiaria.id,
         });
         const fichaInicial = await manager
           .getRepository(FichaInicialEntity)
           .save({
+            tipo: "INICIAL",
             expedienteId: expediente.id,
             lugar: entrada.fichaInicial.lugar?.trim() ?? null,
             fecha: entrada.fichaInicial.fechaEntrevista
@@ -323,13 +359,27 @@ export class BeneficiariasRepository {
                 )
               : new Date(),
           });
+        if (entrada.nacionalidadPaisId) {
+          await manager.query(
+            `INSERT INTO new_horizons.ficha_atencion_foto_demografica
+             (ficha_atencion_id,nombre_atencion,fecha_nacimiento,nacionalidad_pais_id)
+             VALUES ($1::bigint,$2,$3::date,$4::bigint)`,
+            [fichaInicial.id, beneficiaria.nombre, beneficiaria.fechaNacimiento, entrada.nacionalidadPaisId],
+          );
+        }
         for (const [seccion, contenido] of Object.entries(
           entrada.fichaInicial.seccionesIniciales ?? {},
         )) {
+          const narrativa = { ...contenido };
+          if (seccion === "identificacion") {
+            delete narrativa.tipoDocumento;
+            delete narrativa.documentoAlternativo;
+            delete narrativa.otroTipoDocumento;
+          }
           await manager.query(
-            `INSERT INTO new_horizons.ficha_inicial_seccion
-            (ficha_inicial_id,seccion,contenido) VALUES ($1::bigint,$2,$3::jsonb)`,
-            [fichaInicial.id, seccion, JSON.stringify(contenido)],
+            `INSERT INTO new_horizons.ficha_atencion_seccion
+            (ficha_atencion_id,seccion,contenido) VALUES ($1::bigint,$2,$3::jsonb)`,
+            [fichaInicial.id, seccion, JSON.stringify(narrativa)],
           );
         }
         return {
@@ -367,21 +417,20 @@ export class BeneficiariasRepository {
       residencia?.paisResidenciaId ?? null,
       residencia?.departamentoResidenciaId ?? null,
       residencia?.municipioResidenciaId ?? null,
+      entrada.nacionalidadPaisId ?? null,
     ];
     const filas = await this.dataSource.query<Array<{ campo: string }>>(
       `SELECT campo FROM (
         SELECT 'paisCuiId' campo WHERE $1::text IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM new_horizons.pais WHERE pais_id=$1::bigint)
-        UNION ALL SELECT 'tipoAcompananteId' WHERE $2::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.tipo_acompanante WHERE tipo_acompanante_id=$2::bigint)
+        UNION ALL SELECT 'tipoAcompananteId' WHERE $2::text IS NOT NULL
         UNION ALL SELECT 'estadoCivilId' WHERE $3::text IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM new_horizons.estado_civil WHERE estado_civil_id=$3::bigint)
         UNION ALL SELECT 'ocupacionId' WHERE $4::text IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM new_horizons.ocupacion WHERE ocupacion_id=$4::bigint)
         UNION ALL SELECT 'nivelEstudioId' WHERE $5::text IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM new_horizons.nivel_estudio WHERE nivel_estudio_id=$5::bigint)
-        UNION ALL SELECT 'estadoEstudioId' WHERE $6::text IS NOT NULL AND NOT EXISTS
-          (SELECT 1 FROM new_horizons.estado_estudio WHERE estado_estudio_id=$6::bigint)
+        UNION ALL SELECT 'estadoEstudioId' WHERE $6::text IS NOT NULL
         UNION ALL SELECT 'paisOrigenId' WHERE $7::text IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM new_horizons.pais WHERE pais_id=$7::bigint)
         UNION ALL SELECT 'departamentoOrigenId' WHERE $8::text IS NOT NULL AND NOT EXISTS
@@ -394,15 +443,17 @@ export class BeneficiariasRepository {
           (SELECT 1 FROM new_horizons.departamento WHERE departamento_id=$11::bigint AND pais_id=$10::bigint)
         UNION ALL SELECT 'residencia.municipioResidenciaId' WHERE $12::text IS NOT NULL AND NOT EXISTS
           (SELECT 1 FROM new_horizons.municipio WHERE municipio_id=$12::bigint AND departamento_id=$11::bigint)
+        UNION ALL SELECT 'nacionalidadPaisId' WHERE $13::text IS NOT NULL AND NOT EXISTS
+          (SELECT 1 FROM new_horizons.pais WHERE pais_id=$13::bigint)
       ) validaciones`,
       parametros,
     );
     return [...new Set(filas.map((fila) => fila.campo))];
   }
 
-  async actualizar(id: string, entrada: ActualizarBeneficiariaDto) {
+  async actualizar(id: string, entrada: ActualizarBeneficiariaDto, actorId: string) {
     return this.dataSource.transaction(async (manager) => {
-      await this.prepararAuditoria(manager, entrada.motivo);
+      await establecerActorAutenticado(manager, actorId, entrada.motivo);
       const repositorio = manager.getRepository(BeneficiariaEntity);
       const beneficiaria = await repositorio.findOne({
         where: { id },
@@ -491,9 +542,10 @@ export class BeneficiariasRepository {
     beneficiariaId: string,
     activo: boolean,
     entrada: CambiarEstadoDto,
+    actorId: string,
   ) {
     return this.dataSource.transaction(async (manager) => {
-      await this.prepararAuditoria(manager, entrada.motivo);
+      await establecerActorAutenticado(manager, actorId, entrada.motivo);
       const repositorio = manager.getRepository(ExpedienteEntity);
       const expediente = await repositorio.findOne({
         where: { beneficiariaId },
@@ -541,15 +593,18 @@ export class BeneficiariasRepository {
 
   async buscarCoincidencias(
     filtros: BuscarCoincidenciasDto,
-  ): Promise<BeneficiariaEntity[]> {
-    const consulta = this.repository
-      .createQueryBuilder("beneficiaria")
+  ) {
+    const consulta = this.consultaPerfilBasico()
       .orderBy("beneficiaria.id_beneficiaria", "ASC")
-      .take(20);
+      .limit(20);
 
     if (filtros.cui?.trim()) {
       consulta.andWhere(
-        "regexp_replace(coalesce(beneficiaria.cui, ''), '[^0-9]', '', 'g') = :cui",
+        `EXISTS (
+          SELECT 1 FROM new_horizons.documento_identificacion_beneficiaria d
+          WHERE d.beneficiaria_id=beneficiaria.id_beneficiaria
+            AND d.tipo_documento='DPI_CUI' AND d.numero=:cui
+        )`,
         {
           cui: filtros.cui.replace(/\D/g, ""),
         },
@@ -565,6 +620,6 @@ export class BeneficiariasRepository {
         fechaNacimiento: filtros.fechaNacimiento,
       });
     }
-    return consulta.getMany();
+    return consulta.getRawMany<PerfilBasicoFila>();
   }
 }

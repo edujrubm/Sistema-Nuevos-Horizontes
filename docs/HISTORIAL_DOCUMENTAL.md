@@ -28,6 +28,37 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-08 — Traspaso local de B.1 y captura de fichas
+
+- Alcance: inventario, aplicación parcial de la matriz, asignaciones vigentes, firma por cuenta, Guardería, captura de Ficha Inicial, Medicina y Psicología, y API de correcciones.
+- Decisiones: D-04 y acuerdos de autorización registrados en `DECISIONES_Y_DUDAS.md`. Plan de continuidad en `PLANES_TECNICOS.md` y evidencia en `VERIFICACION_CALIDAD.md`.
+- Rama y publicación: trabajo sin confirmar en `main`, base `e5c465f`. Este traspaso no incluye commit ni push. Las entradas de Neon de este historial corresponden a operaciones anteriores.
+- Pendientes: completar Ficha Inicial y Psicología, integrar correcciones en la interfaz y terminar la comprobación por operación de B.1.
+
+### 2026-12-08 — Neon: protecciones de asignaciones adicionales
+
+- Ambiente: `nuevos_horizontes_refactor_pruebas_20261207`. Responsable: Julio Tzicap; aplicación por asistente autorizada expresamente en chat.
+- Origen: main e5c465f con cambios locales; script `protecciones-asignaciones.sql` fuera del manifiesto, SHA-256 `9b12d31c18aa01cca4136a58da554394198b636fe3b27b4a72c7dd81532601e1`. No reaplicar; pendiente versionar con numeración coordinada y evidencia completa D-01.
+- Previo: inspección de funciones existentes `auditar` e `impedir_borrado`; ensayo DDL con rollback aprobado. Respaldo y ventana no acreditados; el script no forma parte del manifiesto y no se validó mediante su verificador.
+- Resultado: aplicado. Triggers comprobados: `auditoria`, `sin_borrado`, `validar_asignacion`. Se exige actor activo con capacidad `asignar:roles_ambitos`, autor coherente y área compatible; se conserva la asignación histórica y se permite únicamente revocación auditada. El rol principal heredado no se modifica.
+- No se insertaron asignaciones ni se modificaron cuentas, expedientes o datos clínicos. Pendiente prueba funcional de triggers con datos aislados y cierre de integración B; la existencia de triggers no acredita sus resultados en todos los casos.
+
+### 2026-12-08 — Neon: creación persistente de asignaciones de Seguridad
+
+- Ambiente: `nuevos_horizontes_refactor_pruebas_20261207`. Responsable: Julio Tzicap; ejecución por asistente con autorización expresa posterior al ensayo revertido.
+- Origen: main e5c465f y script local `asignaciones-seguridad-propuesta.sql`, SHA-256 `c1fc5c7cc58438672e5dbffeec8359207bc472ab49e600550b3850c56c312953`. Pendiente incorporar copia exacta al inventario con numeración coordinada; no reaplicar.
+- Previo: ausencia de tabla comprobada; ensayo anterior con rollback exitoso. Respaldo y ventana no acreditados. El script aún no pertenece al manifiesto; verificador de inventario no aplicado a este archivo.
+- Resultado: aplicada con COMMIT. Verificación posterior: `to_regclass` devuelve `new_horizons.usuario_rol_asignacion`. Se crean la tabla, sus restricciones y tres índices; sin backfill ni cambios de catálogos, usuarios o expedientes.
+- Incidencias y siguiente acción: estructura básica creada; completar evidencia de índices y restricciones, auditoría y políticas de asignación, integración ORM y pruebas antes de habilitar el flujo. No acredita cierre de B ni preparación productiva.
+
+### 2026-12-08 — Neon: ensayo revertido de estructura de asignaciones
+
+- Ambiente: `nuevos_horizontes_refactor_pruebas_20261207`. Responsable: Julio Tzicap, ejecución autorizada en chat mediante asistente.
+- Origen: main, e5c465f, con cambios locales. Borrador fuera del manifiesto: `asignaciones-seguridad-propuesta.sql`, SHA-256 `4a9878ba021950149646c830db908005911026a7fc7230d872165a131fed6134`.
+- Operación: ejecución literal del borrador con BEGIN/ROLLBACK; no se cambió a COMMIT. No se invocó aplicación de migración ni verificador del manifiesto, al no formar parte del inventario. Respaldo/ventana para despliegue persistente no acreditados; no se realizó despliegue persistente.
+- Resultado: PostgreSQL aceptó el DDL y revirtió la transacción. Consulta posterior `to_regclass` devolvió NULL: la tabla no quedó creada. No se insertaron usuarios ni registros institucionales.
+- Pendiente: completar auditoría, restricciones, pruebas y revisión antes de incorporar una migración definitiva. Este ensayo no cierra B ni acredita funcionamiento productivo.
+
 ### 2026-12-07 — Instalación en Neon aislado y primeras pruebas
 
 - Responsable de ejecución: Codex, con autorización del usuario en el chat. Ventana aproximada de 16:28 a 16:44 en `America/Guatemala`.

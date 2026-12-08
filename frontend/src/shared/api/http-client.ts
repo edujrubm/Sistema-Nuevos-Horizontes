@@ -6,6 +6,7 @@ import {
 } from "@/modules/auth/auth-storage";
 
 export interface ApiRequestOptions {
+  responseType?: "pdf";
   timeoutMs?: number;
   baseUrl?: string;
 }
@@ -18,7 +19,7 @@ export async function apiRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
-  headers.set("Accept", "application/json");
+  headers.set("Accept", options.responseType === "pdf" ? "application/pdf" : "application/json");
   if (
     init.body &&
     !(init.body instanceof FormData) &&
@@ -52,6 +53,18 @@ export async function apiRequest<T>(
       signal: controller.signal,
       credentials: "same-origin",
     });
+    if (response.ok && options.responseType === "pdf") {
+      if (response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/pdf") {
+        throw new ApiError({
+          estado: response.status,
+          codigo: "PDF_INVALIDO",
+          mensaje: "No se recibió un archivo PDF válido.",
+          errores: [],
+          idSolicitud: "no-disponible",
+        });
+      }
+      return await response.blob() as T;
+    }
     const payload: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
       if (response.status === 401 && token) {

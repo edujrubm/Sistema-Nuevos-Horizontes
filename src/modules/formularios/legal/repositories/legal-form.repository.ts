@@ -1,3 +1,4 @@
+import { validarDetalleParaConfirmar } from "../../shared/validar-detalle-para-confirmar";
 import { Injectable, InternalServerErrorException } from "@nestjs/common";
 import { DataSource, In, MoreThan, Not } from "typeorm";
 
@@ -401,6 +402,11 @@ export class LegalFormRepository implements FormularioAdapter {
 
       if (header.version !== version) {
         return result("CONFLICTO_VERSION");
+      }
+
+      if (target === "CONFIRMADO") {
+        const detalle = await manager.getRepository(FichaLegal).findOneBy({ formularioId: id });
+        validarDetalleParaConfirmar("LEGAL", { ...detalle });
       }
 
       await manager

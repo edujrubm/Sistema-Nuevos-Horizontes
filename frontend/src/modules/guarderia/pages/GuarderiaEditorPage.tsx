@@ -76,6 +76,12 @@ export function GuarderiaEditorPage() {
   );
   const editor = useGuarderiaEditor(beneficiariaId, fichaId);
   const child = children.datos?.datos.find((n) => n.ninoId === editor.ninoId);
+  const nacimiento = child?.fechaNac;
+  const ingreso = editor.detail.fechaIngreso;
+  const edad = nacimiento && typeof ingreso === "string" && ingreso >= nacimiento
+    ? Number(ingreso.slice(0, 4)) - Number(nacimiento.slice(0, 4))
+      - Number(ingreso.slice(5) < nacimiento.slice(5))
+    : undefined;
   const options = (field: string) =>
     field === "etniaId"
       ? (catalogs.datos?.etnias ?? [])
@@ -274,6 +280,12 @@ export function GuarderiaEditorPage() {
                   </span>
                 </label>
                 <label>
+                  Edad al ingreso
+                  <span className="readonly">
+                    {edad === undefined ? "Sin registrar" : `${edad} años`}
+                  </span>
+                </label>
+                <label>
                   Dirección
                   <span className="readonly">
                     {String(
@@ -349,6 +361,16 @@ export function GuarderiaEditorPage() {
                                 )?.nombre ?? "Sin registrar")
                               : String(editor.detail[field] ?? "Sin registrar")}
                       </span>
+                    ) : field.startsWith("excepcion") ? (
+                      <select
+                        {...accessibility(`detalle.${field}`)}
+                        value={String(editor.detail[field] ?? "")}
+                        onChange={(event) => change(field, event.target.value)}
+                      >
+                        <option value="">Datos completos</option>
+                        <option value="No aplica">No aplica</option>
+                        <option value="No disponible">No disponible</option>
+                      </select>
                     ) : field === "padeceEnfermedad" ? (
                       <select
                         {...accessibility(`detalle.${field}`)}
