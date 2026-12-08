@@ -53,6 +53,12 @@ Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/0
 
 **P0 pendiente.** Documentos, Albergue, Medicina y Social ya exigen sesión en sus controladores. Falta revisar la protección de entrada de las demás rutas y la autorización dinámica de todos los módulos. También se debe revisar la composición de guards y los endpoints del motor compartido con B. Un rechazo de autenticación ni un HTTP 500 acredita autorización por expediente.
 
+### Fuentes vigentes de datos generales para Medicina
+
+En refactor de pruebas, `v_identidad_formulario` es la fuente histórica por formulario para nombre, documento, fecha de nacimiento y edad al atender. El repositorio de Medicina ya la consume. `consulta_medica` enlaza el detalle clínico por `formulario_id`.
+
+La tabla más parecida a la retirada `datos_generales_atencion` es `ficha_atencion_foto_demografica`. Conserva escolaridad, ocupación, estado civil y geografía mediante `ficha_atencion_id`; el recorrido desde una ficha médica sólo coincide por expediente y requiere una regla aprobada para elegir la fotografía. `beneficiaria` y `residencia` ofrecen campos vigentes, con otra semántica temporal. No se encontró una fuente histórica por consulta médica que reemplace el bloque completo ni una tabla de familiares médicos equivalente: los vínculos vigentes están separados por finalidad. D-19 sigue pendiente para los dos campos de respuesta.
+
 ### Pendientes del Frente C que requieren otros frentes
 
 GitHub mantiene `main` en `e5c465f`. Las referencias remotas de Ficha Inicial, Beneficiarias y la entrega de Seguridad consultadas no contienen commits posteriores a esa base. El Frente C sigue pendiente de una entrega de integración de A/B.
