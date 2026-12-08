@@ -120,7 +120,9 @@ describe("Social: páginas propias", () => {
       .spyOn(socialApi, "save")
       .mockResolvedValue({ ...draft, version: 4 });
     mount();
-    await screen.findByLabelText("Composición familiar");
+    fireEvent.change(await screen.findByLabelText("Composición familiar"), {
+      target: { value: "Composición sintética modificada" },
+    });
     await userEvent.click(
       screen.getByRole("button", { name: "Guardar borrador" }),
     );
@@ -128,7 +130,7 @@ describe("Social: páginas propias", () => {
       expect(save).toHaveBeenCalledWith(
         "20",
         3,
-        { dependenciaEconomica: null },
+        expect.objectContaining({ dependenciaEconomica: null }),
         "2026-11-13T15:00:00.000Z",
         "1",
       ),
@@ -168,16 +170,19 @@ describe("Social: páginas propias", () => {
     mount();
     await screen.findByLabelText("Composición familiar");
     await userEvent.click(screen.getByRole("button", { name: "5 Cierre" }));
-    expect(
-      screen.getByRole("button", { name: "Confirmar ficha" }),
-    ).toBeDisabled();
-    await userEvent.click(screen.getByRole("checkbox"));
+    expect(confirm).not.toHaveBeenCalled();
     await userEvent.click(
-      screen.getByRole("button", { name: "Confirmar ficha" }),
+      screen.getByRole("button", { name: "Revisar y confirmar" }),
+    );
+    expect(confirm).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirmar definitivamente" }),
     );
     await waitFor(() => expect(confirm).toHaveBeenCalledWith("20", 3));
     expect(
-      await screen.findByText("Registro en modo de consulta."),
+      await screen.findByText(
+        "La información se muestra en modo de solo lectura.",
+      ),
     ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Adjuntar PDF firmado" }),
@@ -268,11 +273,16 @@ describe("Social: páginas propias", () => {
       totalFichas: 1,
       totalRiesgos: null,
     });
-    mount("/beneficiarias/100/social", true);
-    expect(
-      await screen.findByRole("link", { name: "Continuar" }),
-    ).toHaveAttribute("href", "/beneficiarias/100/social/20");
+    const router = mount("/beneficiarias/100/social", true);
     expect(await screen.findByText("Pendiente de catálogo")).toBeVisible();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Continuar" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        "/beneficiarias/100/social/20",
+      ),
+    );
   });
   it("descarte exige motivo y envía la versión vigente", async () => {
     vi.spyOn(socialApi, "list").mockResolvedValue({
@@ -293,13 +303,13 @@ describe("Social: páginas propias", () => {
       await screen.findByRole("button", { name: "Descartar borrador" }),
     );
     expect(
-      screen.getByRole("button", { name: "Confirmar descarte" }),
+      screen.getByRole("button", { name: "Descartar definitivamente" }),
     ).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Motivo del descarte"), {
       target: { value: " Ensayo de descarte " },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Confirmar descarte" }),
+      screen.getByRole("button", { name: "Descartar definitivamente" }),
     );
     await waitFor(() =>
       expect(discard).toHaveBeenCalledWith("20", 3, "Ensayo de descarte"),
@@ -323,8 +333,8 @@ it("Social señala fecha y profesional inválidos sin enviar cambios", async () 
   fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
     target: { value: "0" },
   });
-  fireEvent.submit(
-    screen.getByRole("button", { name: "Guardar borrador" }).closest("form")!,
+  await userEvent.click(
+    screen.getByRole("button", { name: "Guardar borrador" }),
   );
   await waitFor(() =>
     expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute(
