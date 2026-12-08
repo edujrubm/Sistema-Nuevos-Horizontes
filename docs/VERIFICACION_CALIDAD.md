@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — nacimiento de Albergue desde React
+
+En Chrome una cuenta sintética de coordinación seleccionó una estancia preparada, completó el formulario de nacimiento y confirmó el registro. Nest respondió HTTP 201 y React mostró el mensaje de éxito. En Neon aislado se verificó el vínculo del niño sintético con la estancia y con el expediente de la beneficiaria. Se cerró la estancia mediante el repositorio y se comprobó el egreso del acompañante. Los registros sintéticos permanecen en el laboratorio.
+
 ## Frente C — salida temporal y retorno de Albergue desde React
 
 Chrome, Nest y Neon aislado. Con una cuenta sintética de coordinación y una estancia preparada por el repositorio, se registró una salida temporal con destino y persona externa identificada. React mostró la salida pendiente. Al confirmar el retorno, desapareció del listado de pendientes. Las dos escrituras devolvieron HTTP 201. Se verificó en PostgreSQL un movimiento con ambos tiempos y dos revisiones auditadas. La estancia sintética se egresó al finalizar la prueba.
