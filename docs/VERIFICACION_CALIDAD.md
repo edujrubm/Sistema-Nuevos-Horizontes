@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Frente C — asignación interna de Albergue desde React
+
+- Chrome, Nest y Neon aislado: coordinación registró una salida con una cuenta interna sintética y confirmó el retorno. Ambas escrituras devolvieron HTTP 201. PostgreSQL conservó el identificador de la cuenta interna, el nombre de persona externa nulo, los tiempos y las dos revisiones de auditoría. La estancia sintética se egresó al finalizar.
+- Suite Jest de backend: 25 suites aprobadas y tres omitidas, 112 pruebas aprobadas y ocho omitidas. Las pruebas en el navegador se ejecutaron por separado.
+
 ## Frente C — nacimiento de Albergue desde React
 
 En Chrome una cuenta sintética de coordinación seleccionó una estancia preparada, completó el formulario de nacimiento y confirmó el registro. Nest respondió HTTP 201 y React mostró el mensaje de éxito. En Neon aislado se verificó el vínculo del niño sintético con la estancia y con el expediente de la beneficiaria. Se cerró la estancia mediante el repositorio y se comprobó el egreso del acompañante. Los registros sintéticos permanecen en el laboratorio.
