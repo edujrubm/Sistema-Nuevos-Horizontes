@@ -55,6 +55,10 @@ Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/0
 
 ### Pendientes del Frente C que requieren otros frentes
 
+GitHub mantiene `main` en `e5c465f`. Las referencias remotas de Ficha Inicial, Beneficiarias y la entrega de Seguridad consultadas no contienen commits posteriores a esa base. El Frente C sigue pendiente de una entrega de integración de A/B.
+
+**Punto de integración con B.** `BeneficiariaAmbitoGuard` lee `params.id` como beneficiaria y `AmbitoGuard` requiere un parámetro de expediente y un área explícita. Ambos cotejan asignación vigente. Refactor de pruebas contiene las columnas de `asignacion_expediente` que ambos consultan. En las rutas que reciben ficha, documento, entrada evolutiva o estancia, B y C necesitan acordar la resolución del expediente y área desde el registro. Para correcciones existe `autorizacion_modificacion_ficha` con solicitante, formulario, vencimiento y revocación. Sigue pendiente integrar esa verificación en la misma escritura auditada y comprobar el alcance por rol.
+
 | Dependencia | Trabajo pendiente |
 | --- | --- |
 | A · Admisión | Restablecer `buscar-coincidencias` para completar el ingreso de Albergue. Publicar el contexto de beneficiaria, expediente, niñez e identidad histórica. Validar la inscripción de Guardería con ese contexto y acordar la captura de paternidad sin nombre y la corrección de una identidad compartida (D-22). |
