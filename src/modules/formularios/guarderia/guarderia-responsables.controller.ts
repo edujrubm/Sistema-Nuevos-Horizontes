@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  UseGuards,
   Get,
   Param,
   Patch,
@@ -12,9 +13,12 @@ import { ListaDto } from "../../../common/dto/pagina.dto";
 import { GuardarResponsableGuarderiaDto } from "./dto/responsable-guarderia.dto";
 import { GuarderiaResponsablesService } from "./guarderia-responsables.service";
 
+import { JwtAuthGuard } from "../../seguridad/guards/jwt-auth.guard";
+
 @Controller(
   "v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables",
 )
+@UseGuards(JwtAuthGuard)
 export class GuarderiaResponsablesController {
   constructor(private readonly service: GuarderiaResponsablesService) {}
   @Get() listar(

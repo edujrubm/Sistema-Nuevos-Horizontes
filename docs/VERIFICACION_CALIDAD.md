@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — autenticación de Guardería
+
+La API compiló y arrancó con Neon aislado en solo lectura. Ocho operaciones de perfiles, fichas, paternidad y responsables devolvieron 16 rechazos HTTP 401 esperados al probarlas sin sesión y con token inválido. La comprobación cubre los controladores propios de Guardería. Siguen pendientes el acceso por expediente y rol, la persistencia de responsables y los accesos a través del motor común.
+
 ## Frente C — cambio de estancia en egresos y nacimientos
 
 Las pruebas verificaron que al cambiar de estancia se limpia el motivo de egreso o la captura de nacimiento y se exige confirmar nuevamente. Pasaron las 18 pruebas dirigidas de Albergue y el chequeo de tipos. El registro de nacimiento se repitió en Chrome con HTTP 201 y vínculos a expediente y estancia comprobados en Neon aislado. Se cerró el caso sintético al finalizar.
