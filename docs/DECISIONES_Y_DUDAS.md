@@ -354,12 +354,13 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 
 ### D-19 — Bloques heredados del listado de Medicina
 
-- Estado: pendiente. Responsable de decidir: equipo de Medicina con los frentes A y C.
+- Estado: confirmada para el contrato propio de Medicina por el usuario responsable del proyecto.
 - Fecha de registro: 2026-12-08.
 - Contexto: `datos_generales_atencion` se retiró en 038 y `familiar_declarado` en 041. La respuesta propia de Medicina declara todavía `datosGenerales` y `familiaresDeclarados`. El resumen mínimo ya usa la identificación vigente. El listado real en Neon sigue fallando al intentar leer las tablas retiradas.
 - Pregunta para el equipo: ¿se retiran esos dos campos del contrato de Medicina, conservando fotografía histórica y detalle clínico, o se acuerda una fuente y alcance autorizados para mantenerlos?
 - Impacto: queda pendiente completar los listados médicos. Evitar llenar los bloques con datos del perfil actual o con respuestas vacías que oculten la falta de una fuente.
-- Resolución: pendiente.
+- Resolución (2026-12-08): retirar `datosGenerales` y `familiaresDeclarados`. Conservar identidad histórica de `v_identidad_formulario` y detalle de `consulta_medica`. La aprobación no cubre autorización por expediente (D-17).
+- Implementación: repositorio, tipo de respuesta, pruebas y README de Medicina. Sin cambios de esquema.
 
 ### D-20 — Resumen de hijas e hijos en Psicología de mujeres
 

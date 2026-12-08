@@ -8,15 +8,6 @@ import {
   TipoFichaMedica,
 } from '../views/medicina.responses';
 
-interface FichaMedicaRow extends Omit<
-  FichaMedica,
-  'datosGenerales' | 'familiaresDeclarados' | 'detalle'
-> {
-  datosGenerales: Record<string, unknown> | null;
-  familiaresDeclarados: Record<string, unknown>[];
-  detalle: Record<string, unknown>;
-}
-
 const CAMPOS_COMUNES = [
   'motivoConsulta',
   'historiaEnfermedadActual',
@@ -162,7 +153,7 @@ export class MedicinaRepository {
     filtroSujeto: string,
     parametros: [string, string | null, number],
   ): Promise<FichaMedica[]> {
-    const rows = await this.dataSource.query<FichaMedicaRow[]>(
+    const rows = await this.dataSource.query<FichaMedica[]>(
       `
         SELECT
           fa.id::text AS "id",
@@ -187,23 +178,12 @@ export class MedicinaRepository {
           ) AS "capturadoPor",
           fa.creado_en AS "creadoEn",
           fa.actualizado_en AS "actualizadoEn",
-          to_jsonb(dga) - 'formulario_id' AS "datosGenerales",
-          COALESCE(
-            (
-              SELECT jsonb_agg(to_jsonb(fd) - 'formulario_id' ORDER BY fd.id)
-              FROM new_horizons.familiar_declarado fd
-              WHERE fd.formulario_id = fa.id
-            ),
-            '[]'::jsonb
-          ) AS "familiaresDeclarados",
           to_jsonb(cm) - 'formulario_id' AS detalle
         FROM new_horizons.formulario_area fa
         INNER JOIN new_horizons.consulta_medica cm
           ON cm.formulario_id = fa.id
         INNER JOIN new_horizons.v_identidad_formulario identidad
           ON identidad.formulario_id = fa.id
-        LEFT JOIN new_horizons.datos_generales_atencion dga
-          ON dga.formulario_id = fa.id
         INNER JOIN new_horizons.empleado profesional
           ON profesional.id_empleado = fa.profesional_id
         INNER JOIN new_horizons.usuario cuenta_capturista
@@ -220,16 +200,10 @@ export class MedicinaRepository {
     return rows.map((row) => this.presentarFicha(row));
   }
 
-  private presentarFicha(row: FichaMedicaRow): FichaMedica {
+  private presentarFicha(row: FichaMedica): FichaMedica {
     return {
       ...row,
       identidadAlAtender: this.toCamelCaseDeep(row.identidadAlAtender),
-      datosGenerales: row.datosGenerales
-        ? this.toCamelCaseDeep(row.datosGenerales)
-        : null,
-      familiaresDeclarados: this.toCamelCaseDeep(
-        row.familiaresDeclarados,
-      ) as Record<string, unknown>[],
       detalle: this.presentarDetalle(row.tipo, row.detalle),
     };
   }

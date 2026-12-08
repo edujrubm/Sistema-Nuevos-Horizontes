@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — listados de Medicina compatibles con Neon
+
+Tras retirar los dos bloques de D-19, aprobaron las dos consultas de historial en refactor de pruebas en solo lectura. En Neon aislado, mujer, adolescente y niñez devolvieron la identidad histórica y el detalle clínico sintéticos y se comprobó la reversión. La API compiló y pasaron cinco pruebas de Medicina. La validación se hizo en repositorio. La autorización efectiva de los endpoints sigue pendiente de D-17.
+
 ## Frente C — recarga e historiales de Medicina
 
 - Los editores de Medicina de beneficiarias y niñez mantienen el bloqueo hasta recuperar la versión vigente. La regresión de beneficiarias verificó que una consulta fallida conserva el borrador y una posterior lectura correcta lo reemplaza sin repetir la escritura. Pasaron 11 pruebas dirigidas y el chequeo de tipos web.
