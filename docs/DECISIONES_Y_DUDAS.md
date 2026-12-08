@@ -376,6 +376,8 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Contexto: 041 retiró `documento_area.formulario_id` y exige expediente y área. La firma se vincula en sentido inverso mediante `formulario_area.firma_documento_id`. El contrato de carga de React y API aún exige `formularioId`.
 - Pregunta para el equipo: ¿acordamos una carga documental por expediente y área con una operación separada para vincular la firma, o una transición en la que `formularioId` sólo sirva como contexto de captura? Confirmar también cómo determinar el alcance del listado de Guardería cuando la inscripción corresponde a un niño concreto.
 - Impacto: DTO, respuesta de carga, filtros, vinculación de firmas y recorrido de pantalla. En ambos casos el versionado se restringe al mismo expediente y área conforme a 041. D-17 sigue rigiendo la autorización.
+- Evidencia en refactor de pruebas: la clave de versiones exige el mismo expediente y área. Los triggers de firma y autorización de formularios están habilitados. Actualizar la referencia de firma sobre una ficha previamente confirmada requiere autorización vigente de coordinación, incluso si el PDF ya está cargado.
+- Propuesta para validación: mantener temporalmente `formularioId` como contexto de captura para los enlaces de Social y Guardería. Persistir el PDF y sus versiones por expediente y área. Separar el vínculo de firma, que exige la autorización propia de la modificación de ficha. El alcance de consulta de Guardería debe quedar explícito antes de usar el listado nuevo.
 - Resolución: pendiente.
 
 ### D-22 — Captura de paternidad con identidad compartida

@@ -59,6 +59,10 @@ En refactor de pruebas, `v_identidad_formulario` es la fuente histórica por for
 
 La tabla más parecida a la retirada `datos_generales_atencion` es `ficha_atencion_foto_demografica`. Conserva escolaridad, ocupación, estado civil y geografía mediante `ficha_atencion_id`; el recorrido desde una ficha médica sólo coincide por expediente y requiere una regla aprobada para elegir la fotografía. `beneficiaria` y `residencia` ofrecen campos vigentes, con otra semántica temporal. No se encontró una fuente histórica por consulta médica que reemplace el bloque completo ni una tabla de familiares médicos equivalente: los vínculos vigentes están separados por finalidad. D-19 aprobó retirar ambos campos del contrato.
 
+### Carga documental y vínculo de firma
+
+Refactor de pruebas confirma que las versiones de un documento conservan expediente y área. Social y Guardería todavía abren la carga con un identificador de ficha, que puede conservarse como contexto si se aprueba D-21. Vincular el PDF a una ficha por `firma_documento_id` es una modificación de esa ficha. En una ficha previamente confirmada, el trigger exige autorización vigente. El contrato de consulta de Guardería debe preservar el alcance del niño y de su inscripción.
+
 ### Pendientes del Frente C que requieren otros frentes
 
 GitHub mantiene `main` en `e5c465f`. Las referencias remotas de Ficha Inicial, Beneficiarias y la entrega de Seguridad consultadas no contienen commits posteriores a esa base. El Frente C sigue pendiente de una entrega de integración de A/B.
