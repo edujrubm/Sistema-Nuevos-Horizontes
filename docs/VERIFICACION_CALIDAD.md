@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — cambio de estancia en egresos y nacimientos
+
+Las pruebas verificaron que al cambiar de estancia se limpia el motivo de egreso o la captura de nacimiento y se exige confirmar nuevamente. Pasaron las 18 pruebas dirigidas de Albergue y el chequeo de tipos. El registro de nacimiento se repitió en Chrome con HTTP 201 y vínculos a expediente y estancia comprobados en Neon aislado. Se cerró el caso sintético al finalizar.
+
 ## Frente C — cambio de estancia en el formulario de salida
 
 - La prueba de React confirmó que al seleccionar otra estancia se limpian el destino y la persona asignada, y que el registro queda deshabilitado hasta volver a capturarlos. Pasaron 17 pruebas de Albergue y el chequeo de tipos. Se repitió en Chrome el recorrido autorizado de salida con cuenta interna y retorno, con dos HTTP 201 y dos revisiones comprobadas en Neon aislado. La estancia sintética se egresó al finalizar.

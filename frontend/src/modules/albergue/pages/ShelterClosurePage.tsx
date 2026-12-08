@@ -48,6 +48,7 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
     () => (staysQuery.data?.datos ?? []).filter((stay) => !stay.fechaEgreso),
     [staysQuery.data],
   );
+  const selectedStay = activeStays.find((stay) => stay.id === stayId);
   const egressMutation = useMutation({
     retry: false,
     mutationFn: () => closeShelterStay(stayId, reason.trim()),
@@ -87,7 +88,7 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
       ? "El DPI/CUI debe tener 13 dígitos."
       : undefined;
   const canRegisterBirth = Boolean(
-    stayId && name.trim() && birthDate && !birthDateError && !cuiError,
+    selectedStay && name.trim() && birthDate && !birthDateError && !cuiError,
   );
 
   return (
@@ -131,7 +132,9 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
                   value={stayId}
                   onChange={(event) => {
                     setStayId(event.target.value);
+                    setReason("");
                     setEgressConfirmation(false);
+                    egressMutation.reset();
                   }}
                   required
                 >
@@ -182,6 +185,7 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
                     className="button danger"
                     type="button"
                     disabled={
+                      !selectedStay ||
                       !reason.trim() ||
                       !egressConfirmation ||
                       egressMutation.isPending
@@ -224,7 +228,13 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
                   value={stayId}
                   onChange={(event) => {
                     setStayId(event.target.value);
+                    setName("");
+                    setBirthDate("");
+                    setCui("");
+                    setGender("");
+                    setRecognized(false);
                     setBirthConfirmation(false);
+                    birthMutation.reset();
                   }}
                   required
                 >
