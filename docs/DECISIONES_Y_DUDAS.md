@@ -42,6 +42,86 @@ pendiente: deben elevar su pregunta al equipo responsable.
 
 ## Dudas abiertas
 
+### D-23 — Opciones del período de agresión
+
+- Estado: confirmada; implementación local pendiente de despliegue.
+- Responsable: usuario responsable del proyecto, respuesta explícita del 2026-12-08.
+- Contexto: `duracion_agresion` existe, pero la instalación limpia no carga opciones.
+- Resolución: se confirman «Varios días», «Varios meses», «Varios años» y «Otro». La selección se resuelve por catálogo; Otro utiliza `detalle_otra_duracion_agresion` sin guardar estos datos en JSONB. La 057 carga únicamente opciones ausentes; no elimina ni reclasifica registros existentes.
+- Archivos: `057_catalogo_duracion_agresion.sql`, manifiesto y prueba de Admisión en PostgreSQL desechable. No se autoriza en esta entrega su aplicación a un ambiente compartido.
+
+### D-22 — Narrativas canónicas y seguimiento de Ficha Inicial
+
+- Estado: confirmada; implementación local pendiente de despliegue.
+- Responsable: usuario responsable del proyecto; respuesta explícita del 2026-12-08.
+- Resolución: «Historia del último episodio» es la narrativa de análisis de riesgo; «Plan de seguridad inmediato» es plan de seguridad; «Evaluación del estado actual» es entrevista inicial. Los nombres anteriores no representan textos adicionales. El usuario añade «y un texto de seguimiento» y confirma que se guarda en el JSONB narrativo de secciones (tabla vigente `ficha_atencion_seccion`, antes `ficha_inicial_seccion`). No genera una entrada evolutiva. El nombre de quien entrevista se consulta desde la cuenta creadora, conforme a la vista existente.
+- Implementación autorizada: alias de compatibilidad para episodio/evaluación, rechazo de textos contradictorios para una misma narrativa y nueva migración 056 para admitir `seguimiento.detalle` en la sección narrativa. No se modifican migraciones aplicadas ni se despliega a la base compartida.
+- Archivos: `narrativas-ficha.ts`, repositorios de Ficha Inicial, `056_seguimiento_narrativo_inicial.sql`, manifiesto y pruebas de Admisión.
+
+### D-21 — Categorías residenciales separadas
+
+- Estado: confirmada; implementación local pendiente de integración cliente.
+- Responsable de decidir: usuario responsable del proyecto.
+- Fecha de registro: 2026-12-08.
+- Contexto: el contrato anterior combinaba colonia/barrio y asentamiento/zona, aunque la persistencia los distingue.
+- Resolución: respuesta explícita del usuario «Sí, cuatro campos separados». El contrato backend utiliza `colonia`, `barrioPopular`, `asentamiento` y `zona`, sin asignar por inferencia los campos combinados. Se conservan las otras categorías aprobadas y la fotografía de cada ficha. Archivos: `identificacion-categorias.repository.ts`, entidad de fotografía/categorías, integración y prueba de Admisión.
+
+### D-20 — Semanas de gestación en Ficha Inicial
+
+- Estado: confirmada; implementación local parcial.
+- Responsable de decidir: equipo de atención y responsable del proyecto.
+- Fecha de registro: 2026-12-08.
+- Contexto: el contrato de Admisión presenta `tiempoGestacionSemanas`; el esquema consolidado revisado registra gestación y lactancia, pero no incluye una columna equivalente para semanas, y las secciones JSON admiten únicamente narrativas concretas.
+- Decisión requerida: confirmar si se debe capturar el dato y su ubicación estructurada, rango y tratamiento cuando no se conoce.
+- Opciones consideradas: aprobar una estructura y validación nuevas; o retirar el campo de la captura actual. No se infiere un rango ni se descarta el dato silenciosamente.
+- Impacto: contrato, migración, guardado, reapertura, reportes y pruebas. La persistencia de semanas queda bloqueada.
+- Evidencia: `frontend/src/modules/admission/config/admission-pages.ts` y migraciones 038 y 043.
+- Pregunta para el equipo: ¿debe registrarse el número de semanas, dónde y con qué rango y opcionalidad?
+- Resolución (2026-12-08; responsable: usuario responsable del proyecto): no se capturan semanas de gestación en Ficha Inicial. El backend rechaza el campo en solicitudes nuevas sin guardarlo; no se modifica Psicología ni se borran datos históricos. Archivos: `src/modules/ficha-inicial/ficha-inicial.service.ts` y sus pruebas. La interfaz de Admisión queda pendiente de coordinación fuera del alcance backend.
+
+### D-19 — Fechas del apoyo previo en Ficha Inicial
+
+- Estado: confirmada; implementación local pendiente de despliegue.
+- Responsable de decidir: equipo de atención y usuario responsable del proyecto.
+- Fecha de registro: 2026-12-08.
+- Contexto: el contrato de apoyo previo expone una fecha, mientras la migración 043 exige fecha de inicio y fecha de fin cuando se confirma una ficha con apoyo previo.
+- Decisión requerida: definir cómo se capturan o interpretan ambas fechas sin inventar información.
+- Opciones consideradas: capturar inicio y fin independientes; o establecer explícitamente que la fecha única representa ambas. Mantener el borrador incompleto hasta que se conozcan las fechas es otra opción.
+- Impacto: contrato, persistencia, validación de confirmación y tratamiento de datos históricos; la parte dependiente permanece bloqueada.
+- Evidencia: `database/migrations/043_ficha_estructurada_consolidada.sql` (`apoyo_previo_ficha` y `validar_apoyo_previo_confirmado`); contrato de Admisión.
+- Pregunta para el equipo: ¿se registran dos fechas independientes, o la fecha actual representa inicio y fin? ¿Qué ocurre si se desconoce alguna?
+- Resolución (2026-12-08; responsable: usuario responsable del proyecto): el apoyo previo tiene una sola fecha. La aplicación la conserva en `fecha_inicio` como columna técnica histórica; no inventa ni modifica una fecha de fin. La 055 adapta la validación y conserva `fecha_fin` histórica. Archivos: migración 055, manifiesto, repositorio de datos estructurados y pruebas asociadas.
+
+### D-18 — Ejecución de la semilla sintética con documentos
+
+- Estado: confirmada y ejecutada en la base de pruebas el 2026-12-07; ver HISTORIAL_DOCUMENTAL.md.
+- Responsable de decidir: usuario responsable del proyecto.
+- Fecha de registro: 2026-12-07.
+- Contexto: el usuario solicita aplicar 001_persona1_datos_sinteticos.sql. La base configurada es nuevos_horizontes_refactor_pruebas_20261207 y no contiene los perfiles/fichas de esa semilla. La cuenta configurada como actor no existe activa. La versión actual del SQL crea cinco DPI ficticios, aunque el acuerdo anterior de capacitación describía perfiles sin documentos de identidad.
+- Decisión requerida: identificar una cuenta activa que asuma la auditoría de la carga y autorizar expresamente la versión con DPI ficticios o solicitar su exclusión.
+- Opciones consideradas: ejecutar la semilla actual con documentos ficticios y actor indicado; o adaptar su alcance a perfiles sin documentos antes de ejecutarla. No crear ni suplantar cuentas para resolver el actor.
+- Impacto: carga de cinco perfiles, expedientes, borradores, documentos y fotografías; auditoría de la operación.
+- Evidencia: database/seeds/001_persona1_datos_sinteticos.sql; consulta de solo lectura del 2026-12-07, sin escrituras.
+- Pregunta para el equipo: ¿qué cuenta activa debe ser el actor y se autoriza esta versión con cinco DPI ficticios?
+- Resolución (2026-12-07; responsable: usuario responsable del proyecto): autoriza expresamente la semilla actual con sus DPI ficticios e informa haber activado un usuario auditor. La configuración actual identifica a `manuel_dominguez`; verificar su estado activo antes de la carga. Se autoriza únicamente la semilla 001 en `nuevos_horizontes_refactor_pruebas_20261207`, sin crear cuentas ni aplicar migraciones adicionales. Evidencia de ejecución en `HISTORIAL_DOCUMENTAL.md`.
+
+### D-17 — Campos múltiples y documento usado en Admisión
+
+- Estado: confirmada; implementación local y despliegue pendientes de verificación.
+- Responsable de decidir: usuario responsable del proyecto y equipo de atención.
+- Fecha de registro: 2026-12-07.
+- Contexto: el bloque A pide limitar campos múltiples sin enumerarlos. La migración 042 admite varios documentos del mismo tipo por beneficiaria; el contrato heredado expone un solo CUI y no recibe el ID del documento que se corrige.
+- Decisión requerida: identificar los campos de selección única y definir cómo se selecciona el documento de una atención o corrección cuando hay varios DPI/CUI.
+- Opciones consideradas: corregir el documento identificado conservando auditoría; o añadir otro documento y seleccionar explícitamente el usado en la atención. No elegir por orden de ID o fecha sin acuerdo.
+- Impacto: DTO de identificación/corrección, lectura del perfil, fotografía de la atención y validación de selecciones múltiples. La corrección ambigua debe permanecer sin implementar hasta resolver su contrato.
+- Evidencia: bloque A de PLANES_TECNICOS.md, tabla documento_identificacion_beneficiaria y fotografía de 042_integridad_historia_consolidada.sql.
+- Pregunta para el equipo: ¿qué campos admiten exactamente una selección y cómo identifica el cliente el documento usado o corregido cuando existe más de uno del mismo tipo?
+- Resolución: ver las respuestas confirmadas y la unicidad final registradas a continuación.
+
+- Resolución parcial (2026-12-07; responsable: usuario responsable del proyecto, respuesta explícita en este chat): todos los campos con catálogo admiten una sola selección actual, incluidos etnia y tipo de violencia. Conservar infraestructura e historia. Se prioriza el DPI, permitiendo registrar mediante pasaporte. La respuesta no define aún cómo identificar una corrección cuando existen varios documentos del mismo tipo. Archivos modificados: `src/modules/ficha-inicial/ficha-inicial.service.ts` y repositorios de Beneficiarias. Estado: parcialmente confirmada.
+
+- Resolución final de unicidad (2026-12-07; responsable: usuario responsable del proyecto): cada beneficiaria puede tener como máximo un documento DPI/CUI. Una corrección actualiza ese registro con auditoría; no agrega un segundo DPI. Se conserva la prioridad del DPI frente al pasaporte y el registro mediante pasaporte. No se establece aquí una regla nueva de unicidad global entre personas ni límites de cantidad para pasaportes. La migración 054 agrega unicidad parcial por beneficiaria y detiene su aplicación si encuentra duplicados, sin eliminar ni elegir documentos históricos. Archivos: `database/migrations/054_dpi_unico_beneficiaria.sql`, manifiesto y repositorio/pruebas de identificación.
+
 ### D-16 — Unicidad y descarte de la Ficha Inicial
 
 - Estado: implementada en base de datos para el descarte por la creadora; despliegue e integración pendientes.

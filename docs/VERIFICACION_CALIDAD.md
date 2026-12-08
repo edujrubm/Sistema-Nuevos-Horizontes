@@ -1,5 +1,120 @@
 # Verificación y calidad
 
+## Captura backend previa a confirmación integral — 2026-12-08
+
+- API compilada. `pnpm run check`: inventario de 48 migraciones y cinco pruebas del inventario aprobados; tipos frontend correctos; backend con 121 pruebas aprobadas y ocho omitidas. El control global termina por los mismos 23 fallos frontend de la línea base: Legal 13, Social cinco y Guardería cinco; 248 frontend aprobadas y tres omitidas. No alcanza su etapa final de build y no se modificó frontend.
+- `node --test test/admision-consolidada.integration.cjs`: aprobado fuera del sandbox contra PostgreSQL 16 desechable, con el plan limpio completo de 46 scripts hasta 050. No se ejecutan escrituras en ambientes compartidos.
+- Cobertura ampliada: etiquetas/IDs demográficos y sus conflictos, detalles Otra/Otros y sustitución, booleanos del contrato, edición parcial laboral, conservación de narrativas omitidas, duración y vínculo de riesgo con sus detalles, cierre canónico y alias, seguimiento JSONB, entrevistadora desde cuenta creadora y reapertura de pasaporte.
+- Hijas e hijos: alta y edición por la página Familia, versión propia y rollback de la edición del agresor si la versión de la hija está desactualizada. Dos guardados concurrentes de la misma ficha/version producen un éxito y un conflicto, sin mezclar escrituras.
+- Auditoría: se verifica la conservación del texto anterior/nuevo del seguimiento y actor/motivo. Campos desconocidos y narrativas contradictorias se rechazan sin cambiar perfil ni versión. También permanecen los escenarios anteriores de identidad, categorías, discapacidad, acompañante, violencia, objetos, referencias, apoyo de fecha única y descarte.
+- Límites: no acredita confirmación integral, todas las variantes históricas, permisos por caso, HTTP/React ni actor automático de Seguridad. 047–050 no se aplicaron a la base compartida. El primer intento restringido falló sin un diagnóstico útil en su salida; la repetición autorizada fuera del sandbox terminó correctamente. Durante la ampliación se corrigió una aserción que presuponía el orden de IDs del catálogo; la comprobación final valida las cuatro opciones sin asignarles un orden de negocio.
+
+## Identificación catalogada y categorías residenciales — 2026-12-08
+
+- API compilada; ensayo PostgreSQL 16 desechable con esquema completo aprobado para guardar/reabrir idioma, estado migratorio y nacionalidad declarada, más colonia, barrio popular, asentamiento y zona por separado.
+- Las categorías se guardan en residencia y fotografía dentro de la transacción de página. No se verificaron aún todas las variantes históricas ni la confirmación integral. La interfaz no fue modificada.
+
+## Agresores y referencias — 2026-12-08
+
+- API compilada; seis suites de Beneficiarias/Ficha Inicial con 33 pruebas unitarias aprobadas. Ensayo PostgreSQL 16 desechable completo aprobado.
+- Agresor: alta con DPI sintético, parentesco y horario, reapertura y edición de la fotografía. Se comprobó que el nombre de la identidad compartida no cambia al editar el nombre declarado en la atención. El contrato vigente captura una persona; no se elige arbitrariamente un vínculo cuando hay varios activos.
+- Referencias: origen, destino interno y externo guardados/reabiertos. Al retirar el destino externo permanece su fila inactiva y la respuesta de ausencia se actualiza dentro de la misma transacción.
+- No se probaron todas las variantes de documento, identidades coincidentes, fechas/horarios inválidos ni concurrencia; tampoco la confirmación integral. No se alteraron datos compartidos ni se aplicaron migraciones a Neon.
+
+## Discapacidad, situación socioeconómica y acompañante — 2026-12-08
+
+- API compilada y ensayo PostgreSQL 16 desechable con esquema completo aprobado: guarda y reabre la situación socioeconómica, discapacidad Otra con detalle y acompañante con parentesco/DPI sintéticos.
+- Se usan relaciones auditadas y se conservan selecciones anteriores inactivas. No se acredita con este ensayo el cambio de selección ni todas las variantes de parentesco/identidad.
+- Agresores y referencias siguen pendientes; confirmación integral excluida de esta entrega por petición del usuario.
+
+## Violencia, objetos y factores estructurados — 2026-12-08
+
+- API compilada y ensayo PostgreSQL 16 completo aprobado: guardado y reapertura de tipo de violencia con detalle Otra, objeto de agresión y factor de riesgo con detalle Otra situación.
+- Las relaciones conservan filas históricas inactivas y detalles auditados. No se comprobó todavía todo el conjunto de relaciones ni la confirmación integral.
+
+## Motivo de consulta estructurado — 2026-12-08
+
+- Compilación API y ensayo PostgreSQL 16 desechable con esquema completo aprobados. Se verificó guardar y reabrir un motivo con su relato y sustituirlo conservando el vínculo anterior inactivo.
+- Esta prueba usa repositorios y actor sintético; no acredita autorización de usuario ni el resto de relaciones y confirmación.
+
+## Lectura de fotografía histórica — 2026-12-08
+
+- API compilada; ensayo en PostgreSQL 16 desechable con migraciones completas aprobado. Para una ficha confirmada preparada con triggers suspendidos exclusivamente en el ensayo, cambiar el nombre del perfil no altera el nombre leído de la fotografía de atención. El ensayo no prueba el proceso de confirmación ni todos los campos históricos.
+
+## Exclusión de semanas de gestación — 2026-12-08
+
+- Decisión D-20: no capturar semanas de gestación en Ficha Inicial. Prueba unitaria verifica que el backend rechaza el campo antes de persistir; suite de servicio con 15 pruebas aprobadas.
+- La configuración de interfaz de Admisión todavía presenta el campo; su adaptación está fuera del alcance backend solicitado. No se cambiaron Psicología ni datos históricos.
+
+## Datos de residencia y salud — 2026-12-08
+
+- Compilación API y ensayo de repositorios PostgreSQL 16 desechable aprobados. Se verificó guardar y reabrir teléfono de casa y teléfonos de persona enlace, y la condición de lactancia.
+- No se probaron todas las relaciones ni la confirmación completa. D-20 registra el campo de semanas sin estructura aprobada.
+
+## Apoyo previo: fecha única — 2026-12-08
+
+- API compilada, 23 pruebas unitarias de Ficha Inicial aprobadas e inventario de 46 migraciones verificado.
+- PostgreSQL 16 desechable con plan completo hasta 048: guardado y reapertura de apoyo con una fecha y respuesta negativa de denuncia comprobados; `fecha_fin` permaneció nula. Se conserva como fecha civil sin conversión horaria.
+- El ensayo no comprueba todavía la confirmación integral ni datos históricos con `fecha_fin`; no se ejecutó la 048 en base compartida.
+
+## Sectorización de Ficha Inicial — 2026-12-08
+
+- Compilación API y 32 pruebas unitarias de Beneficiarias/Ficha Inicial aprobadas; ensayo de repositorios con PostgreSQL 16 y esquema completo aprobado tras extraer el adaptador estructurado.
+- La prueba comprueba los recorridos ya implementados, incluidos guardado y rollback de página; no acredita las relaciones pendientes ni una confirmación integral. Sin escrituras compartidas.
+
+## Reapertura de riesgo estructurado — 2026-12-08
+
+- API compilada y ensayo de Admisión contra PostgreSQL 16 desechable aprobado. Se comprobó que la lectura reconstruye la respuesta y los dos detalles de agresión a familiares guardados en la cabecera de la ficha correcta.
+- El ensayo no acredita las demás relaciones estructuradas ni la confirmación integral, que continúan pendientes.
+
+## Relación de agresión a familiares — 2026-12-07
+
+- La página de riesgo guarda la respuesta y detalles de agresión a familiares en la cabecera estructurada auditada. PostgreSQL 16 desechable con el esquema completo verificó la escritura; compilación API aprobada.
+- Falta adaptar y probar el resto de relaciones y la confirmación integral. La prueba no acredita esos flujos.
+
+## Fotografía de datos generales y residencia — 2026-12-07
+
+- API compilada y ensayo de Admisión con PostgreSQL 16 desechable aprobado. El guardado de datos generales copia las claves y alfabetismo a la fotografía; el caso de prueba verifica explícitamente que `false` no se pierde. La ubicación de residencia se copia desde su fila normalizada en la misma transacción.
+- La prueba no cubre todavía todas las páginas, ni confirmación completa, ni descarte automático, ni acceso por identidad. No se aplicaron escrituras a la base compartida.
+
+## Fotografía inicial de Admisión — 2026-12-07
+
+- API compilada; 32 pruebas unitarias de Beneficiarias y Ficha Inicial aprobadas.
+- Ensayo `test/admision-consolidada.integration.cjs` aprobado en PostgreSQL 16 desechable con esquema completo: el alta con pasaporte crea en la misma transacción una fotografía con nombre y documento; una edición de identificación actualiza el nombre de la fotografía; el descarte y rollback continúan pasando.
+- La fotografía todavía no integra todos los campos, relaciones estructuradas ni la confirmación completa. El ensayo no acredita autorización definitiva ni aplica migraciones a una base compartida.
+
+## Repositorios de Admisión con esquema completo — 2026-12-07
+
+- `test/admision-consolidada.integration.cjs`: aprobado en PostgreSQL 16 desechable, con dos esquemas base, fixture técnico de actor, plan limpio completo hasta 047 y semilla sintética. Verifica paginación, búsqueda por DPI, residencia/geografía, consulta de ficha, alta con pasaporte y descarte físico. También comprueba edición de identidad y rollback del cambio del perfil cuando falla un hijo dentro de la página.
+- La prueba usa los repositorios compilados; no es una prueba HTTP ni acredita autorización, confirmación completa, fotografía histórica o la captura de todas las relaciones.
+- API compilada. `pnpm run check` fuera del sandbox: inventario y tipos frontend aprobados; backend con 120 pruebas aprobadas y 8 omitidas. Frontend: 248 aprobadas, 23 fallidas y 3 omitidas, en Legal (13), Social (5) y Guardería (5), coincidiendo en distribución con la línea base. El control global termina con error y no llega a su etapa final de build. No se modificó frontend.
+- En el primer intento dentro del sandbox, ocho pruebas HTTP fallaron por `listen EPERM`; la repetición con permisos de escucha local resolvió esos errores de entorno.
+- Descarte manual: el DTO admite omitir motivo y el servicio aporta el motivo técnico de auditoría; prueba unitaria aprobada. El proveedor automático queda sin registrar hasta integrar el actor autorizado de D-16; no se ha habilitado ni probado descarte automático.
+- No se realizaron escrituras en Neon durante estas verificaciones ni se desplegó la migración 047.
+
+## Residencia consolidada de Beneficiarias — 2026-12-07
+
+- API compilada; seis suites de Beneficiarias/Ficha Inicial y 31 pruebas unitarias aprobadas. `git diff --check` sin incidencias.
+- Prueba del repositorio verifica la reactivación de una categoría, la conservación inactiva de otra omitida y el uso del manager transaccional; no hay borrado ni uso de `area_residencial_id` en las escrituras comprobadas.
+- La lectura agrega las categorías activas mediante JSONB y resuelve la jerarquía geográfica institucional. Falta ejecutar estas consultas contra PostgreSQL completo; esta evidencia no acredita alta o edición integral ni los pendientes de Ficha Inicial.
+
+## DPI único por beneficiaria — 2026-12-07
+
+- Migración 047 y manifiesto preparados conforme a D-17; scripts anteriores sin modificaciones. El inventario valida 45 migraciones y el plan limpio contiene 43 aplicables.
+- Cuatro pruebas unitarias de documentos aprobadas: incluye rechazo del segundo DPI sin escritura y conservación del documento repetido sin cambiar su versión.
+- PostgreSQL 16 Alpine desechable, sin red y con tabla mínima: se aplicó 047; se comprobó el rechazo de otro DPI y de convertir un pasaporte en segundo DPI, conservando dos pasaportes, el DPI de otra beneficiaria y la corrección del documento existente. Prueba reproducible: `node --test test/dpi-unico.integration.cjs` (requiere Docker).
+- Este ensayo comprueba el índice de unicidad, no el recorrido completo de Admisión ni la auditoría del esquema integral. No se aplicó 047 a Neon ni a otra base compartida.
+
+## Backend de Admisión: avance parcial — 2026-12-07
+
+- Verificación posterior: API compilada y cinco suites de Beneficiarias/Ficha Inicial con 29 pruebas unitarias aprobadas. Incluye rechazo de varias selecciones de catálogo antes de persistir.
+- La integración parcial de documentos en Beneficiarias aún no se probó con PostgreSQL. No extrapolar las pruebas de servicios simulados al SQL de alta, búsqueda o corrección.
+
+- Compilación API aprobada tras incorporar entidad y repositorio de documentos de identidad.
+- Tres pruebas unitarias de documentos aprobadas: reutilización de documento sin alterar versión, escritura con el manager recibido y ausencia de consulta para una página vacía.
+- Prueba unitaria del retorno de descarte aprobada; no vuelve a consultar la fila que elimina la 046. Doce pruebas del servicio Ficha Inicial aprobadas en la verificación anterior de este trabajo.
+- El guardado de página revierte mediante excepción los conflictos infantiles detectados después de escrituras; falta probar esa atomicidad con PostgreSQL real.
+- Estas pruebas usan objetos simulados. La integración de documentos en los flujos, el recorrido HTTP/PostgreSQL, la fotografía y el descarte automático siguen pendientes. No se ejecutaron escrituras compartidas ni se acredita el cierre del bloque A.
 ## B.1 — Rutas y capacidades declaradas, 2026-12-08
 
 El inventario se extrajo del AST de TypeScript. Los paths omiten el prefijo global `/api`. Se encontraron 101 rutas: 30 sin declaración de autorización, 5 públicas, 5 de cuenta propia, 7 con política documental en servicio, 15 con política de caso en servicio y 39 con capacidad explícita. «Denegada por defecto» describe el resultado del guard global con sesión válida, no la conformidad de la ruta con la matriz. La inspección estática no demuestra consultas ejecutadas ni cobertura de casos.

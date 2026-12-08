@@ -35,6 +35,10 @@ export class IniciarFichaInicialDto {
   alfabetismo?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  estudiaActualmente?: boolean;
+
+  @IsOptional()
   @Matches(/^\d+$/)
   paisOrigenId?: string;
 

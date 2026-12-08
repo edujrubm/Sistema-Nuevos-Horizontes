@@ -28,6 +28,45 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-08 — Integración de main en Ficha Inicial
+
+- Alcance: incorpora la autorización y auditoría por cuenta autenticada de main junto con la captura estructurada de Admisión. Los cuatro scripts de Admisión pasan de 047–050 a 054–057 conservando sus hashes y nombres históricos en el manifiesto.
+- Decisiones: D-01, D-02, D-04, D-16, D-17, D-19, D-22 y D-23.
+- Verificación: control integrado, inventario de 55 migraciones y dos ensayos de Admisión y DPI en PostgreSQL desechable aprobados.
+- Rama: `refactorizacion/ficha_inicial`. Push: no solicitado. Aplicación en ambientes compartidos pendiente de conciliación.
+
+### 2026-12-08 — Captura estructurada y narrativas previas a confirmación
+
+- Alcance: backend de Beneficiarias/Ficha Inicial; demografía por catálogo, período/vínculo de riesgo, reapertura documental, captura parcial y narrativas canónicas. Seguimiento se conserva en JSONB de secciones. Repositorio de escritura separado de la reconstrucción de lectura, conservando la transacción de página.
+- Decisiones: D-04, D-17, D-19, D-20, D-21, D-22 y D-23. Nuevas migraciones 049/050 preparadas; sin despliegue compartido.
+- Verificación: API compilada; ensayo PostgreSQL 16 desechable completo aprobado, incluyendo hijos, concurrencia, auditoría y rollback. Control integrado: 121 pruebas backend aprobadas; persisten 23 fallos frontend de la línea base. Detalle en VERIFICACION_CALIDAD.md.
+- Rama: `refactorizacion/ficha_inicial`; cambios locales sin commit. Push: no solicitado ni ejecutado, sin destino de publicación en esta entrega.
+- Pendientes: confirmación integral excluida por el usuario; Seguridad/actor automático e integración frontend fuera del alcance; despliegue de 047–050 pendiente. No se declara cerrado el bloque A integral.
+
+### 2026-12-08 — Agresores y referencias de Ficha Inicial
+
+- Alcance: entidades de persona relacionada, perfil y fotografía del agresor; origen y destinos de referencias. Se conserva el contrato individual actual y la transacción de página.
+- Verificación: API compilada, 33 pruebas unitarias aprobadas y ensayo PostgreSQL desechable completo aprobado para alta, edición, reapertura y retiro lógico. Revisión del bloque A registrada en PLANES_TECNICOS.md; no se declara cerrado.
+- Rama: `refactorizacion/ficha_inicial`, cambios locales sin commit ni push. Sin aplicación de migraciones ni escritura en base compartida en esta entrega.
+- Pendientes: confirmación integral y restantes desajustes de campos enumerados en el plan; Seguridad e interfaz se coordinan por separado.
+
+### 2026-12-07 — Compatibilidad y ensayo local del backend de Admisión
+
+- Alcance: documentos y residencia de Beneficiarias, nombres consolidados de Ficha Inicial, edición básica de identidad, motivo opcional del descarte y desregistro del proceso automático pendiente de actor. Se conserva el trabajo local previo. No constituye el cierre del bloque A.
+- Decisiones: D-16, D-17; Seguridad se integra en el frente paralelo.
+- Verificación: API compilada; ensayo de repositorios en PostgreSQL 16 con esquema y migraciones completos aprobado. Backend: 120 pruebas aprobadas. Control integrado fallido por 23 pruebas frontend de Legal/Social/Guardería; detalle en VERIFICACION_CALIDAD.md.
+- Rama: `refactorizacion/ficha_inicial`; cambios locales sin commit ni push. No se publica en este alcance.
+- Pendientes: relaciones estructuradas completas, fotografía/confirmación integral, integración de autorización y actor automático; no se aplicó 047 a ambiente compartido.
+
+### 2026-12-07 — Semilla sintética de Beneficiarias aplicada
+
+- Autorización: usuario responsable del proyecto, confirmación explícita de la semilla actual con DPI ficticios y del usuario auditor activo; D-18.
+- Destino verificado: `nuevos_horizontes_refactor_pruebas_20261207`, conexión de desarrollo configurada; no se utilizó la base histórica ni se aplicaron migraciones.
+- Responsable de ejecución: Codex; actor de auditoría activo verificado `manuel_dominguez`. Ventana: 22:44:04–22:44:07, `America/Guatemala`.
+- Fuente: rama `refactorizacion/ficha_inicial`, HEAD `a556286`, árbol local en desarrollo. Archivo `database/seeds/001_persona1_datos_sinteticos.sql`, SHA-256 `4d63d8ecce5b0c858135be008a9cfb99608517355fe0701f8f3915cea3dc3b2d`.
+- Ejecución: `psql` con `ON_ERROR_STOP=1`, base objetivo y actor explícitos; transacción terminada con `COMMIT`. Antes de la carga los seis conteos de la semilla estaban en cero.
+- Resultado verificado por lectura posterior: 5 perfiles, 5 expedientes, 5 Fichas Iniciales en borrador con el actor esperado, 5 DPI ficticios, 5 fotografías y 30 secciones narrativas. Se observaron 60 entradas de auditoría de la carga con el actor y motivo esperados.
+- Límites: las fichas siguen en borrador; no se confirmó atención ni se crearon cuentas. No se repitió la semilla para probar idempotencia en la base compartida. Sin commit ni push de esta ejecución.
 ### 2026-12-08 — Traspaso local de B.1 y captura de fichas
 
 - Alcance: inventario, aplicación parcial de la matriz, asignaciones vigentes, firma por cuenta, Guardería, captura de Ficha Inicial, Medicina y Psicología, y API de correcciones.

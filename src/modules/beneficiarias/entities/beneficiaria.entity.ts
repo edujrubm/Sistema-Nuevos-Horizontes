@@ -5,10 +5,32 @@ export class BeneficiariaEntity {
   @PrimaryGeneratedColumn({ name: "id_beneficiaria", type: "bigint" })
   id!: string;
 
+  // Proyección de compatibilidad, cargada desde documentos; no es una columna del perfil.
   cui!: string | null;
 
   @Column({ type: "varchar", length: 60 })
   nombre!: string;
+  @Column({
+    name: "sexo_declarado",
+    type: "varchar",
+    nullable: true,
+    select: false,
+  })
+  sexoDeclarado?: string | null;
+  @Column({
+    name: "nacionalidad_declarada",
+    type: "varchar",
+    nullable: true,
+    select: false,
+  })
+  nacionalidadDeclarada?: string | null;
+  @Column({
+    name: "nacionalidad_pais_id",
+    type: "bigint",
+    nullable: true,
+    select: false,
+  })
+  nacionalidadPaisId?: string | null;
 
   @Column({ name: "fecha_nac", type: "date", nullable: true })
   fechaNacimiento!: string | null;
@@ -72,6 +94,9 @@ export class BeneficiariaEntity {
   municipioOrigenId!: string | null;
 
   estadoEstudioId!: string | null;
+
+  @Column({ name: "estudia_actualmente", type: "boolean", nullable: true })
+  estudiaActualmente!: boolean | null;
 
   @Column({ type: "integer", default: 1 })
   version!: number;

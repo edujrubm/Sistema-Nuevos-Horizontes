@@ -22,6 +22,33 @@ describe("FichaInicialService", () => {
 
   beforeEach(() => jest.clearAllMocks());
 
+  it("rechaza semanas de gestación antes de persistir la sección", async () => {
+    await expect(
+      service.guardarSeccion("1", "salud", {
+        contenido: { tiempoGestacionSemanas: 12 },
+        versionFicha: 1,
+        motivo: "Prueba sintética",
+      }, "38"),
+    ).rejects.toMatchObject({ codigo: "CAMPO_NO_PERMITIDO" });
+    expect(repository.guardarSeccion).not.toHaveBeenCalled();
+  });
+
+  it("rechaza varias opciones de catálogo sin guardar ni elegir una por la usuaria", async () => {
+    await expect(
+      service.guardarSeccion("1", "tipos-violencia", {
+        contenido: { seleccion: ["Física", "Psicológica"] },
+        versionFicha: 1,
+        motivo: "Prueba sintética",
+      }, "38"),
+    ).rejects.toMatchObject({
+      codigo: "DATOS_INVALIDOS",
+      erroresPublicos: [
+        { campo: "tipos-violencia.seleccion", mensaje: expect.any(String) },
+      ],
+    });
+    expect(repository.guardarSeccion).not.toHaveBeenCalled();
+  });
+
   it("inicia la ficha y la beneficiaria como una sola admisión", async () => {
     const entrada = {
       nombre: "Beneficiaria sintética",
@@ -90,23 +117,20 @@ describe("FichaInicialService", () => {
     });
   });
 
-  it("rechaza desde la API una página sin datos fuente de reportería", async () => {
+  it("permite completar progresivamente un borrador sin exigir todos los datos de reportería", async () => {
+    repository.guardarPagina.mockResolvedValue({
+      estado: "ACTUALIZADA",
+      ficha: { id: "1", estado: "BORRADOR", version: 2 },
+      hijos: [],
+    });
     await expect(
       service.guardarPagina("1", "identificacion", {
         secciones: { identificacion: { idiomaAtencion: "Español" } },
         versionFicha: 1,
         motivo: "Intento incompleto de prueba",
       }, "38"),
-    ).rejects.toMatchObject({
-      codigo: "DATOS_INVALIDOS",
-      erroresPublicos: expect.arrayContaining([
-        expect.objectContaining({ campo: "identificacion.sexoDeclarado" }),
-        expect.objectContaining({
-          campo: "identificacion.nacionalidadDeclarada",
-        }),
-      ]),
-    });
-    expect(repository.guardarPagina).not.toHaveBeenCalled();
+    ).resolves.toMatchObject({ data: { estado: "BORRADOR", version: 2 } });
+    expect(repository.guardarPagina).toHaveBeenCalled();
   });
 
   it("conserva únicamente el valor Otra original en el JSON", async () => {
@@ -284,6 +308,20 @@ describe("FichaInicialService", () => {
       "1",
       4,
       "Registro duplicado de prueba",
+      "38",
+    );
+  });
+
+  it("permite descartar sin solicitar un motivo a la creadora", async () => {
+    repository.descartar.mockResolvedValue({
+      estado: "DESCARTADA",
+      ficha: { id: "1" },
+    });
+    await service.descartar("1", { version: 4 }, "38");
+    expect(repository.descartar).toHaveBeenCalledWith(
+      "1",
+      4,
+      "Descarte manual de borrador por su creadora",
       "38",
     );
   });

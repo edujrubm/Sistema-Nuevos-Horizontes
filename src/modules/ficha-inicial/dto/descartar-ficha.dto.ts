@@ -1,5 +1,12 @@
 import { Transform } from "class-transformer";
-import { IsInt, IsOptional, IsString, Length, Matches, Min } from "class-validator";
+import {
+  IsInt,
+  IsString,
+  IsOptional,
+  Length,
+  Matches,
+  Min,
+} from "class-validator";
 
 export class DescartarFichaDto {
   @IsInt()

@@ -113,7 +113,7 @@ export class FichaInicialController {
   @Post("fichas-iniciales/:id/descartar")
   @SoloSesion()
   @ApiOperation({
-    summary: "Descarta un borrador propio de ficha inicial",
+    summary: "Descarta el borrador inicial y sus datos propios conforme a D-16",
   })
   descartar(
     @Param("id", ParseBigIntIdPipe) id: string,
