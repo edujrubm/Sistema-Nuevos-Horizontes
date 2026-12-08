@@ -1,5 +1,11 @@
 # Verificación y calidad
 
+## Frente C — compatibilidad de Psicología
+
+- Neon aislado, transacción de solo lectura: el listado del repositorio compartido falló en ambas variantes con `42703`, columna `formulario_area.area_id`. Coordinar la adaptación del repositorio compartido con los frentes consumidores antes de certificar las rutas.
+- El registro de Psicología de niñez coincide con las columnas de su detalle. El registro de Psicología de mujeres y React aún aceptan los dos contadores que 041 retiró. La vista de la fotografía histórica distingue faltante de cero. La proyección de interfaz queda en D-20.
+- Pruebas dirigidas de React y contrato clínico: 16 aprobadas en cinco archivos. Estas pruebas no ejecutan el listado compartido en Neon.
+
 ## Frente C — revalidación de Social y Documentos
 
 - Descarga PDF: compilación de API aprobada y cinco pruebas de backend aprobadas. La prueba nueva verifica una sola lectura de metadatos, comprobación del formulario de esa misma lectura, entrega de bytes idénticos y rechazo de un archivo alterado del mismo tamaño. Usa un PDF sintético local y dependencias de persistencia controladas. La autorización efectiva por expediente sigue pendiente de D-17.

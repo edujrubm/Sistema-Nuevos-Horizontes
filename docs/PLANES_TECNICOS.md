@@ -73,6 +73,7 @@ Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c46
 - [x] Adaptar el ingreso, los movimientos con asignación identificada y el egreso de Albergue. Prueba transaccional en Neon y 15 pruebas web aprobadas. Nacimiento, concurrencia entre dos conexiones para ingreso, salida y retorno, y consulta del historial desde React verificados en Neon aislado. Siguen pendientes la autorización por estancia y el alcance de D-18 (catálogo retirado, salida sin asignación).
 - [x] Consultar paternidad de Guardería mediante `persona_relacionada`; se verificaron identidad, paginación y cruce de expediente rechazado en Neon aislado. Faltan escrituras y permisos efectivos.
 - [x] Recuperar en backend el resumen de Social con CUI enmascarado. Aún falta habilitar la consulta desde el listado con alcance de expediente confirmado.
+- [ ] Psicología: corregir con los frentes consumidores el listado compartido que falla con `42703` en `formulario_area.area_id` y resolver la proyección de la fotografía histórica en D-20.
 - [ ] Completar los listados de Medicina. Se sustituyeron referencias obsoletas de la identidad y el capturista, pero faltan los contratos de los dos bloques retirados (D-19).
 - Criterio de avisos: **60 %** al comprobar la compatibilidad en Neon de los flujos propios sin dependencias, **80 %** al verificar los contratos con A/B y los accesos por rol y expediente, **100 %** al aprobar los recorridos completos, la auditoría y el control integrado. Ninguno de esos hitos se acredita todavía.
 

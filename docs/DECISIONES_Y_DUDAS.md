@@ -360,3 +360,11 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Pregunta para el equipo: ¿se retiran esos dos campos del contrato de Medicina, conservando fotografía histórica y detalle clínico, o se acuerda una fuente y alcance autorizados para mantenerlos?
 - Impacto: queda pendiente completar los listados médicos. Evitar llenar los bloques con datos del perfil actual o con respuestas vacías que oculten la falta de una fuente.
 - Resolución: pendiente.
+
+### D-20 — Resumen de hijas e hijos en Psicología de mujeres
+
+- Estado: pendiente de coordinación entre A, B y C.
+- Contexto: 041 retiró los contadores capturables y dejó una fotografía histórica y su vista de resumen. React y el registro de formularios todavía reciben los dos campos retirados.
+- Pregunta para el equipo: ¿en qué momento se muestra el resumen y con qué proyección autorizada se consulta la fotografía histórica? Confirmar también el comportamiento antes de contar con una fotografía. La vista de 041 distingue esa ausencia de un conteo de cero.
+- Impacto: captura y lectura del bloque familiar de Psicología de mujeres. Vincular la resolución a D-17 y conservar la historia existente.
+- Resolución: pendiente.
