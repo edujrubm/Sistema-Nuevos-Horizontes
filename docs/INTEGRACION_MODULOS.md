@@ -65,7 +65,7 @@ Refactor de pruebas confirma que las versiones de un documento conservan expedie
 
 ### Pendientes del Frente C que requieren otros frentes
 
-D-23 confirma búsqueda de madre por nombre o DPI/CUI, alta y consulta de Ficha Inicial completa para coordinación, personal operativo y digitalización de Guardería. A debe ofrecer la búsqueda y lectura de Admisión en Neon. B debe conciliar la matriz de creación y consulta y proteger la relación entre la madre y los niños devueltos. El permiso de confirmación para los dos roles adicionales sigue pendiente de decisión.
+D-23 confirma búsqueda de madre por nombre o DPI/CUI, alta y consulta de Ficha Inicial completa para coordinación, personal operativo y digitalización de Guardería. A debe ofrecer la búsqueda y lectura de Admisión en Neon. B debe conciliar la matriz de creación y consulta y proteger la relación entre la madre y los niños devueltos. En Guardería sólo coordinación puede confirmar. El recorrido de aceptación debe verificar alta y lectura completa para las tres cuentas de prueba, confirmación admitida para coordinación y rechazada para las otras dos, y consulta infantil restringida a la madre seleccionada.
 
 GitHub mantiene `main` en `e5c465f`. Las referencias remotas de Ficha Inicial, Beneficiarias y la entrega de Seguridad consultadas no contienen commits posteriores a esa base. El Frente C sigue pendiente de una entrega de integración de A/B.
 
