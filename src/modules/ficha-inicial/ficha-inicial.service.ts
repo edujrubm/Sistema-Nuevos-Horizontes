@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -112,13 +113,14 @@ export class FichaInicialService {
     return resultado.secciones;
   }
 
-  iniciar(entrada: IniciarFichaInicialDto) {
+  iniciar(entrada: IniciarFichaInicialDto, actorId: string) {
     const admision: CrearBeneficiariaDto = {
       nombre: entrada.nombre,
       cui: entrada.cui,
       fechaNacimiento: entrada.fechaNacimiento,
       paisCuiId: entrada.paisCuiId,
       tipoAcompananteId: entrada.tipoAcompananteId,
+      nacionalidadPaisId: entrada.nacionalidadPaisId,
       paisOrigenId: entrada.paisOrigenId,
       departamentoOrigenId: entrada.departamentoOrigenId,
       municipioOrigenId: entrada.municipioOrigenId,
@@ -136,11 +138,14 @@ export class FichaInicialService {
         }),
       },
     };
-    return this.beneficiarias.crear(admision);
+    return this.beneficiarias.crear(admision, actorId);
   }
 
-  async listar(filtro: ListarFichasDto) {
-    const filas = await this.repository.listar(filtro);
+  async listar(filtro: ListarFichasDto, actorId: string) {
+    if (filtro.estado && filtro.estado !== "BORRADOR") {
+      throw new ForbiddenException("Esta operación solo lista borradores propios.");
+    }
+    const filas = await this.repository.listar(filtro, actorId);
     const tieneMas = filas.length > filtro.limite;
     const data = filas.slice(0, filtro.limite);
     return {
@@ -152,8 +157,8 @@ export class FichaInicialService {
     };
   }
 
-  async consultar(id: string) {
-    const resultado = await this.repository.obtener(id);
+  async consultar(id: string, actorId: string) {
+    const resultado = await this.repository.obtener(id, actorId);
     if (!resultado) throw new NotFoundException("Ficha inicial no encontrada.");
     return {
       data: {
@@ -164,10 +169,17 @@ export class FichaInicialService {
     };
   }
 
+  async consultarNarrativas(beneficiariaId: string, actorId: string) {
+    const secciones = await this.repository.consultarNarrativas(beneficiariaId, actorId);
+    if (!secciones) throw new NotFoundException("Ficha inicial no encontrada.");
+    return { data: secciones };
+  }
+
   async guardarSeccion(
     id: string,
     seccion: string,
     entrada: ActualizarSeccionDto,
+    actorId: string,
   ) {
     if (!esSeccionFicha(seccion))
       throw new BadRequestException({
@@ -181,6 +193,7 @@ export class FichaInicialService {
       this.normalizarOtros({ [seccion]: entrada.contenido })[seccion],
       entrada.versionFicha,
       entrada.motivo,
+      actorId,
     );
     if (resultado.estado === "NO_ENCONTRADA")
       throw new NotFoundException("Ficha inicial no encontrada.");
@@ -208,6 +221,7 @@ export class FichaInicialService {
     id: string,
     pagina: string,
     entrada: ActualizarPaginaDto,
+    actorId: string,
   ) {
     if (!esPaginaFicha(pagina))
       throw new BadRequestException({
@@ -275,6 +289,7 @@ export class FichaInicialService {
       entrada.hijos ?? [],
       entrada.versionFicha,
       entrada.motivo,
+      actorId,
     );
     if (resultado.estado === "NO_ENCONTRADA")
       throw new NotFoundException("Ficha inicial no encontrada.");
@@ -318,6 +333,7 @@ export class FichaInicialService {
         "RELACION_INCOMPATIBLE",
         "Los registros seleccionados no corresponden entre sí. Revisa tu selección.",
       );
+    if (resultado.estado !== "ACTUALIZADA") throw new Error("Resultado de guardado inesperado");
     return {
       data: {
         id: resultado.ficha.id,
@@ -330,12 +346,13 @@ export class FichaInicialService {
     };
   }
 
-  async confirmar(id: string, entrada: ConfirmarFichaDto) {
+  async confirmar(id: string, entrada: ConfirmarFichaDto, actorId: string) {
     const resultado = await this.repository.confirmar(
       id,
       entrada.version,
       entrada.motivo,
       SECCIONES_FICHA,
+      actorId,
     );
     if (resultado.estado === "NO_ENCONTRADA")
       throw new NotFoundException("Ficha inicial no encontrada.");
@@ -362,11 +379,12 @@ export class FichaInicialService {
     return { data: resultado.ficha };
   }
 
-  async descartar(id: string, entrada: DescartarFichaDto) {
+  async descartar(id: string, entrada: DescartarFichaDto, actorId: string) {
     const resultado = await this.repository.descartar(
       id,
       entrada.version,
       entrada.motivo?.trim() || "Descarte manual de borrador por su creadora",
+      actorId,
     );
     if (resultado.estado === "NO_ENCONTRADA")
       throw new NotFoundException("Ficha inicial no encontrada.");

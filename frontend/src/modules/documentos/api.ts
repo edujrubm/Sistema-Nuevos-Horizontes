@@ -1,8 +1,10 @@
 import { apiRequest } from "@/shared/api/http-client";
+import { currentAccessToken } from "@/modules/auth/auth-storage";
 import { ApiError, parseApiError } from "@/shared/api/api-error";
 export interface Documento {
   id: string;
-  formularioId: string;
+  formularioId?: string;
+  areaId?: string;
   categoria: string;
   nombreDocumento: string | null;
   tamanoBytes: string;
@@ -24,6 +26,8 @@ export interface ContextoDocumentos {
     id: string;
     tipo: string;
     estadoCodigo: string;
+    areaId?: string;
+    puedeCargar?: boolean;
     ninoId: string | null;
     fechaAtencion: string;
   }[];
@@ -35,6 +39,7 @@ export interface ContextoDocumentos {
   };
   categorias: string[];
   capacidades: { cargar: boolean; anular: boolean };
+  areasAnulables?: string[];
 }
 export interface FiltrosDocumentos {
   pagina: number;
@@ -108,6 +113,8 @@ export function cargarDocumento(
     };
     xhr.open("POST", `${base}/beneficiarias/${id}/documentos/cargas`);
     xhr.withCredentials = true;
+    const token = currentAccessToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.timeout = 120000;
     xhr.setRequestHeader("Accept", "application/json");
     xhr.upload.onprogress = (e) => {
@@ -150,12 +157,8 @@ export function cargarDocumento(
   });
 }
 export async function descargarDocumento(id: string, signal?: AbortSignal) {
-  const r = await fetch(`${base}/documentos/${id}/archivo`, {
-    signal,
-    credentials: "same-origin",
+  return apiRequest<Blob>(`/documentos/${encodeURIComponent(id)}/archivo`, { signal }, {
+    baseUrl: base,
+    responseType: "pdf",
   });
-  if (!r.ok) throw parseApiError(await r.json().catch(() => null), r.status);
-  if (!r.headers.get("content-type")?.includes("application/pdf"))
-    throw new Error("No se recibió un archivo PDF válido.");
-  return r.blob();
 }

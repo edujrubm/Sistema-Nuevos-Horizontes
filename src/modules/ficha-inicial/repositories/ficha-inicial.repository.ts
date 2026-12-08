@@ -1,7 +1,6 @@
 import { obtenerFichaInicial } from "./lectura-ficha.repository";
-import { Injectable } from "@nestjs/common";
 import { PAGINAS_FICHA } from "../ficha-inicial.constants";
-import { ConfigService } from "@nestjs/config";
+import { ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
   DataSource,
@@ -13,7 +12,11 @@ import {
 import { GuardarHijoPaginaDto } from "../dto/actualizar-pagina.dto";
 import { ListarFichasDto } from "../dto/listar-fichas.dto";
 import { FichaInicialEntity } from "../entities/ficha-inicial.entity";
+import { ExpedienteEntity } from "../../beneficiarias/entities/expediente.entity";
 import { NinoEntity } from "../../ninos/entities/nino.entity";
+import { CASO_REFERIDO_Y_ASIGNADO_SQL, ROLES_VIGENTES_CASO_SQL } from "../../../common/database/autorizacion-caso-referido";
+import { establecerActorAutenticado } from "../../../common/database/actor-autenticado";
+
 import { aplicarDatosEstructurados } from "./datos-estructurados.repository";
 
 // Los conflictos detectados después de una escritura deben revertir la página completa.
@@ -35,45 +38,62 @@ export class FichaInicialRepository {
     @InjectRepository(FichaInicialEntity)
     private readonly fichas: Repository<FichaInicialEntity>,
     private readonly dataSource: DataSource,
-    private readonly config: ConfigService,
   ) {}
 
-  private async auditoria(manager: EntityManager, motivo: string) {
-    const username = this.config.get<string>(
-      "AUDIT_ACTOR_USERNAME",
-      "actor_pruebas_persona1",
-    );
-    const rows = await manager.query<Array<{ id: string }>>(
-      `SELECT id_usuario::text AS id FROM new_horizons.usuario WHERE nombre_usuario=$1`,
-      [username],
-    );
-    if (!rows[0])
-      throw new Error("No existe el actor técnico de auditoría configurado.");
-    await manager.query("SELECT set_config('new_horizons.actor_id',$1,true)", [
-      rows[0].id,
-    ]);
-    await manager.query("SELECT set_config('new_horizons.motivo',$1,true)", [
-      motivo,
-    ]);
+  private consultarBorradoresPropios(actorId: string) {
+    return this.fichas.createQueryBuilder("ficha")
+      .innerJoin(ExpedienteEntity, "expediente", "expediente.id_expediente=ficha.expediente_id AND expediente.activo")
+      .where("ficha.tipo='INICIAL' AND ficha.estado='BORRADOR'")
+      .andWhere("ficha.creado_por_usuario_id=:actorId", { actorId });
   }
 
-  async listar(filtro: ListarFichasDto) {
-    const query = this.fichas
-      .createQueryBuilder("ficha")
-      .where("ficha.tipo = :tipo", { tipo: "INICIAL" })
-      .orderBy("ficha.id", "ASC")
-      .take(filtro.limite + 1);
-    if (filtro.cursor)
-      query.andWhere("ficha.id > :cursor", {
-        cursor: filtro.cursor,
-      });
-    if (filtro.estado)
-      query.andWhere("ficha.estado = :estado", { estado: filtro.estado });
+  async listar(filtro: ListarFichasDto, actorId: string) {
+    const query = this.consultarBorradoresPropios(actorId)
+      .orderBy("ficha.id_ficha_atencion", "ASC")
+      .limit(filtro.limite + 1);
+    if (filtro.cursor) {
+      query.andWhere("ficha.id_ficha_atencion > :cursor", { cursor: filtro.cursor });
+    }
     return query.getMany();
   }
 
-  obtener(id: string) {
+  async obtener(id: string, actorId: string) {
+    const ficha = await this.consultarBorradoresPropios(actorId)
+      .andWhere("ficha.id_ficha_atencion=:id", { id })
+      .getOne();
+    if (!ficha) return null;
     return obtenerFichaInicial(this.dataSource, id);
+  }
+
+  /** Solo proyecta narrativas de la ficha confirmada del expediente autorizado. */
+  async consultarNarrativas(beneficiariaId: string, actorId: string) {
+    const [resultado] = await this.dataSource.query<Array<{
+      secciones: Array<{ seccion: string; contenido: Record<string, unknown> }>;
+    }>>(
+      `WITH roles AS (${ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$2::bigint")})
+       SELECT coalesce((
+         SELECT jsonb_agg(jsonb_build_object('seccion',s.seccion,'contenido',s.contenido) ORDER BY s.seccion)
+         FROM new_horizons.ficha_atencion_seccion s
+         WHERE s.ficha_atencion_id=f.id_ficha_atencion
+           AND s.seccion IN ('motivo-consulta','entrevista-inicial','analisis-riesgo','plan-seguridad','observaciones')
+       ),'[]'::jsonb) AS secciones
+       FROM new_horizons.ficha_atencion f
+       JOIN new_horizons.expediente expediente ON expediente.id_expediente=f.expediente_id
+       WHERE expediente.beneficiaria_id=$1::bigint AND f.tipo='INICIAL' AND f.estado='CONFIRMADA'
+         AND EXISTS (
+           SELECT 1 FROM roles
+           JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+           JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+           JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
+           WHERE p.tipo_permisos='consultar'
+             AND (rec.tipo_recursos='expediente_completo' OR (
+               expediente.activo AND rec.tipo_recursos='perfil_compartido'
+               AND ${CASO_REFERIDO_Y_ASIGNADO_SQL}
+             ))
+         )`,
+      [beneficiariaId, actorId],
+    );
+    return resultado?.secciones ?? null;
   }
 
   async guardarSeccion(
@@ -82,15 +102,17 @@ export class FichaInicialRepository {
     contenido: Record<string, unknown>,
     version: number,
     motivo: string,
+    actorId: string,
   ) {
     return this.dataSource.transaction(async (manager) => {
-      await this.auditoria(manager, motivo);
+      await establecerActorAutenticado(manager, actorId, motivo);
       const fichas = manager.getRepository(FichaInicialEntity);
       const ficha = await fichas.findOne({
         where: { id, tipo: "INICIAL" },
         lock: { mode: "pessimistic_write" },
       });
       if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+      await this.comprobarAutorYExpediente(manager, ficha, actorId);
       if (ficha.estado !== "BORRADOR") return { estado: "CONFIRMADA" as const };
       if (ficha.version !== version)
         return { estado: "CONFLICTO_VERSION" as const };
@@ -115,7 +137,7 @@ export class FichaInicialRepository {
       await fichas.update({ id }, { actualizadoEn: new Date() });
       return {
         estado: "ACTUALIZADA" as const,
-        ficha: await fichas.findOneByOrFail({ id }),
+        ficha: await fichas.findOneByOrFail({ id, tipo: "INICIAL" }),
       };
     });
   }
@@ -127,16 +149,18 @@ export class FichaInicialRepository {
     hijos: GuardarHijoPaginaDto[],
     version: number,
     motivo: string,
+    actorId: string,
   ) {
     return this.dataSource
       .transaction(async (manager) => {
-        await this.auditoria(manager, motivo);
+        await establecerActorAutenticado(manager, actorId, motivo);
         const fichas = manager.getRepository(FichaInicialEntity);
         const ficha = await fichas.findOne({
           where: { id, tipo: "INICIAL" },
           lock: { mode: "pessimistic_write" },
         });
         if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+        await this.comprobarAutorYExpediente(manager, ficha, actorId);
         if (ficha.estado !== "BORRADOR")
           return { estado: "CONFIRMADA" as const };
         if (ficha.version !== version)
@@ -219,7 +243,7 @@ export class FichaInicialRepository {
         );
         return {
           estado: "ACTUALIZADA" as const,
-          ficha: await fichas.findOneByOrFail({ id }),
+          ficha: await fichas.findOneByOrFail({ id, tipo: "INICIAL" }),
           hijos: hijosActualizados.map((nino) => ({
             id: nino.id,
             nombre: nino.nombre,
@@ -254,20 +278,43 @@ export class FichaInicialRepository {
       });
   }
 
+  /** Comprueba la autoría y mantiene estable el estado del expediente durante la escritura. */
+  private async comprobarAutorYExpediente(
+    manager: EntityManager,
+    ficha: FichaInicialEntity,
+    actorId: string,
+  ): Promise<void> {
+    if (ficha.creadoPorUsuarioId !== actorId) {
+      throw new ForbiddenException("Solo la persona creadora puede modificar este borrador.");
+    }
+    const expediente = await manager.getRepository(ExpedienteEntity).findOne({
+      where: { id: ficha.expedienteId },
+      lock: { mode: "pessimistic_write" },
+    });
+    if (!expediente?.activo) {
+      throw new ConflictException({
+        code: "STATE_CONFLICT",
+        message: "El expediente no está activo.",
+      });
+    }
+  }
+
   async confirmar(
     id: string,
     version: number,
     motivo: string,
     seccionesRequeridas: readonly string[],
+    actorId: string,
   ) {
     return this.dataSource.transaction(async (manager) => {
-      await this.auditoria(manager, motivo);
+      await establecerActorAutenticado(manager, actorId, motivo);
       const repository = manager.getRepository(FichaInicialEntity);
       const ficha = await repository.findOne({
         where: { id, tipo: "INICIAL" },
         lock: { mode: "pessimistic_write" },
       });
       if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+      await this.comprobarAutorYExpediente(manager, ficha, actorId);
       if (ficha.estado !== "BORRADOR")
         return { estado: "YA_CONFIRMADA" as const };
       if (ficha.version !== version)
@@ -282,36 +329,66 @@ export class FichaInicialRepository {
         (seccion) => !presentes.has(seccion),
       );
       if (faltantes.length) return { estado: "INCOMPLETA" as const, faltantes };
+      await manager.query(
+        `UPDATE new_horizons.ficha_atencion_foto_demografica foto SET
+           nombre_atencion=coalesce(b.nombre,foto.nombre_atencion),
+           fecha_nacimiento=coalesce(b.fecha_nac,foto.fecha_nacimiento),
+           estado_civil_id=coalesce(b.estado_civil_id,foto.estado_civil_id),
+           nivel_estudio_id=coalesce(b.nivel_estudio_id,foto.nivel_estudio_id),
+           alfabetismo=coalesce(b.alfabetismo,foto.alfabetismo),
+           ocupacion_id=coalesce(b.ocupacion_id,foto.ocupacion_id),
+           pais_origen_id=CASE WHEN num_nonnulls(b.pais_origen_id,b.departamento_origen_id,b.municipio_origen_id)=0 THEN foto.pais_origen_id
+             WHEN b.departamento_origen_id IS NULL AND b.municipio_origen_id IS NULL THEN b.pais_origen_id END,
+           departamento_origen_id=CASE WHEN b.municipio_origen_id IS NULL THEN b.departamento_origen_id END,
+           municipio_origen_id=b.municipio_origen_id,
+           pais_residencia_id=CASE WHEN r.id_residencia IS NULL THEN foto.pais_residencia_id
+             WHEN r.departamento_residencia_id IS NULL AND r.municipio_residencia_id IS NULL THEN r.pais_residencia_id END,
+           departamento_residencia_id=CASE WHEN r.id_residencia IS NULL THEN foto.departamento_residencia_id
+             WHEN r.municipio_residencia_id IS NULL THEN r.departamento_residencia_id END,
+           municipio_residencia_id=CASE WHEN r.id_residencia IS NULL THEN foto.municipio_residencia_id ELSE r.municipio_residencia_id END
+         FROM new_horizons.expediente e
+         JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=e.beneficiaria_id
+         LEFT JOIN new_horizons.residencia r ON r.id_residencia=b.residencia_id
+         WHERE foto.ficha_atencion_id=$1::bigint AND e.id_expediente=$2::bigint`,
+        [id, ficha.expedienteId],
+      );
       ficha.estado = "CONFIRMADA";
       ficha.confirmadaEn = new Date();
       await repository.save(ficha);
       return {
         estado: "CONFIRMADA" as const,
-        ficha: await repository.findOneByOrFail({ id }),
+        ficha: await repository.findOneByOrFail({ id, tipo: "INICIAL" }),
       };
+    }).catch((error: unknown) => {
+      if (error instanceof QueryFailedError && error.driverError?.code === "23514") {
+        throw new ConflictException({
+          code: "STATE_CONFLICT",
+          message: "La ficha no cumple los requisitos de confirmación.",
+        });
+      }
+      throw error;
     });
   }
 
-  async descartar(id: string, version: number, motivo: string) {
+  async descartar(id: string, version: number, motivo: string, actorId: string) {
     return this.dataSource.transaction(async (manager) => {
-      await this.auditoria(manager, motivo);
+      await establecerActorAutenticado(manager, actorId, motivo);
       const repository = manager.getRepository(FichaInicialEntity);
       const ficha = await repository.findOne({
         where: { id, tipo: "INICIAL" },
         lock: { mode: "pessimistic_write" },
       });
       if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+      await this.comprobarAutorYExpediente(manager, ficha, actorId);
       if (ficha.estado !== "BORRADOR")
         return { estado: "NO_ES_BORRADOR" as const };
       if (ficha.version !== version)
         return { estado: "CONFLICTO_VERSION" as const };
-      ficha.estado = "DESCARTADA";
-      await repository.save(ficha);
+      await repository.update({ id, tipo: "INICIAL" }, { estado: "DESCARTADA" });
       return {
         estado: "DESCARTADA" as const,
-        // La migración 046 elimina el borrador durante la transición; ya no
-        // existe una fila que pueda consultarse después del guardado.
-        ficha,
+        // La transición elimina el borrador conforme a D-16.
+        ficha: { id, estado: "DESCARTADA" as const },
       };
     });
   }

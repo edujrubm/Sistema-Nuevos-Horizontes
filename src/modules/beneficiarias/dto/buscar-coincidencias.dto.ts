@@ -7,12 +7,12 @@ import {
 } from "class-validator";
 
 export class BuscarCoincidenciasDto {
-  @ValidateIf((dto: BuscarCoincidenciasDto) => !dto.cui)
+  @ValidateIf((dto: BuscarCoincidenciasDto) => dto.nombre !== undefined || !dto.cui)
   @IsString()
   @Length(2, 60)
   nombre?: string;
 
-  @ValidateIf((dto: BuscarCoincidenciasDto) => !dto.nombre)
+  @ValidateIf((dto: BuscarCoincidenciasDto) => dto.cui !== undefined || !dto.nombre)
   @IsString()
   @Length(4, 20)
   cui?: string;

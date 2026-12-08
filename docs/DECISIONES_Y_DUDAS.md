@@ -1,5 +1,10 @@
 # Decisiones y dudas del proyecto
 
+## D-02 — Descarga documental confirmada — 2026-12-08
+
+Responsable: usuario responsable del proyecto, instrucción explícita en el chat.
+Todos los usuarios pueden descargar lo respectivo a su área; solo Dirección puede descargar de todas las áreas. La descarga sigue siendo una capacidad independiente de consultar, imprimir y exportar. Esta resolución no crea facultades de carga, anulación ni gestión documental y no elimina los controles de caso, asignación y vigencia. Las cuentas sin ámbito de área no reciben alcance global por esta decisión. Estado: confirmada; integración y despliegue pendientes de verificación.
+
 Este es el registro único para decisiones de producto, datos, seguridad y
 operación. Una decisión **confirmada** describe lo acordado; una decisión
 **implementada pendiente de despliegue** no se debe presentar como activa hasta
@@ -42,16 +47,16 @@ pendiente: deben elevar su pregunta al equipo responsable.
 - Estado: confirmada; implementación local pendiente de despliegue.
 - Responsable: usuario responsable del proyecto, respuesta explícita del 2026-12-08.
 - Contexto: `duracion_agresion` existe, pero la instalación limpia no carga opciones.
-- Resolución: se confirman «Varios días», «Varios meses», «Varios años» y «Otro». La selección se resuelve por catálogo; Otro utiliza `detalle_otra_duracion_agresion` sin guardar estos datos en JSONB. La 050 carga únicamente opciones ausentes; no elimina ni reclasifica registros existentes.
-- Archivos: `050_catalogo_duracion_agresion.sql`, manifiesto y prueba de Admisión en PostgreSQL desechable. No se autoriza en esta entrega su aplicación a un ambiente compartido.
+- Resolución: se confirman «Varios días», «Varios meses», «Varios años» y «Otro». La selección se resuelve por catálogo; Otro utiliza `detalle_otra_duracion_agresion` sin guardar estos datos en JSONB. La 057 carga únicamente opciones ausentes; no elimina ni reclasifica registros existentes.
+- Archivos: `057_catalogo_duracion_agresion.sql`, manifiesto y prueba de Admisión en PostgreSQL desechable. No se autoriza en esta entrega su aplicación a un ambiente compartido.
 
 ### D-22 — Narrativas canónicas y seguimiento de Ficha Inicial
 
 - Estado: confirmada; implementación local pendiente de despliegue.
 - Responsable: usuario responsable del proyecto; respuesta explícita del 2026-12-08.
 - Resolución: «Historia del último episodio» es la narrativa de análisis de riesgo; «Plan de seguridad inmediato» es plan de seguridad; «Evaluación del estado actual» es entrevista inicial. Los nombres anteriores no representan textos adicionales. El usuario añade «y un texto de seguimiento» y confirma que se guarda en el JSONB narrativo de secciones (tabla vigente `ficha_atencion_seccion`, antes `ficha_inicial_seccion`). No genera una entrada evolutiva. El nombre de quien entrevista se consulta desde la cuenta creadora, conforme a la vista existente.
-- Implementación autorizada: alias de compatibilidad para episodio/evaluación, rechazo de textos contradictorios para una misma narrativa y nueva migración 049 para admitir `seguimiento.detalle` en la sección narrativa. No se modifican migraciones aplicadas ni se despliega a la base compartida.
-- Archivos: `narrativas-ficha.ts`, repositorios de Ficha Inicial, `049_seguimiento_narrativo_inicial.sql`, manifiesto y pruebas de Admisión.
+- Implementación autorizada: alias de compatibilidad para episodio/evaluación, rechazo de textos contradictorios para una misma narrativa y nueva migración 056 para admitir `seguimiento.detalle` en la sección narrativa. No se modifican migraciones aplicadas ni se despliega a la base compartida.
+- Archivos: `narrativas-ficha.ts`, repositorios de Ficha Inicial, `056_seguimiento_narrativo_inicial.sql`, manifiesto y pruebas de Admisión.
 
 ### D-21 — Categorías residenciales separadas
 
@@ -85,7 +90,7 @@ pendiente: deben elevar su pregunta al equipo responsable.
 - Impacto: contrato, persistencia, validación de confirmación y tratamiento de datos históricos; la parte dependiente permanece bloqueada.
 - Evidencia: `database/migrations/043_ficha_estructurada_consolidada.sql` (`apoyo_previo_ficha` y `validar_apoyo_previo_confirmado`); contrato de Admisión.
 - Pregunta para el equipo: ¿se registran dos fechas independientes, o la fecha actual representa inicio y fin? ¿Qué ocurre si se desconoce alguna?
-- Resolución (2026-12-08; responsable: usuario responsable del proyecto): el apoyo previo tiene una sola fecha. La aplicación la conserva en `fecha_inicio` como columna técnica histórica; no inventa ni modifica una fecha de fin. La 048 adapta la validación y conserva `fecha_fin` histórica. Archivos: migración 048, manifiesto, repositorio de datos estructurados y pruebas asociadas.
+- Resolución (2026-12-08; responsable: usuario responsable del proyecto): el apoyo previo tiene una sola fecha. La aplicación la conserva en `fecha_inicio` como columna técnica histórica; no inventa ni modifica una fecha de fin. La 055 adapta la validación y conserva `fecha_fin` histórica. Archivos: migración 055, manifiesto, repositorio de datos estructurados y pruebas asociadas.
 
 ### D-18 — Ejecución de la semilla sintética con documentos
 
@@ -115,7 +120,7 @@ pendiente: deben elevar su pregunta al equipo responsable.
 
 - Resolución parcial (2026-12-07; responsable: usuario responsable del proyecto, respuesta explícita en este chat): todos los campos con catálogo admiten una sola selección actual, incluidos etnia y tipo de violencia. Conservar infraestructura e historia. Se prioriza el DPI, permitiendo registrar mediante pasaporte. La respuesta no define aún cómo identificar una corrección cuando existen varios documentos del mismo tipo. Archivos modificados: `src/modules/ficha-inicial/ficha-inicial.service.ts` y repositorios de Beneficiarias. Estado: parcialmente confirmada.
 
-- Resolución final de unicidad (2026-12-07; responsable: usuario responsable del proyecto): cada beneficiaria puede tener como máximo un documento DPI/CUI. Una corrección actualiza ese registro con auditoría; no agrega un segundo DPI. Se conserva la prioridad del DPI frente al pasaporte y el registro mediante pasaporte. No se establece aquí una regla nueva de unicidad global entre personas ni límites de cantidad para pasaportes. La migración 047 agrega unicidad parcial por beneficiaria y detiene su aplicación si encuentra duplicados, sin eliminar ni elegir documentos históricos. Archivos: `database/migrations/047_dpi_unico_beneficiaria.sql`, manifiesto y repositorio/pruebas de identificación.
+- Resolución final de unicidad (2026-12-07; responsable: usuario responsable del proyecto): cada beneficiaria puede tener como máximo un documento DPI/CUI. Una corrección actualiza ese registro con auditoría; no agrega un segundo DPI. Se conserva la prioridad del DPI frente al pasaporte y el registro mediante pasaporte. No se establece aquí una regla nueva de unicidad global entre personas ni límites de cantidad para pasaportes. La migración 054 agrega unicidad parcial por beneficiaria y detiene su aplicación si encuentra duplicados, sin eliminar ni elegir documentos históricos. Archivos: `database/migrations/054_dpi_unico_beneficiaria.sql`, manifiesto y repositorio/pruebas de identificación.
 
 ### D-16 — Unicidad y descarte de la Ficha Inicial
 
@@ -151,6 +156,42 @@ pendiente: deben elevar su pregunta al equipo responsable.
 - Implementación de catálogo: 22 roles técnicos, 25 acciones, 44 recursos y 210 capacidades. El backend debe verificar además ámbito, caso propio o asignado, referencia, autoría, estado, vigencia y autorización personal; una capacidad estática no concede acceso automático a otro caso o área.
 - Pendiente: mecanismo autorizado para crear el primer administrador auditado, proveedor y entrega de segundo factor, modo de verificar el correo de recuperación y revisión de cobertura dinámica ruta por ruta.
 
+#### Aclaraciones para B.1 — 2026-12-08
+
+El responsable confirmó durante la implementación de B.1:
+
+- La persona creadora puede guardar las páginas de su borrador mientras conserve `crear:ficha_inicial`. Una asignación a otra persona no concede esta edición.
+- `gestionar:categorias_aprobadas` autoriza consultar Valores Otros y actualizar sus etiquetas.
+- Quien tenga `consultar:perfil_compartido` puede consultar el perfil básico de cualquier expediente. Este acceso no amplía el alcance de las narrativas, la atención especializada ni los documentos.
+
+- El responsable confirmó un selector independiente de país de nacionalidad. Admisión consulta el catálogo de países y guarda la selección como `nacionalidad_pais_id` en la fotografía demográfica del borrador. El país de origen conserva su campo propio. La nacionalidad declarada continúa siendo un dato separado de la fotografía.
+
+- El responsable confirmó que Administración como rol adicional vigente puede asignar y revocar roles. API y trigger comprueban `asignar:roles_ambitos` en el rol principal o en una asignación adicional vigente. Las migraciones 047 y 048 versionan los dos SQL ya aplicados en el ensayo anterior con sus bytes originales. La 049 incorpora la regla aprobada. Conciliar hashes por ambiente antes de desplegar.
+- Para D-04, el responsable confirmó que solo puede descartar un borrador de área quien lo capturó y conserva autorización vigente en esa área. Se comprueban autoría, área del tipo persistido, expediente activo, estado y versión en la transacción auditada. La ruta no habilita corrección de fichas confirmadas.
+
+- El responsable confirmó que para B.1 la referencia interna se acredita por el área de destino registrada. No se exige que Coordinación marque la recepción. La capacidad y la asignación vigente deben corresponder a ese mismo expediente y área. La 050 agrega un identificador de área a la derivación. Las referencias históricas sin destino verificado no conceden acceso.
+
+#### Propuesta técnica de asignaciones adicionales — 2026-12-08
+
+##### Revisión de implementación anterior — 2026-12-08
+
+- Por indicación de Julio Tzicap se revisaron además `SeguridadService`, `MatrizAccesoRepository`, `SesionesRepository` y pruebas en `e43111e`. No se considera que los mecanismos deban reconstruirse desde cero.
+- Ya existe implementación anterior para: asignar/revocar con actor y motivo en transacción, bloquear un segundo principal, conservar asignaciones adicionales sin reemplazar principal, exigir vencimiento de Digitalización y consultar capacidades de asignaciones vigentes. Al asignar un principal se sincroniza `empleado.rol_id`; ambos modelos se mantenían relacionados.
+- `SesionesRepository.vigente` exige al menos una asignación vigente. Esto rechaza una sesión cuando no queda ninguna asignación válida, pero permite continuar si queda otra. El trigger de revocación no basta para certificar el tratamiento completo de un vencimiento por paso del tiempo. La propuesta anterior debe leerse a la luz de esta evidencia, sin volver a pedir como nueva una decisión ya acreditada.
+- Compatibilidad pendiente: el repositorio anterior busca roles con `id_area IS NULL` y códigos como `coordinador_area` y `coordinacion_albergue`; la matriz actual usa roles específicos por área, como `coordinador_medicina` y `coordinador_albergue`. No copiar estas consultas sin adaptar y probar sus equivalencias contra los catálogos aprobados. La tabla de asignaciones sigue ausente en el ambiente actual inspeccionado.
+
+- Responsable de revisión: Julio Tzicap. Estado: propuesta para revisión; no autoriza ejecución en Neon ni cambio de reglas.
+- Antecedente recuperado: `e43111e:database/migrations/035_matriz_roles_autorizacion.sql`, tabla `usuario_rol_asignacion` y repositorio de autorización de la misma revisión. Esa migración histórica no pertenece al inventario actual y no debe copiarse ni ejecutarse completa: también cambia catálogos, coordinaciones y módulos ajenos a B.
+- Situación comprobada: la base de pruebas actual no contiene `usuario_rol_asignacion`; conserva `empleado.rol_id`, `rol.id_area`, `asignacion_expediente` y `coordinacion_usuario`. La API actual publica únicamente capacidades del rol principal.
+- Alcance propuesto de una futura migración nueva: tabla de asignaciones con ID bigint, usuario, rol, área, inicio/fin de vigencia, responsable/motivo de asignación y responsable/fecha/motivo de revocación. Referencias a catálogos existentes; no crear roles o capacidades ni modificar registros clínicos. Preservar el rol principal heredado hasta aprobar la transición.
+- Invariantes propuestas: fin posterior al inicio; motivos no vacíos; revocación coherente con fecha y responsable; impedir duplicados de asignación abiertos por usuario/rol/área; conservar historia sin borrado. Revisar por separado unicidad con asignaciones vencidas y futuras para no impedir renovaciones legítimas.
+- Auditoría: contexto del usuario autenticado en la misma transacción. No importar el backfill histórico que atribuye la asignación al propio usuario sin validar quién autorizó la transición.
+- Integración propuesta: resolver asignaciones vigentes en el servidor, incluyendo área; comprobar permisos y ámbito con la misma asignación, evitando combinar el permiso de un área con la asignación de otra. Los listados deben aplicar el mismo límite en SQL. Mantener denegación por defecto cuando falte autorización.
+- Expiración: el trigger histórico solo actúa cuando una fila se actualiza; el simple paso del tiempo no dispara un trigger. Por ello no acredita revocación al vencer Digitalización. Se requiere validación temporal en cada solicitud y definir cuándo revocar sesiones si el usuario conserva otro rol vigente.
+- Decisiones necesarias antes de producir SQL ejecutable: (1) conservar `empleado.rol_id` como autoridad del principal e introducir solo adicionales, o migrar todas las asignaciones a una tabla; (2) al vencer Digitalización, revocar todas las sesiones del usuario o solo el contexto de Digitalización si conserva otro rol; (3) aprobar procedimiento y actor de conciliación inicial.
+- Pruebas previstas: principal intacto; adicional válido/futuro/vencido/revocado; dos áreas simultáneas sin cruce de privilegios; concurrencia de asignación/revocación; cuenta inactiva; expiración de Digitalización; auditoría y rollback; API y URL directa. Ensayo real únicamente en destino aislado con limpieza autorizada.
+- Siguiente paso: resolver estas tres decisiones con el responsable y coordinar numeración con E; preparar una migración incremental revisable y sus pruebas. No se marca B como terminado.
+
 ### D-03 — Almacenamiento y ciclo de vida de documentos
 
 - Estado: pendiente, prioridad crítica.
@@ -159,10 +200,18 @@ pendiente: deben elevar su pregunta al equipo responsable.
 
 ### D-04 — Reglas completas de formularios
 
-- Estado: pendiente.
+- Estado: reglas generales confirmadas el 2026-12-08 por el usuario responsable del proyecto. Mapeo por variante pendiente parcialmente.
 - Decisión requerida: campos obligatorios por área y variante, repetibilidad, catálogos, flujo de corrección y transiciones autorizadas entre `BORRADOR`, `CONFIRMADO` y `DESCARTADO`.
 - Impacto: validación, esquema, interfaces y reportes.
 - Resolución parcial (2026-12-07; responsable: usuario responsable del proyecto): los borradores de ficha inicial y de área se descartan lógicamente tras siete días sin actualización; cada creadora puede descartar su borrador sin proporcionar motivo. Mostrar aviso rojo con días restantes cuando falten cuatro días o menos. La ficha inicial confirmada exige los datos necesarios para reportes; las fichas de área requieren completar su información. Quedan pendientes el detalle de campos y las excepciones del flujo de corrección. El cambio del plazo en el servicio de área está implementado localmente, pendiente de integración y verificación completa.
+
+- Confirmación: todos los campos aplicables de la variante deben estar completos. El borrador admite captura parcial. Fuente aportada por el responsable: [Campos de fichas de área](https://docs.google.com/document/d/13JxtFGlq7D9jEcwGpP3Z_wKBNm8iTZbG4XlXyfHXS0Y/edit).
+- Corrección: se puede corregir toda la información de la ficha mientras siga vigente la autorización personal, revocable y de 24 horas. Cada guardado registra actor, fecha, cambios y un motivo general propio. Un mismo motivo cubre los campos del guardado correspondiente.
+- Cobertura de la fuente: nueve variantes de Psicología, Social, Medicina y Legal. Guardería se contrastó por separado con su ficha específica. La edad deriva de la fecha de nacimiento y los datos de identidad se leen de sus campos canónicos. Las variantes de Medicina aún no declaran sus campos de escritura en el contrato del motor común.
+- Guardería (2026-12-08, Ficha guarderia.docx aportada por el responsable del proyecto): número de ficha, ingreso, identificación y domicilio del niño, responsable, situación socioeconómica, madre y padre, escolaridad, salud y observaciones. El responsable del proyecto autorizó «No aplica» o «No disponible» según corresponda en los campos aplicables a la excepción. Es obligatorio registrar al menos una persona responsable identificada con nombre, DPI, parentesco y teléfono. La migración 052 protege ese requisito al confirmar.
+- Hoja de Referencia: el validador de detalle comprueba destino, origen, motivo y recomendaciones. Identidad, edad y firma se verifican por sus flujos correspondientes.
+
+- Firma (2026-12-08, confirmada por el responsable): la firma de una ficha es la cuenta autenticada que confirma. La base guarda esa cuenta y la fecha de confirmación, preserva la firma frente a correcciones y rechaza nuevos PDF como firma. Los adjuntos ordinarios se mantienen disponibles. Las fichas históricas conservan sus evidencias y no reciben una firma inventada.
 
 ### D-05 — Reglas de Social y Albergue
 

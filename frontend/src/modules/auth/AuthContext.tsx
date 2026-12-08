@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import * as authApi from "./auth-api";
+import { hasPermission, type Permission } from "./permissions";
 import {
   AUTH_UNAUTHORIZED_EVENT,
   clearAuthSession,
@@ -21,6 +22,8 @@ interface AuthContextValue {
   session: StoredAuthSession | null;
   initializing: boolean;
   sessionExpired: boolean;
+  permissionsLoading: boolean;
+  can(action: string, resource: string): boolean;
   signIn(username: string, password: string): Promise<StoredAuthSession>;
   signOut(): Promise<void>;
   completePasswordChange(input: {
@@ -39,6 +42,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
   const [initializing, setInitializing] = useState(Boolean(session));
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [permissions, setPermissions] = useState<Permission[]>([]);
+  const [permissionsLoading, setPermissionsLoading] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setPermissions([]);
+    if (!session || session.mustChangePassword) {
+      setPermissionsLoading(false);
+      return () => controller.abort();
+    }
+    setPermissionsLoading(true);
+    void authApi.getCapabilities(controller.signal).then((response) => {
+      if (!controller.signal.aborted) setPermissions(response.capacidades);
+    }).catch(() => {
+      if (!controller.signal.aborted) setPermissions([]);
+    }).finally(() => {
+      if (!controller.signal.aborted) setPermissionsLoading(false);
+    });
+    return () => controller.abort();
+  }, [session?.accessToken, session?.mustChangePassword]);
 
   const removeSession = useCallback((expired = false) => {
     clearAuthSession();
@@ -133,6 +156,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       session,
       initializing,
       sessionExpired,
+      permissionsLoading,
+      can: (action, resource) => hasPermission(permissions, action, resource),
       signIn,
       signOut,
       completePasswordChange,
@@ -143,12 +168,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
       initializing,
       session,
       sessionExpired,
+      permissionsLoading,
+      permissions,
       signIn,
       signOut,
     ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useCan(action: string, resource: string) {
+  return useContext(AuthContext)?.can(action, resource) ?? false;
 }
 
 export function useAuth() {

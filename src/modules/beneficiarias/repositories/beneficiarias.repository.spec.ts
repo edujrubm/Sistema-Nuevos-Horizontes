@@ -1,4 +1,3 @@
-import { ConfigService } from "@nestjs/config";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { BeneficiariaEntity } from "../entities/beneficiaria.entity";
 import { CategoriaResidencialEntity } from "../entities/categoria-residencial.entity";
@@ -39,7 +38,6 @@ describe("BeneficiariasRepository: residencia consolidada", () => {
     const servicio = new BeneficiariasRepository(
       perfiles as unknown as Repository<BeneficiariaEntity>,
       data as unknown as DataSource,
-      { get: () => "actor" } as unknown as ConfigService,
     );
 
     await servicio.actualizar("7", {
@@ -49,7 +47,7 @@ describe("BeneficiariasRepository: residencia consolidada", () => {
         direccionActual: "Dirección sintética",
         areaResidencial: { colonia: "Nueva" },
       },
-    });
+    }, "1");
 
     expect(categorias.find).toHaveBeenCalledWith({
       where: { residenciaId: "9" },

@@ -43,6 +43,7 @@ export interface StartAdmissionInput {
   fechaNacimiento: string;
   paisCuiId?: string;
   tipoAcompananteId?: string;
+  nacionalidadPaisId: string;
   paisOrigenId: string;
   departamentoOrigenId: string;
   municipioOrigenId: string;
@@ -137,9 +138,9 @@ export function confirmAdmission(id: string, version: number) {
   });
 }
 
-export function discardAdmission(id: string, version: number, motivo: string) {
-  return apiRequest<AdmissionResponse>(`/fichas-iniciales/${id}/descartar`, {
+export function discardAdmission(id: string, version: number, motivo?: string) {
+  return apiRequest<{ data: { id: string; estado: "DESCARTADA" } }>(`/fichas-iniciales/${id}/descartar`, {
     method: "POST",
-    body: JSON.stringify({ version, motivo }),
+    body: JSON.stringify({ version, motivo: motivo || undefined }),
   });
 }

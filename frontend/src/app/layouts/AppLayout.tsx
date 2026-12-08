@@ -29,7 +29,7 @@ const shelterNavigation = [
 export function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { session, signOut } = useAuth();
+  const { session, signOut, can } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const documentos = useMatch("/beneficiarias/:id/documentos");
   const legal = useMatch("/beneficiarias/:id/legal/*");
@@ -149,7 +149,7 @@ export function AppLayout() {
       <aside className="app-sidebar" aria-label="Navegación principal">
         <p className="sidebar-module-label">{moduleLabel}</p>
         <nav>
-          {links.map((item) => (
+          {links.filter((item) => item.to !== "/reportes" || can("consultar", "reportes_institucionales")).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

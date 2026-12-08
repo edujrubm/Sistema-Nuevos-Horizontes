@@ -1,3 +1,4 @@
+import { validarDetalleParaConfirmar } from "../../shared/validar-detalle-para-confirmar";
 import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { ErrorApi } from "../../../../common/errors/error-api";
@@ -132,8 +133,8 @@ export class SocialFormRepository implements FormularioAdapter {
       const detalle = await manager.getRepository(FichaSocial).findOneBy({ formularioId: id });
       if (!detalle) throw new ErrorApi("CONFIGURACION_INCOMPLETA");
       const { formularioId: _id, ...campos } = detalle;
-      // Comprueba formato del contenido persistido, sin imponer obligatoriedad pendiente.
       validarDetalleSocial(campos);
+      if (destino === "CONFIRMADO") validarDetalleParaConfirmar("SOCIAL", campos);
       await manager.getRepository(FormularioAreaEntity).update({ id }, { estadoCodigo: estado, motivoCambio: motivo });
       return resultado(destino, await this.get(id, manager));
     });

@@ -13,8 +13,8 @@ export class DescartarFichaDto {
   @Min(1)
   version!: number;
 
-  @IsString()
   @IsOptional()
+  @IsString()
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @Length(3, 500)
   @Matches(/\S/, { message: "El motivo no puede contener solo espacios." })

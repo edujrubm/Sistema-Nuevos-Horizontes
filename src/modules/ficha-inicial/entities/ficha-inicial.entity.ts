@@ -33,6 +33,7 @@ export class FichaInicialEntity {
     select: false,
   })
   sinReferenciaExterna?: boolean | null;
+  @Column({ name: "creado_por_usuario_id", type: "bigint", nullable: true }) creadoPorUsuarioId!: string | null;
   @Column({ name: "correlativo", type: "varchar", nullable: true })
   correlativo!: string | null;
   @Column({ type: "varchar" }) tipo!: "INICIAL" | "SEGUIMIENTO";
@@ -45,4 +46,8 @@ export class FichaInicialEntity {
   @Column({ type: "integer" }) version!: number;
   @Column({ name: "creado_en", type: "timestamptz" }) creadoEn!: Date;
   @Column({ name: "actualizado_en", type: "timestamptz" }) actualizadoEn!: Date;
+  @Column({ name: "firmado_por_usuario_id", type: "bigint", nullable: true })
+  firmadoPorUsuarioId!: string | null;
+  @Column({ name: "firmado_en", type: "timestamptz", nullable: true })
+  firmadoEn!: Date | null;
 }

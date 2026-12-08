@@ -41,7 +41,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
               b.estudia_actualmente AS "estudiaActualmente",
               b.sexo_declarado AS "sexoDeclarado",
               CASE WHEN f.estado='CONFIRMADA' THEN foto.nacionalidad_declarada ELSE b.nacionalidad_declarada END AS "nacionalidadDeclarada",
-              (CASE WHEN f.estado='CONFIRMADA' THEN foto.nacionalidad_pais_id ELSE b.nacionalidad_pais_id END)::text AS "nacionalidadPaisId",
+              (CASE WHEN f.estado='CONFIRMADA' THEN foto.nacionalidad_pais_id ELSE coalesce(foto.nacionalidad_pais_id,b.nacionalidad_pais_id) END)::text AS "nacionalidadPaisId",
               idioma.nombre AS "idiomaAtencion", migracion.nombre AS "estadoMigratorio",
               CASE WHEN f.estado='CONFIRMADA' THEN foto.alfabetismo ELSE b.alfabetismo END AS alfabetismo,
               f.agrede_otros_familiares AS "agredeOtrosFamiliares",

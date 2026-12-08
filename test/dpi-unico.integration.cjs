@@ -5,11 +5,11 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 // Esquema mínimo para verificar exclusivamente el índice de 047, sin datos reales.
-test("047: permite pasaportes y corrección, rechaza un segundo DPI", () => {
+test("054: permite pasaportes y corrección, rechaza un segundo DPI", () => {
   const migracion = fs.readFileSync(
     path.join(
       __dirname,
-      "../database/migrations/047_dpi_unico_beneficiaria.sql",
+      "../database/migrations/054_dpi_unico_beneficiaria.sql",
     ),
     "utf8",
   );

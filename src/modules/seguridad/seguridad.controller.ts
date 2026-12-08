@@ -14,11 +14,13 @@ import {
   Req,
   UseGuards,
   Param,
-  ParseIntPipe,
   Patch,
 } from "@nestjs/common";
 
 import { SeguridadService } from "./seguridad.service";
+import { Publico } from "./decorators/publico.decorator";
+import { SoloSesion } from "./decorators/solo-sesion.decorator";
+import { ParseBigIntIdPipe } from "../../common/pipes/parse-bigint-id.pipe";
 import { LoginDto } from "./dto/login.dto";
 import { CrearUsuarioDto } from "./dto/crear-usuario.dto";
 import { JwtAuthGuard, RequestAutenticado } from "./guards/jwt-auth.guard";
@@ -42,6 +44,7 @@ export class SeguridadController {
 
   // Solicitar verificación del correo del usuario autenticado.
   @Post("solicitar-verificacion-correo")
+  @SoloSesion()
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @PermitirCambioContrasenaPendiente()
@@ -54,6 +57,7 @@ export class SeguridadController {
   // Confirmar el correo mediante un token temporal.
   // No requiere JWT: el token del correo autoriza esta operación.
   @Post("confirmar-verificacion-correo")
+  @Publico()
   @HttpCode(HttpStatus.OK)
   async confirmarVerificacionCorreo(@Body() datos: { token?: string }) {
     return this.gestionVerificacionCorreo.confirmarVerificacion(datos?.token);
@@ -62,6 +66,7 @@ export class SeguridadController {
   // Solicitud pública de recuperación de contraseña.
   // La respuesta no revela si el correo está registrado.
   @Post("solicitar-recuperacion")
+  @Publico()
   @HttpCode(HttpStatus.OK)
   async solicitarRecuperacion(
     @Body() datos: { correo_electronico?: string },
@@ -94,6 +99,7 @@ export class SeguridadController {
   // Restablecer la contraseña mediante un token temporal.
   // No requiere JWT: el token autoriza esta operación.
   @Post("restablecer-contrasena")
+  @Publico()
   @HttpCode(HttpStatus.OK)
   async restablecerContrasena(@Body() datos: RestablecerContrasenaDto) {
     return this.gestionRecuperacion.restablecerContrasena(datos);
@@ -101,6 +107,7 @@ export class SeguridadController {
 
   // Inicio de sesión: no requiere JWT.
   @Post("login")
+  @Publico()
   @HttpCode(HttpStatus.OK)
   async login(@Body() datos: LoginDto, @Req() request: Request) {
     const origen = request.ip;
@@ -115,6 +122,7 @@ export class SeguridadController {
   // Renovar el JWT mediante una credencial independiente.
   // No requiere un JWT de acceso vigente.
   @Post("renovar-token")
+  @Publico()
   @HttpCode(HttpStatus.OK)
   async renovarToken(@Body() datos: { refresh_token?: string }) {
     return this.seguridadService.renovarToken(datos?.refresh_token);
@@ -122,6 +130,7 @@ export class SeguridadController {
 
   // Endpoint protegido para verificar el JWT.
   @Get("perfil")
+  @SoloSesion()
   @UseGuards(JwtAuthGuard)
   @PermitirCambioContrasenaPendiente()
   obtenerPerfil(@Req() request: RequestAutenticado) {
@@ -129,6 +138,13 @@ export class SeguridadController {
       mensaje: "Autenticación correcta",
       usuario: request.usuario,
     };
+  }
+
+  // PRUEBA TEMPORAL: permiso administrativo.
+  @Get("capacidades")
+  @SoloSesion()
+  obtenerCapacidades(@Req() request: RequestAutenticado) {
+    return this.seguridadService.capacidadesDelRol(request.usuario!.id_rol, request.usuario!.id_usuario);
   }
 
   // PRUEBA TEMPORAL: permiso administrativo.
@@ -177,6 +193,7 @@ export class SeguridadController {
 
   // Cerrar únicamente la sesión actual.
   @Post("logout")
+  @SoloSesion()
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @PermitirCambioContrasenaPendiente()
@@ -192,11 +209,11 @@ export class SeguridadController {
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso("inhabilitar", "usuarios")
   async desactivarUsuario(
-    @Param("id", ParseIntPipe) id: number,
+    @Param("id", ParseBigIntIdPipe) id: string,
     @Req() request: RequestAutenticado,
   ) {
     return this.seguridadService.desactivarUsuario(
-      String(id),
+      id,
       request.usuario!.id_usuario,
     );
   }
@@ -207,11 +224,11 @@ export class SeguridadController {
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso("habilitar", "usuarios")
   async reactivarUsuario(
-    @Param("id", ParseIntPipe) id: number,
+    @Param("id", ParseBigIntIdPipe) id: string,
     @Req() request: RequestAutenticado,
   ) {
     return this.seguridadService.reactivarUsuario(
-      String(id),
+      id,
       request.usuario!.id_usuario,
     );
   }
@@ -232,6 +249,7 @@ export class SeguridadController {
 
   // Cambiar la contraseña de la cuenta autenticada.
   @Patch("cambiar-contrasena")
+  @SoloSesion()
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @PermitirCambioContrasenaPendiente()

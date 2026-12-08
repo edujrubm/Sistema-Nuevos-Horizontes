@@ -1,4 +1,7 @@
 export const guarderiaFields: Record<string, string> = {
+  excepcionDatosMadre: "Datos faltantes de la madre",
+  excepcionDatosPadre: "Datos faltantes del padre",
+  excepcionEscolaridad: "Datos faltantes de escolaridad",
   numeroFicha: "Número de ficha",
   fechaIngreso: "Fecha de ingreso",
   etniaId: "Etnia",
@@ -33,12 +36,13 @@ export const guarderiaSections = [
   {
     titulo: "Madre y padre",
     tarjeta: "Datos de la madre y del padre",
-    campos: [],
+    campos: ["excepcionDatosMadre", "excepcionDatosPadre"],
   },
   {
     titulo: "Escolaridad y salud",
     tarjeta: "Escolaridad y salud",
     campos: [
+      "excepcionEscolaridad",
       "escolaridadId",
       "lugarEstudio",
       "telefonoEscuela",
@@ -57,7 +61,7 @@ export function tarjetasGuarderia(pagina: number) {
     return [
       {
         tarjeta: "Escolaridad",
-        campos: ["escolaridadId", "lugarEstudio", "telefonoEscuela"],
+        campos: ["escolaridadId", "lugarEstudio", "telefonoEscuela", "excepcionEscolaridad"],
       },
       {
         tarjeta: "Salud",

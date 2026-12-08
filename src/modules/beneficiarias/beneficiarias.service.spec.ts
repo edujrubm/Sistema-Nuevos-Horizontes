@@ -23,7 +23,7 @@ describe("BeneficiariasService - inicio de ficha", () => {
         nombre: "Registro sintético",
         departamentoOrigenId: "3",
         fichaInicial: {},
-      }),
+      }, "38"),
     ).rejects.toMatchObject({
       codigo: "DATOS_INVALIDOS",
       erroresPublicos: expect.arrayContaining([
@@ -40,7 +40,7 @@ describe("BeneficiariasService - inicio de ficha", () => {
         nombre: "Registro sintético",
         ocupacionId: "999999999",
         fichaInicial: {},
-      }),
+      }, "38"),
     ).rejects.toMatchObject({
       codigo: "RELACION_INCOMPATIBLE",
       erroresPublicos: [expect.objectContaining({ campo: "ocupacionId" })],
@@ -53,7 +53,7 @@ describe("BeneficiariasService - inicio de ficha", () => {
       service.crear({
         nombre: "Registro sintético",
         fichaInicial: { seccionesIniciales: { identificacion: {} } },
-      }),
+      }, "38"),
     ).rejects.toBeInstanceOf(ErrorPublicoException);
     expect(repository.crear).not.toHaveBeenCalled();
   });
@@ -66,7 +66,7 @@ describe("BeneficiariasService - inicio de ficha", () => {
         nombre: "Registro sintético",
         cui: "1234567890101",
         fichaInicial: {},
-      }),
+      }, "38"),
     ).rejects.toMatchObject({
       status: 409,
       codigo: "REGISTRO_DUPLICADO",

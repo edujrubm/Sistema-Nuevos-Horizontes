@@ -28,7 +28,7 @@ describe("FichaInicialService", () => {
         contenido: { tiempoGestacionSemanas: 12 },
         versionFicha: 1,
         motivo: "Prueba sintética",
-      }),
+      }, "38"),
     ).rejects.toMatchObject({ codigo: "CAMPO_NO_PERMITIDO" });
     expect(repository.guardarSeccion).not.toHaveBeenCalled();
   });
@@ -39,7 +39,7 @@ describe("FichaInicialService", () => {
         contenido: { seleccion: ["Física", "Psicológica"] },
         versionFicha: 1,
         motivo: "Prueba sintética",
-      }),
+      }, "38"),
     ).rejects.toMatchObject({
       codigo: "DATOS_INVALIDOS",
       erroresPublicos: [
@@ -55,6 +55,7 @@ describe("FichaInicialService", () => {
       tipoDocumento: "SIN_DOCUMENTO",
       fechaNacimiento: "1990-01-01",
       paisOrigenId: "1",
+      nacionalidadPaisId: "2",
       departamentoOrigenId: "1",
       municipioOrigenId: "1",
       fechaEntrevista: "2026-11-25",
@@ -64,14 +65,17 @@ describe("FichaInicialService", () => {
       data: { fichaInicial: { id: "10", estado: "BORRADOR" } },
     });
 
-    await expect(service.iniciar(entrada)).resolves.toMatchObject({
+    await expect(service.iniciar(entrada, "38")).resolves.toMatchObject({
       data: { fichaInicial: { id: "10", estado: "BORRADOR" } },
     });
     expect(beneficiarias.crear).toHaveBeenCalledWith(
       expect.objectContaining({
         nombre: "Beneficiaria sintética",
+        paisOrigenId: "1",
+        nacionalidadPaisId: "2",
         fichaInicial: expect.any(Object),
       }),
+      "38",
     );
   });
 
@@ -81,7 +85,7 @@ describe("FichaInicialService", () => {
         contenido: { valor: true },
         versionFicha: 1,
         motivo: "Prueba sintética",
-      }),
+      }, "38"),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(repository.guardarSeccion).not.toHaveBeenCalled();
   });
@@ -104,7 +108,7 @@ describe("FichaInicialService", () => {
         },
         versionFicha: 3,
         motivo: "Guardar página de prueba",
-      }),
+      }, "38"),
     ).resolves.toMatchObject({
       data: {
         pagina: "datos-salud",
@@ -124,7 +128,7 @@ describe("FichaInicialService", () => {
         secciones: { identificacion: { idiomaAtencion: "Español" } },
         versionFicha: 1,
         motivo: "Intento incompleto de prueba",
-      }),
+      }, "38"),
     ).resolves.toMatchObject({ data: { estado: "BORRADOR", version: 2 } });
     expect(repository.guardarPagina).toHaveBeenCalled();
   });
@@ -149,7 +153,7 @@ describe("FichaInicialService", () => {
       },
       versionFicha: 3,
       motivo: "Guardar valores normalizados",
-    });
+    }, "38");
 
     expect(repository.guardarPagina).toHaveBeenCalledWith(
       "1",
@@ -169,6 +173,7 @@ describe("FichaInicialService", () => {
       [],
       3,
       "Guardar valores normalizados",
+      "38",
     );
   });
 
@@ -182,7 +187,7 @@ describe("FichaInicialService", () => {
         },
         versionFicha: 1,
         motivo: "Probar validación de Otra",
-      }),
+      }, "38"),
     ).rejects.toMatchObject({ codigo: "DATOS_INVALIDOS" });
     expect(repository.guardarPagina).not.toHaveBeenCalled();
   });
@@ -209,7 +214,7 @@ describe("FichaInicialService", () => {
     };
 
     await expect(
-      service.guardarPagina("1", "familia", entrada),
+      service.guardarPagina("1", "familia", entrada, "38"),
     ).resolves.toMatchObject({
       data: { hijos: [{ id: "20", version: 1 }] },
     });
@@ -220,6 +225,7 @@ describe("FichaInicialService", () => {
       entrada.hijos,
       4,
       "Guardar familia de prueba",
+      "38",
     );
   });
 
@@ -230,7 +236,7 @@ describe("FichaInicialService", () => {
         hijos: [{ nombre: "Hija sintética" }],
         versionFicha: 1,
         motivo: "Prueba controlada",
-      }),
+      }, "38"),
     ).rejects.toMatchObject({ codigo: "CAMPO_NO_PERMITIDO" });
   });
 
@@ -240,7 +246,7 @@ describe("FichaInicialService", () => {
         secciones: { salud: { valor: true } },
         versionFicha: 1,
         motivo: "Prueba de validación",
-      }),
+      }, "38"),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: "INVALID_PAGE_SECTIONS" }),
     });
@@ -252,7 +258,7 @@ describe("FichaInicialService", () => {
       faltantes: ["salud", "seguimiento"],
     });
     await expect(
-      service.confirmar("1", { version: 2, motivo: "Validar completitud" }),
+      service.confirmar("1", { version: 2, motivo: "Validar completitud" }, "38"),
     ).rejects.toMatchObject({
       codigo: "SOLICITUD_INCOMPLETA",
       erroresPublicos: [
@@ -271,6 +277,7 @@ describe("FichaInicialService", () => {
       2,
       "Validar completitud",
       SECCIONES_FICHA,
+      "38",
     );
   });
 
@@ -281,11 +288,11 @@ describe("FichaInicialService", () => {
         contenido: { nota: "Sintético" },
         versionFicha: 3,
         motivo: "Intento controlado",
-      }),
+      }, "38"),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it("solicita el descarte del borrador con motivo y versión", async () => {
+  it("envía el borrador, la versión y el motivo al descarte auditado", async () => {
     repository.descartar.mockResolvedValue({
       estado: "DESCARTADA",
       ficha: { id: "1", estado: "DESCARTADA", version: 5 },
@@ -295,12 +302,13 @@ describe("FichaInicialService", () => {
       service.descartar("1", {
         version: 4,
         motivo: "  Registro duplicado de prueba  ",
-      }),
+      }, "38"),
     ).resolves.toMatchObject({ data: { estado: "DESCARTADA" } });
     expect(repository.descartar).toHaveBeenCalledWith(
       "1",
       4,
       "Registro duplicado de prueba",
+      "38",
     );
   });
 
@@ -309,11 +317,12 @@ describe("FichaInicialService", () => {
       estado: "DESCARTADA",
       ficha: { id: "1" },
     });
-    await service.descartar("1", { version: 4 });
+    await service.descartar("1", { version: 4 }, "38");
     expect(repository.descartar).toHaveBeenCalledWith(
       "1",
       4,
       "Descarte manual de borrador por su creadora",
+      "38",
     );
   });
 });

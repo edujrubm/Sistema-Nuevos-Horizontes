@@ -142,7 +142,8 @@ export function DocumentsCase({
     if (ocupado) return;
     if (!d && initialForm !== undefined && !directedForm) return;
     setAnterior(d);
-    setFormulario(d?.formularioId || directedForm?.id || "");
+    const fichaArea = d?.areaId ? formulariosDeCarga.find((f) => f.areaId === d.areaId) : undefined;
+    setFormulario(fichaArea?.id || d?.formularioId || directedForm?.id || "");
     setCategoria(d?.categoria || "");
     setDia("");
     setDescripcion("");
@@ -266,7 +267,8 @@ export function DocumentsCase({
   }
   const c = contexto.data;
   // El parámetro de navegación no concede acceso: debe existir en el contexto del servidor.
-  const directedForm = c?.formularios.find(
+  const formulariosDeCarga = c?.formularios.filter((f) => f.puedeCargar !== false) ?? [];
+  const directedForm = formulariosDeCarga.find(
     (f) =>
       f.id === initialForm &&
       f.tipo === directedType &&
@@ -304,7 +306,7 @@ export function DocumentsCase({
           {directedForm
             ? directedType === "GUARDERIA"
               ? `Carga vinculada a la ficha de Guardería #${directedForm.id}.`
-              : `Carga vinculada a la ficha social #${directedForm.id}. Adjunta el PDF firmado en papel.`
+              : `Carga vinculada a la ficha social #${directedForm.id}.`
             : `${directedLabel} solicitada no está confirmada o no pertenece a las fichas autorizadas del área.`}
         </div>
       )}
@@ -384,14 +386,14 @@ export function DocumentsCase({
                   onChange={(e) => setFormulario(e.target.value)}
                 >
                   <option value="">Selecciona una ficha</option>
-                  {c?.formularios.map((f) => (
+                  {formulariosDeCarga.filter((f) => !anterior?.areaId || f.areaId === anterior.areaId).map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.tipo} · #{f.id}
                       {f.ninoId ? ` · Niño #${f.ninoId}` : ""}
                     </option>
                   ))}
                 </select>
-                {!c?.formularios.length && (
+                {!formulariosDeCarga.length && (
                   <p>No hay fichas autorizadas para adjuntar documentos.</p>
                 )}
               </div>
@@ -612,7 +614,7 @@ export function DocumentsCase({
                           >
                             Nueva versión
                           </button>
-                          {c?.capacidades.anular && (
+                          {c?.capacidades.anular && (!c.areasAnulables || (d.areaId && c.areasAnulables.includes(d.areaId))) && (
                             <button
                               className="btn"
                               disabled={ocupado}

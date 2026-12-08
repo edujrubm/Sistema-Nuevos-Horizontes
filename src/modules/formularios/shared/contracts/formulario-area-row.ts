@@ -12,6 +12,8 @@ export interface FormularioAreaRow {
   fechaAtencion: Date;
   profesionalId: string;
   capturadoPor: string;
+  firmadoPorUsuarioId?: string | null;
+  firmadoEn?: Date | null;
   creadoEn: Date;
   actualizadoEn: Date;
   version: number;

@@ -106,17 +106,20 @@ test(
       const {
         FichaInicialRepository,
       } = require("../dist/modules/ficha-inicial/repositories/ficha-inicial.repository");
-      const config = { get: () => "laboratorio-local" };
-      const beneficiarias = new BeneficiariasRepository(
-        data.getRepository(BeneficiariaEntity),
-        data,
-        config,
+      const { obtenerFichaInicial } = require("../dist/modules/ficha-inicial/repositories/lectura-ficha.repository");
+      const { rows: [actor] } = await client.query(
+        "SELECT id_usuario::text AS id FROM new_horizons.usuario WHERE nombre_usuario=$1",
+        ["laboratorio-local"],
       );
-      const fichas = new FichaInicialRepository(
-        data.getRepository(FichaInicialEntity),
-        data,
-        config,
-      );
+      assert.ok(actor?.id);
+      const beneficiarias = new BeneficiariasRepository(data.getRepository(BeneficiariaEntity), data);
+      const repoFichas = new FichaInicialRepository(data.getRepository(FichaInicialEntity), data);
+      const fichas = {
+        obtener: (id) => repoFichas.obtener(id, actor.id),
+        guardarPagina: (...args) => repoFichas.guardarPagina(...args, actor.id),
+        guardarSeccion: (...args) => repoFichas.guardarSeccion(...args, actor.id),
+        descartar: (...args) => repoFichas.descartar(...args, actor.id),
+      };
       const lista = await beneficiarias.listar({ limite: 2 });
       assert.equal(lista.length, 3);
       assert.equal(lista[0].cui.length, 13);
@@ -136,7 +139,8 @@ test(
         [lista[1].id],
       );
       await client.query("COMMIT");
-      const historica = await fichas.obtener(fichaHistorica.fichaInicial.id);
+      assert.equal(await fichas.obtener(fichaHistorica.fichaInicial.id), null);
+      const historica = await obtenerFichaInicial(data, fichaHistorica.fichaInicial.id);
       assert.equal(
         historica.secciones.find((s) => s.seccion === "identificacion")
           .contenido.nombreCompleto,
@@ -566,7 +570,8 @@ test(
       const {
         FichaInicialService,
       } = require("../dist/modules/ficha-inicial/ficha-inicial.service");
-      const servicio = new FichaInicialService(fichas, {});
+      const servicioFichas = new FichaInicialService(repoFichas, {});
+      const servicio = { guardarPagina: (...args) => servicioFichas.guardarPagina(...args, actor.id) };
       let actual = await fichas.obtener(detalle.fichaInicial.id);
       const guardar = async (pagina, secciones) => {
         const respuesta = await servicio.guardarPagina(
@@ -900,8 +905,14 @@ test(
         cui: lista[0].cui,
       });
       assert.equal(coincidencias.length, 1);
+      const { rows: [pais] } = await client.query(
+        "SELECT pais_id::text AS id FROM new_horizons.pais WHERE nombre=$1",
+        ["Guatemala"],
+      );
+      assert.ok(pais?.id);
       const alta = await beneficiarias.crear({
         nombre: "Persona de ensayo de alta",
+        nacionalidadPaisId: pais.id,
         fichaInicial: {
           seccionesIniciales: {
             identificacion: {
@@ -910,10 +921,15 @@ test(
             },
           },
         },
-      });
+      }, actor.id);
       assert.equal(alta.conflictoCui, false);
       assert.ok(alta.fichaInicial.id);
       const pasaporte = await fichas.obtener(alta.fichaInicial.id);
+      assert.equal(
+        pasaporte.secciones.find((s) => s.seccion === "identificacion")
+          .contenido.nacionalidadPaisId,
+        pais.id,
+      );
       assert.equal(
         pasaporte.secciones.find((s) => s.seccion === "identificacion")
           .contenido.tipoDocumento,
