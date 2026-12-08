@@ -2,6 +2,8 @@
 
 ## Frente C — revalidación de Social y Documentos
 
+- Descarga PDF: compilación de API aprobada y cinco pruebas de backend aprobadas. La prueba nueva verifica una sola lectura de metadatos, comprobación del formulario de esa misma lectura, entrega de bytes idénticos y rechazo de un archivo alterado del mismo tamaño. Usa un PDF sintético local y dependencias de persistencia controladas. La autorización efectiva por expediente sigue pendiente de D-17.
+
 - Frontend completo en `67eb54a`: 272 pruebas aprobadas, una fallida y tres omitidas. La falla de Social sigue siendo la ausencia de «Pendiente de catálogo» en el listado. La expectativa sigue activa; su resolución depende del contrato de consulta y proyección de D-17.
 - Documentos: `pnpm --dir frontend exec vitest run src/modules/documentos` aprobó 21 pruebas en dos archivos. `node --test test/documentos-arquitectura.unit.cjs` aprobó cuatro comprobaciones, incluidas la exclusión de claves privadas de la respuesta pública y la restricción de la consulta de inscripción cuando falta el identificador del niño.
 - La suite histórica `test/zzz-documentos-unificados.integration.cjs` usa rutas sin sesión y una beneficiaria fija. Para usarla como evidencia de autorización en Neon aislado, se requiere una cuenta sintética autenticada y un expediente propio del laboratorio. Las pruebas anteriores no certifican descarga por expediente ni permisos efectivos de área.

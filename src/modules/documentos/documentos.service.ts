@@ -106,7 +106,7 @@ export class DocumentosService {
   async archivo(id: string) {
     const d = await this.repository.documento(id);
     if (!d) throw new ErrorApi("ARCHIVO_NO_ENCONTRADO");
-    await this.obtener(id);
+    await this.comprobar(d.formulario_id);
     if (d.anulado_en) throw new ErrorApi("DOCUMENTO_ANULADO");
     const root = resolve(
         process.env.DOCUMENTOS_DIR || "test-results/documentos-privados",

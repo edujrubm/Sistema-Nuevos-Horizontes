@@ -22,3 +22,51 @@ test('Documentos: el contrato público excluye claves privadas y metadatos retir
   for(const key of ['objetoPrivado','estadoRevisionCodigo','revisadoPor','revisadoEn','columnaInternaFutura'])assert.equal(Object.hasOwn(result,key),false);
  }
 });
+
+test('Documentos: la descarga verifica el formulario de los metadatos que utiliza', async () => {
+  const { createHash } = require('node:crypto');
+  const { tmpdir } = require('node:os');
+  const { DocumentosService } = require('../dist/modules/documentos/documentos.service');
+  const { AmbitoLocalService } = require('../dist/common/registros-area/ambito-local.service');
+  const dir = fs.mkdtempSync(path.join(tmpdir(), 'nh-pdf-unit-'));
+  const previous = {
+    DOCUMENTOS_DIR: process.env.DOCUMENTOS_DIR,
+    NODE_ENV: process.env.NODE_ENV,
+    AREA_TEST_NOMBRE: process.env.AREA_TEST_NOMBRE,
+  };
+  try {
+    Object.assign(process.env, { DOCUMENTOS_DIR: dir, NODE_ENV: 'test', AREA_TEST_NOMBRE: 'Legal' });
+    const pdf = fs.readFileSync('test/fixtures/documento.pdf');
+    const pdfPath = path.join(dir, 'documento.pdf');
+    fs.writeFileSync(pdfPath, pdf);
+    const metadatos = {
+      formulario_id: '24',
+      objeto_privado: 'documento.pdf',
+      tamano_bytes: pdf.length,
+      sha256: createHash('sha256').update(pdf).digest('hex'),
+    };
+    const consultas = [];
+    const servicio = new DocumentosService(
+      { async formulario(id) { consultas.push(['formulario', id]); return { area_id: '8', tipo: 'LEGAL' }; } },
+      new AmbitoLocalService(),
+      {
+        async documento(id) { consultas.push(['documento', id]); return metadatos; },
+        async areaNombre(id) { consultas.push(['area', id]); return 'Legal'; },
+      },
+    );
+
+    assert.deepEqual(await servicio.archivo('67'), pdf);
+    assert.deepEqual(consultas, [['documento', '67'], ['formulario', '24'], ['area', '8']]);
+
+    const alterado = Buffer.from(pdf);
+    alterado[0] ^= 1;
+    fs.writeFileSync(pdfPath, alterado);
+    await assert.rejects(servicio.archivo('67'), { codigo: 'INTEGRIDAD_DOCUMENTO_NO_VERIFICADA' });
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    fs.rmSync(dir, { recursive: true });
+  }
+});
