@@ -24,7 +24,16 @@ export class SocialResumenRepository {
         .select("persona.id", "id")
         .addSelect("persona.nombre", "nombre")
         .addSelect("persona.fechaNacimiento", "fechaNac")
-        .addSelect("CASE WHEN persona.cui IS NULL THEN NULL ELSE '***' || right(persona.cui,4) END", "cuiProtegido")
+        .addSelect(
+          (documento) => documento
+            .select("'***' || right(documento.numero, 4)")
+            .from("new_horizons.documento_identificacion_beneficiaria", "documento")
+            .where("documento.beneficiaria_id = persona.id")
+            .andWhere("documento.tipo_documento = :tipoDocumento", { tipoDocumento: "DPI_CUI" })
+            .orderBy("documento.id", "ASC")
+            .limit(1),
+          "cuiProtegido",
+        )
         .addSelect("CAST(extract(year FROM age((now() AT TIME ZONE 'America/Guatemala')::date, persona.fechaNacimiento)) AS integer)", "edadCalculada")
         .where("persona.id = :beneficiariaId", { beneficiariaId })
         .getRawOne<ResumenSocialDto["beneficiaria"]>();
