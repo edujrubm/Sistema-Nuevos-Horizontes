@@ -38,6 +38,173 @@ No se asignan fechas ni se considera terminada una tarea por compilar.
 
 ### A. Beneficiarias y Ficha Inicial — usuario y asistente de este chat
 
+Inicio (2026-12-07): asistente de este chat; inventario de compatibilidad en
+curso. La migración 038 renombra la cabecera, secciones, relaciones y claves a
+`ficha_atencion`; todavía hay SQL con nombres anteriores en los repositorios de
+Beneficiarias y Ficha Inicial y en el servicio de expiración. Reportes también
+contiene referencias que deben revisarse con su responsable. Las respuestas de
+Beneficiarias y Admisión tienen consumidores en sus clientes React y en áreas,
+incluida Guardería; no cambiar su forma sin revisar esos consumidores. Las pruebas
+de integración de áreas incluyen referencias al esquema histórico y necesitan
+evaluarse contra el plan de migraciones vigente. Las entidades y el repositorio de
+Ficha Inicial tienen cambios locales previos sin confirmar; preservarlos durante
+la integración. Este inventario es parcial y no acredita compatibilidad ni QA.
+
+Avance local (2026-12-07): las consultas de secciones de Ficha Inicial y la
+consulta de ficha del perfil de Beneficiarias usan los nombres de la migración
+038; esta última filtra `INICIAL` y conserva la forma de respuesta. Compilación
+API y 16 pruebas unitarias de servicios aprobadas; no prueban SQL ni el recorrido
+en PostgreSQL. Siguen pendientes identidad, fotografía demográfica, transacción
+completa, autorización y descarte de 046, entre los demás puntos del tablero.
+
+Persistencia de identidad (2026-12-07): se incorporó el mapeo de
+`documento_identificacion_beneficiaria` y un repositorio que recibe el manager
+de la transacción, consulta documentos por página y reutiliza documentos ya
+registrados. Su integración con las lecturas y escrituras heredadas de
+Beneficiarias/Ficha Inicial sigue pendiente; no resuelve todavía los errores de
+columnas retiradas. Ver evidencia unitaria en `VERIFICACION_CALIDAD.md`.
+
+Integración parcial de identidad (2026-12-07): listados y coincidencias consultan
+documentos por página y filtran CUI mediante EXISTS; el alta registra DPI o
+pasaporte fuera del JSON y explicita el tipo INICIAL. El perfil ORM deja de
+mapear columnas retiradas y admite estudiaActualmente. Los IDs antiguos de
+estado de estudio y tipo de acompañante se rechazan sin inventar equivalencias.
+La validación de Ficha Inicial admite como máximo una opción actual por catálogo
+según respuesta del usuario registrada en D-17. Compilación API y 29 pruebas
+unitarias aprobadas. No hay todavía verificación del flujo en PostgreSQL; la
+residencia, fotografía y las restantes relaciones estructuradas siguen pendientes.
+
+Unicidad de DPI (2026-12-07): D-17 confirma como máximo un DPI/CUI por
+beneficiaria. La migración nueva 047 y el repositorio impiden agregar otro;
+se conserva registro con pasaporte. Ver pruebas unitarias y PostgreSQL mínimo
+en `VERIFICACION_CALIDAD.md`. Despliegue compartido e integración completa
+siguen pendientes; esta evidencia no cierra el bloque A.
+
+Residencia de Beneficiarias (2026-12-07): lectura y escritura usan
+`area_residencial_categoria.residencia_id`, sin acceder a la tabla ni clave
+residencial retiradas por 041. La sustitución conserva las categorías omitidas
+como inactivas y reactiva las declaradas, usando el manager de la actualización.
+La consulta reconstruye país/departamento/municipio con la función institucional
+de geografía normalizada. Compilación API y 31 pruebas unitarias aprobadas;
+falta ensayo de estas operaciones con el esquema completo de PostgreSQL.
+
+Ensayo completo de repositorios (2026-12-07): completado para lectura, búsqueda,
+alta con pasaporte, edición básica de identificación, descarte y rollback ante
+conflicto infantil. Consulta de Ficha Inicial y escritura básica ya no usan las
+columnas retiradas de CUI, país emisor o estado de estudio. La expiración usa los
+nombres consolidados pero su proveedor no se registra hasta acordar el actor
+automático. El descarte manual admite omitir motivo. Ver alcance y resultados
+en `VERIFICACION_CALIDAD.md`. No marcar cierre: captura de todas las relaciones,
+fotografía histórica y confirmación integral, contrato con Seguridad y actor
+automático siguen pendientes. El control global conserva 23 fallos frontend.
+
+Fotografía (2026-12-07): el alta crea una fotografía inicial en la misma
+transacción con identidad, documento y datos demográficos disponibles; la edición
+de identificación actualiza sus campos correspondientes. Verificado con
+PostgreSQL desechable y pasaporte sintético. Permanecen pendientes las demás
+páginas estructuradas y la validación completa de confirmación.
+
+Avance adicional (2026-12-07): residencia y datos generales actualizan la
+fotografía dentro de la transacción de página. Ensayo PostgreSQL completo
+confirma el guardado demográfico y la conservación de `false`; quedan por
+probar la ubicación y adaptar los restantes campos/relaciones y confirmación.
+
+Riesgo (2026-12-07): respuesta y detalles de agresión a familiares se guardan
+en la cabecera estructurada; ver prueba de PostgreSQL en VERIFICACION_CALIDAD.md.
+Las demás relaciones y la confirmación integral permanecen pendientes.
+
+Reapertura (2026-12-08): la consulta reconstruye esos tres datos desde la
+cabecera de la ficha inicial; ver ensayo PostgreSQL en VERIFICACION_CALIDAD.md.
+El resto de relaciones y la confirmación siguen pendientes.
+
+Sectorización (2026-12-08): la aplicación de datos estructurados se extrajo a
+`datos-estructurados.repository.ts`, conservando el mismo `EntityManager` de la
+transacción de página. El repositorio principal quedó en 462 líneas y el
+adaptador en 306; no se dividió la transacción. D-19 registra la diferencia entre
+la fecha única de apoyo previo y las dos fechas exigidas por el esquema. La
+adaptación integral de relaciones y confirmación permanece pendiente.
+
+Apoyo previo (2026-12-08): D-19 confirma una sola fecha. La captura y reapertura
+usan `fecha_inicio` como columna técnica y conservan `fecha_fin` histórica; la
+migración 048 elimina su obligatoriedad para confirmar. El ensayo PostgreSQL
+comprueba guardado y reapertura; aún falta probar la confirmación integral y
+adaptar el resto de relaciones. La migración no se ha aplicado al entorno compartido.
+
+Residencia y salud (2026-12-08): se integraron teléfonos de casa y de enlace y
+condición de gestación/lactancia con lectura y prueba PostgreSQL. D-20 confirma
+que semanas de gestación no se captura en Ficha Inicial; el backend rechaza el
+campo y la interfaz debe coordinarse fuera del alcance backend. Las demás
+relaciones y confirmación no están completas.
+
+Lectura histórica (2026-12-08): en ficha confirmada, nombre, documento DPI,
+fecha de nacimiento, demografía y geografía se proyectan desde la fotografía;
+ensayo de nombre histórico aprobado. Faltan pruebas para los demás campos,
+relaciones estructuradas y confirmación integral; no se declara cerrado el bloque.
+
+Motivo de consulta (2026-12-08): el catálogo se resuelve mediante entidad, la
+selección vigente se guarda en la relación estructurada y se reabre junto al
+relato; al reemplazarla se conserva el vínculo anterior inactivo. Ver prueba
+PostgreSQL en VERIFICACION_CALIDAD.md. Las demás relaciones siguen pendientes.
+
+Violencia y riesgo (2026-12-08): tipo de violencia, objeto y factor de riesgo
+usan entidades de relación estructurada y detalles Otra; guardado/reapertura
+verificados con PostgreSQL. Quedan pendientes las restantes relaciones, entre
+ellas discapacidad, situación socioeconómica, acompañante, agresores y referencias.
+
+Relaciones sociales (2026-12-08): discapacidad de la fotografía, situación
+socioeconómica y acompañante inicial integrados mediante entidades; guardado y
+reapertura comprobados con PostgreSQL completo. Permanecen pendientes agresores
+y referencias; la confirmación integral queda fuera de esta entrega.
+
+Agresores y referencias (2026-12-08): persistencia y lectura del contrato de
+captura individual integradas, conservando identidad compartida y fotografía de
+atención. Referencias de origen, internas y externas integradas con retiro
+lógico. Ensayo PostgreSQL completo y 33 pruebas unitarias aprobados; ver límites
+en VERIFICACION_CALIDAD.md.
+
+Revisión del bloque A (2026-12-08): el inventario y los avances anteriores no
+constituyen cierre. Siguen sin adaptar idioma/estado migratorio/nacionalidad de
+la página de identificación, etiquetas demográficas frente a IDs, categorías y
+fotografía residencial en el flujo de ficha, período/vínculos de riesgo y las
+narrativas de cierre que el esquema estructura fuera del JSON. Faltan la
+confirmación integral, auditoría completa de ida y vuelta de todas las páginas,
+concurrencia, negativos HTTP, permisos y contrato con Seguridad. El descarte
+automático continúa sin proveedor registrado hasta resolver su actor. La 047 y
+048 no se han desplegado a la base compartida. Frontend y pruebas React/API
+quedan fuera del trabajo backend actual; el control global conserva los 23
+fallos de línea base de Legal/Social/Guardería. Las nueve casillas permanecen
+abiertas por esos alcances y verificaciones pendientes.
+
+Actualización posterior (2026-12-08): idioma y estado migratorio catalogados,
+nacionalidad declarada/país y categorías residenciales separados con fotografía
+integrados en el backend. D-21 confirma los cuatro campos antes combinados.
+Ensayo PostgreSQL de escritura y reapertura aprobado. Sigue pendiente adaptar
+etiquetas demográficas, período/vínculos de riesgo y cierre estructurado, además
+de confirmación y verificaciones integrales ya enumeradas. El frontend debe
+consumir los campos residenciales separados; no se modificó en este trabajo.
+
+Cierre del alcance backend previo a confirmación (2026-12-08): etiquetas e IDs
+demográficos, detalles Otra/Otros, período y vínculo de riesgo y narrativas del
+cierre adaptados. D-22 confirma las equivalencias de nombres y seguimiento como
+JSONB narrativo; D-23 confirma las cuatro duraciones. Las nuevas 049/050 están
+preparadas y probadas sólo en PostgreSQL desechable. El repositorio principal
+queda en 318 líneas y la reconstrucción de lectura en 281, con adaptadores
+sectorizados que conservan el manager transaccional. El borrador admite captura
+progresiva sin exigir completitud de reportería ni perder narrativas omitidas.
+
+- [x] Guardar y reabrir las relaciones estructuradas de las ocho páginas en el backend.
+- [x] Adaptar nombres anteriores del cierre sin duplicar ni sobrescribir narrativas contradictorias.
+- [x] Conservar seguimiento en el JSONB de secciones y consultar entrevistadora desde la creadora.
+- [x] Verificar hijos, auditoría narrativa, conflictos de versión y rollback en PostgreSQL real desechable.
+- [ ] Confirmación integral: excluida expresamente por el usuario de este cierre.
+
+Las nueve casillas generales siguientes incluyen alcances adicionales de
+Seguridad, interfaz y despliegue; no se declaran cerradas por estas pruebas de
+backend. Continúan pendientes la autorización por caso/actor de expiración,
+integración React/API, despliegue de 047–050 y la confirmación integral. No hay
+preguntas de captura pendientes en este alcance. Evidencia y límites de QA en
+VERIFICACION_CALIDAD.md.
+
 - [ ] Inventariar contratos, DTO, entidades, consultas, pantallas y pruebas que usan nombres retirados; identificar consumidores antes de cambiar respuestas.
 - [ ] Adaptar identidad a `documento_identificacion_beneficiaria`, expediente, residencia y fotografía demográfica. Mostrar y buscar CUI completo según permisos, con deduplicación y paginación.
 - [ ] Sustituir referencias heredadas a `ficha_inicial` y sus claves por `ficha_atencion` y tablas relacionadas, distinguiendo la Ficha Inicial de futuras atenciones.

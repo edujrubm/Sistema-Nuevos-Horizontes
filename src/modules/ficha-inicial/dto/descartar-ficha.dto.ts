@@ -1,5 +1,12 @@
 import { Transform } from "class-transformer";
-import { IsInt, IsString, Length, Matches, Min } from "class-validator";
+import {
+  IsInt,
+  IsString,
+  IsOptional,
+  Length,
+  Matches,
+  Min,
+} from "class-validator";
 
 export class DescartarFichaDto {
   @IsInt()
@@ -7,8 +14,9 @@ export class DescartarFichaDto {
   version!: number;
 
   @IsString()
+  @IsOptional()
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @Length(3, 500)
   @Matches(/\S/, { message: "El motivo no puede contener solo espacios." })
-  motivo!: string;
+  motivo?: string;
 }

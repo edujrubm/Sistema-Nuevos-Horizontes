@@ -56,11 +56,11 @@ export class BorradoresFichaExpiradosService
           [actor.id, MOTIVO_DESCARTE],
         );
         return manager.query<Array<{ id: string }>>(
-          `UPDATE new_horizons.ficha_inicial
+          `UPDATE new_horizons.ficha_atencion
            SET estado='DESCARTADA'
-           WHERE estado='BORRADOR'
+           WHERE estado='BORRADOR' AND tipo='INICIAL'
              AND actualizado_en <= clock_timestamp() - INTERVAL '7 days'
-           RETURNING id_ficha_inicial::text AS id`,
+           RETURNING id_ficha_atencion::text AS id`,
         );
       });
       if (filas.length > 0)
@@ -68,10 +68,9 @@ export class BorradoresFichaExpiradosService
           `Se descartaron ${filas.length} borradores de ficha inicial vencidos.`,
         );
       return filas.length;
-    } catch (error) {
+    } catch {
       this.logger.error(
         "No fue posible descartar borradores vencidos de ficha inicial.",
-        error,
       );
       return 0;
     }

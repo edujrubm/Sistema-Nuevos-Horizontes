@@ -95,7 +95,7 @@ export class FichaInicialController {
 
   @Post("fichas-iniciales/:id/descartar")
   @ApiOperation({
-    summary: "Descarta de forma lógica un borrador de ficha inicial",
+    summary: "Descarta el borrador inicial y sus datos propios conforme a D-16",
   })
   descartar(
     @Param("id", ParseBigIntIdPipe) id: string,

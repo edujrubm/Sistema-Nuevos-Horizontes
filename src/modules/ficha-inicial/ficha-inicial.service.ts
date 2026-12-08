@@ -22,7 +22,6 @@ import {
 } from "./ficha-inicial.constants";
 import { FichaInicialRepository } from "./repositories/ficha-inicial.repository";
 import { prepararCamposOtros } from "./normalizacion-otros";
-import { validarCamposReporteriaPagina } from "./validacion-reporteria";
 
 @Injectable()
 export class FichaInicialService {
@@ -32,6 +31,76 @@ export class FichaInicialService {
   ) {}
 
   private normalizarOtros(secciones: Record<string, Record<string, unknown>>) {
+    const invalidas = Object.entries(secciones).filter(
+      ([, valor]) =>
+        valor === null || typeof valor !== "object" || Array.isArray(valor),
+    );
+    if (invalidas.length)
+      throw new ErrorPublicoException(
+        400,
+        "DATOS_INVALIDOS",
+        "Cada sección debe ser un objeto.",
+        invalidas.map(([seccion]) => ({
+          campo: seccion,
+          mensaje: "Envía un objeto con los campos de la sección.",
+        })),
+      );
+    if (
+      Object.prototype.hasOwnProperty.call(
+        secciones.salud ?? {},
+        "tiempoGestacionSemanas",
+      )
+    )
+      throw new ErrorPublicoException(
+        400,
+        "CAMPO_NO_PERMITIDO",
+        "La solicitud contiene un campo que no se captura en la ficha inicial.",
+        [
+          {
+            campo: "salud.tiempoGestacionSemanas",
+            mensaje: "Este dato no se captura en Ficha Inicial.",
+          },
+        ],
+      );
+    // La captura actual admite una opción de catálogo; no modifica el historial.
+    const camposCatalogo = new Set([
+      "seleccion",
+      "factores",
+      "vinculosAgresores",
+      "tiposDiscapacidad",
+      "situacionSocioeconomica",
+      "referenciasInternas",
+      "externas",
+      "etniaDeclarada",
+      "ocupacionDeclarada",
+      "estadoCivilDeclarado",
+      "nivelEscolaridadDeclarado",
+      "etniaId",
+      "ocupacionId",
+      "estadoCivilId",
+      "nivelEstudioId",
+    ]);
+    const multiples = Object.entries(secciones).flatMap(
+      ([seccion, contenido]) =>
+        Object.entries(contenido)
+          .filter(
+            ([campo, valor]) =>
+              camposCatalogo.has(campo) &&
+              Array.isArray(valor) &&
+              valor.length > 1,
+          )
+          .map(([campo]) => ({
+            campo: `${seccion}.${campo}`,
+            mensaje: "Selecciona una sola opción del catálogo.",
+          })),
+    );
+    if (multiples.length)
+      throw new ErrorPublicoException(
+        400,
+        "DATOS_INVALIDOS",
+        "Revisa las selecciones señaladas.",
+        multiples,
+      );
     const resultado = prepararCamposOtros(secciones);
     if (resultado.errores.length)
       throw new ErrorPublicoException(
@@ -197,19 +266,7 @@ export class FichaInicialService {
         invalidSections: invalidas,
       });
 
-    const erroresReporteria = validarCamposReporteriaPagina(
-      pagina,
-      entrada.secciones,
-      entrada.hijos ?? [],
-    );
-    if (erroresReporteria.length)
-      throw new ErrorPublicoException(
-        400,
-        "DATOS_INVALIDOS",
-        "Completa los datos obligatorios para la reportería.",
-        erroresReporteria,
-      );
-
+    // D-04: la completitud corresponde a la confirmación; el borrador admite captura progresiva.
     const seccionesNormalizadas = this.normalizarOtros(entrada.secciones);
     const resultado = await this.repository.guardarPagina(
       id,
@@ -309,7 +366,7 @@ export class FichaInicialService {
     const resultado = await this.repository.descartar(
       id,
       entrada.version,
-      entrada.motivo.trim(),
+      entrada.motivo?.trim() || "Descarte manual de borrador por su creadora",
     );
     if (resultado.estado === "NO_ENCONTRADA")
       throw new NotFoundException("Ficha inicial no encontrada.");

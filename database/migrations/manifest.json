@@ -364,6 +364,26 @@
       "archivo": "046_descarte_ficha_inicial.sql",
       "sha256": "f1832797eb482040940327c7bc8bc6aa9ddea92afca2b6de14ee9e0e2d284003",
       "antecedentes": []
+    },
+    {
+      "archivo": "047_dpi_unico_beneficiaria.sql",
+      "sha256": "9fc2db4d428f5508e3618adc45cb4c025e1ae6d95cf5434f3563b4da07635d90",
+      "antecedentes": []
+    },
+    {
+      "archivo": "048_apoyo_previo_fecha_unica.sql",
+      "sha256": "19d8df2549fadfab6b9040f00ae81a0d94530cf6d6844c15970f2edbe7ace19f",
+      "antecedentes": []
+    },
+    {
+      "archivo": "049_seguimiento_narrativo_inicial.sql",
+      "sha256": "8243ce269fa45ce9fd5ca69b432b3f690decd7d56486b697f1938e5febca14d4",
+      "antecedentes": []
+    },
+    {
+      "archivo": "050_catalogo_duracion_agresion.sql",
+      "sha256": "6f39d885f1677ed3d75f8949b9354a0a5df5ebacdb81ff7dec427d5dbd404b60",
+      "antecedentes": []
     }
   ]
 }
