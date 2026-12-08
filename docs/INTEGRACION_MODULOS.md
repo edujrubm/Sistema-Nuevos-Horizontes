@@ -18,6 +18,20 @@ en `HISTORIAL_DOCUMENTAL.md` y el cambio efectivo se verifica en Git.
 
 ## Frente C — dependencias para integrar los módulos
 
+### Área del formulario tras 042
+
+La persistencia obtiene el área por `formulario_area.tipo → tipo_formulario.codigo → tipo_formulario.area_id → area.id_area`. En Neon aislado se comprobó en solo lectura la resolución para Legal, Referencia Legal, Guardería, Psicología de mujeres y niñez y Social. La consulta de formularios sin tipo o área válida devolvió cero filas.
+
+| Consumidor | Adaptación de persistencia |
+| --- | --- |
+| Motor común | Derivar área en la proyección y los filtros. Revisar inserción y copias de cabecera para que dejen de escribir la columna retirada. |
+| Legal y Referencia Legal | Adaptar los repositorios TypeORM y sus filtros y proyecciones a la relación por tipo. Mantener los contratos públicos de fichas y referencias. |
+| Guardería | Adaptar los consumidores del mapeo compartido de cabecera. Conservar el filtro del expediente y la inscripción vigente. |
+| Documentos | Resolver el área del formulario al comprobar un PDF y al seleccionar formularios disponibles. Conservar los controles por área y expediente del documento. |
+
+El cambio de persistencia debe probarse en conjunto antes de modificar el mapeo compartido. La relación por tipo identifica el área del registro; la autorización de la cuenta sigue requiriendo el contrato de D-17.
+
+
 Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/003_matriz_permisos_aprobada.sql`. Las capacidades de pantalla deben provenir del contexto efectivo de Seguridad. Falta validar el contrato operativo por ruta; esta matriz agrupa las superficies revisadas.
 
 | Módulo y pantallas | Rutas y persistencia observadas | Acceso y dependencia | Estado |
