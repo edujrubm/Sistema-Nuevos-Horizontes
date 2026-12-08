@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — alta incierta de fichas de Psicología
+
+Las variantes de mujeres y niñez bloquean otra creación cuando se pierde la respuesta del alta. La regresión de niñez comprobó el bloqueo tras un fallo al consultar el listado y al cerrar el panel. Una lectura exitosa volvió a mostrar el listado y no se reenvió el alta. Pasaron 16 pruebas dirigidas y el chequeo de tipos. La prueba usó una API simulada.
+
 ## Frente C — respuesta de guardado incierta en Psicología
 
 Los editores de mujeres y niñez conservan la captura y bloquean nuevas escrituras si un guardado o una confirmación queda sin respuesta. La prueba dirigida del editor de mujeres simuló una respuesta perdida y una recarga fallida, seguida de la lectura exitosa de la ficha vigente sin otro guardado. Pasaron 15 pruebas de Psicología y el chequeo de tipos. Las pruebas usan una API simulada.

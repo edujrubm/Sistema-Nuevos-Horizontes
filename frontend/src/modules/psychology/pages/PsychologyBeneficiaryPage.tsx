@@ -32,6 +32,11 @@ import { FormErrorSummary } from "@/shared/components/forms";
 
 const psychologyWomanType = "PSICOLOGIA_MUJER";
 
+function isUncertainWrite(error: unknown) {
+  return error instanceof ApiError &&
+    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(error.body.codigo);
+}
+
 function apiMessage(error: unknown) {
   return error instanceof ApiError ? error.body.mensaje : undefined;
 }
@@ -120,11 +125,7 @@ function PsychologyFormEditor({
     ["VERSION_CONFLICT", "VERSION_DESACTUALIZADA"].includes(
       operationError.body.codigo,
     );
-  const uncertain =
-    operationError instanceof ApiError &&
-    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(
-      operationError.body.codigo,
-    );
+  const uncertain = isUncertainWrite(operationError);
   const state: AreaFormEditorState = formQuery.isLoading
     ? "loading"
     : conflict || uncertain
@@ -275,12 +276,23 @@ export function PsychologyBeneficiaryPage() {
   const createMutation = useMutation({
     mutationFn: (input: CreateAreaFormInput) =>
       createAreaForm(beneficiaryId, input),
+    retry: false,
     onSuccess: (response) => {
       void queryClient.invalidateQueries({ queryKey: ["psychology-forms"] });
       setCreating(false);
       setSelectedFormId(response.data.id);
     },
   });
+  const createUncertain = isUncertainWrite(createMutation.error);
+
+  async function reviewCreatedForms() {
+    if (formsQuery.isFetching) return;
+    const result = await formsQuery.refetch();
+    if (!result.isSuccess) return;
+    createMutation.reset();
+    setCreating(false);
+  }
+
   const discardMutation = useMutation({
     mutationFn: ({ form, reason }: { form: AreaForm; reason: string }) =>
       discardAreaForm(form.id, form.version, reason),
@@ -342,14 +354,30 @@ export function PsychologyBeneficiaryPage() {
         </div>
       ) : null}
 
+      {createUncertain && (
+        <div className="alert warning" role="alert">
+          <strong>{apiMessage(createMutation.error)}</strong>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={formsQuery.isFetching}
+            onClick={reviewCreatedForms}
+          >
+            Consultar fichas
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={psychologyTypes}
           professionalId={professionalId}
-          catalogReady={typesQuery.data?.estados.listo ?? false}
+          catalogReady={!createUncertain && (typesQuery.data?.estados.listo ?? false)}
           busy={createMutation.isPending}
-          error={apiMessage(createMutation.error)}
-          onCreate={(input) => createMutation.mutate(input)}
+          error={createUncertain ? undefined : apiMessage(createMutation.error)}
+          onCreate={(input) => {
+            if (!createUncertain) createMutation.mutate(input);
+          }}
           onCancel={() => setCreating(false)}
         />
       ) : (
@@ -370,6 +398,8 @@ export function PsychologyBeneficiaryPage() {
           onDiscard={async (form, reason) => {
             await discardMutation.mutateAsync({ form, reason });
           }}
+          createDisabled={createUncertain}
+          createDisabledReason="Consulta las fichas antes de crear otra."
           onCreate={() => setCreating(true)}
           onRetry={() => {
             void formsQuery.refetch();

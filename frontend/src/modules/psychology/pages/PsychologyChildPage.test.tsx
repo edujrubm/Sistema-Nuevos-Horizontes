@@ -1,3 +1,4 @@
+import { ApiError } from "@/shared/api/api-error";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -156,6 +157,42 @@ describe("PsychologyChildPage", () => {
       await screen.findByText("No hay niñas o niños activos para seleccionar."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+  });
+
+  it("consulta el listado antes de permitir otra alta de niñez sin respuesta", async () => {
+    apiMocks.createAreaForm.mockRejectedValueOnce(new ApiError({
+      estado: 0,
+      codigo: "RESPUESTA_NO_RECIBIDA",
+      mensaje: "Alta sin confirmación",
+      errores: [],
+      idSolicitud: "no-disponible",
+    }));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva ficha" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /tipo de ficha/i }), {
+      target: { value: "PSICOLOGIA_NINEZ" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: /niña o niño vinculado/i }), {
+      target: { value: "8" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Crear borrador" }));
+    await screen.findByText("Alta sin confirmación");
+    expect(screen.getByRole("button", { name: "Crear borrador" })).toBeDisabled();
+
+    const revisar = screen.getByRole("button", { name: "Consultar fichas" });
+    apiMocks.listAreaForms.mockRejectedValueOnce(new Error("Sin conexión"));
+    fireEvent.click(revisar);
+    await waitFor(() => expect(apiMocks.listAreaForms).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("button", { name: "Crear borrador" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+
+    await waitFor(() => expect(revisar).toBeEnabled());
+    fireEvent.click(revisar);
+    await screen.findByRole("button", { name: "Nueva ficha" });
+    expect(screen.queryByText("Alta sin confirmación")).not.toBeInTheDocument();
+    expect(apiMocks.createAreaForm).toHaveBeenCalledTimes(1);
   });
 
   it("crea la ficha solo con una niña o niño activo vinculado", async () => {
