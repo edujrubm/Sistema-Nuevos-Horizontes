@@ -273,7 +273,8 @@ export function LegalEditorPage({
       )}
     </>
   );
-  return (
+  const blocked = editor.conflict || editor.uncertain;
+  const editorView = (
     <RecordEditorShell
       editor={editor}
       title={reference ? "Hoja de referencia" : "Ficha Legal"}
@@ -300,10 +301,12 @@ export function LegalEditorPage({
         }
         onFieldClick={mostrarCampo}
       />
-      <ErrorVista
-        error={detallesError.length ? undefined : editor.error}
-        reintentar={editor.record ? editor.reload : undefined}
-      />
+      {!blocked && (
+        <ErrorVista
+          error={detallesError.length ? undefined : editor.error}
+          reintentar={editor.record ? editor.reload : undefined}
+        />
+      )}
       {reference &&
         editor.confirmed &&
         capabilities.corregirReferencia &&
@@ -333,5 +336,11 @@ export function LegalEditorPage({
         </MarcoFicha>
       )}
     </RecordEditorShell>
+  );
+  return (
+    <>
+      {blocked && <ErrorVista error={editor.error} reintentar={editor.reload} />}
+      {editorView}
+    </>
   );
 }

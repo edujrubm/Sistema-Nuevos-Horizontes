@@ -237,8 +237,8 @@ describe("Legal: formularios y rutas propias", () => {
   );
 
   it("bloquea guardar después de un conflicto y conserva el texto", async () => {
-    vi.spyOn(legalApi, "get").mockResolvedValue(record);
-    vi.spyOn(legalApi, "save").mockRejectedValue(
+    const get = vi.spyOn(legalApi, "get").mockResolvedValue(record);
+    const save = vi.spyOn(legalApi, "save").mockRejectedValue(
       new ApiError({
         estado: 409,
         codigo: "VERSION_DESACTUALIZADA",
@@ -259,6 +259,27 @@ describe("Legal: formularios y rutas propias", () => {
     expect(
       screen.getByRole("button", { name: "Guardar borrador" }),
     ).toBeDisabled();
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      get.mockRejectedValueOnce(new Error("Sin conexión"));
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText("Texto local")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+      get.mockResolvedValueOnce({
+        ...record,
+        version: 2,
+        detalle: { demandadoNombreDeclarado: "Versión vigente" },
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(screen.getByLabelText("Demandado")).toHaveValue("Versión vigente"));
+      expect(screen.queryByRole("button", { name: "Volver a intentar" })).not.toBeInTheDocument();
+      expect(save).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+    }
   });
   it("permite corregir referencias confirmadas con motivo", async () => {
     vi.spyOn(legalApi, "get").mockResolvedValue({
