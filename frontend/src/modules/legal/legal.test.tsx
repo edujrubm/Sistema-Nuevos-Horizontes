@@ -218,6 +218,24 @@ describe("Legal: formularios y rutas propias", () => {
       screen.queryByRole("button", { name: "Revisar y confirmar" }),
     ).not.toBeInTheDocument();
   });
+  it.each(["NO_BORRADOR", "NO_CONFIRMADO"])(
+    "mantiene en solo lectura una referencia con el estado desconocido %s",
+    async (estado) => {
+      vi.spyOn(legalApi, "get").mockResolvedValue({
+        ...record,
+        tipo: "REFERENCIA_LEGAL",
+        estado,
+        detalle: { destino: "Entidad sintética", motivoReferencia: "Prueba" },
+      });
+      mount("/beneficiarias/100/referencias/12", true);
+      await screen.findByText("Entidad sintética");
+
+      expect(screen.queryByRole("button", { name: "Guardar borrador" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Revisar y confirmar" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Iniciar corrección" })).not.toBeInTheDocument();
+    },
+  );
+
   it("bloquea guardar después de un conflicto y conserva el texto", async () => {
     vi.spyOn(legalApi, "get").mockResolvedValue(record);
     vi.spyOn(legalApi, "save").mockRejectedValue(

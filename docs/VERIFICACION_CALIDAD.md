@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — estados del editor de Legal
+
+El editor usa los códigos exactos `BORRADOR` y `CONFIRMADO` del catálogo verificado en refactor de pruebas. Las pruebas con códigos desconocidos que comparten esos sufijos comprobaron que el editor conserva la lectura y no ofrece acciones de escritura. Pasaron 38 pruebas de Legal, una se omitió por requerir servidor, y aprobó el chequeo de tipos. La prueba de permisos efectivos y persistencia en Neon sigue pendiente.
+
 ## Frente C — estado de ficha en las cargas dirigidas de Documentos
 
 La consulta de solo lectura en refactor de pruebas confirmó los códigos `BORRADOR`, `CONFIRMADO` y `DESCARTADO`, y que la API usa `CONFIRMADO`. React exige ahora el código exacto. Las pruebas para Social y Guardería comprobaron que un valor de prueba con ese sufijo no habilita una carga dirigida. Pasaron 25 pruebas de Documentos y el chequeo de tipos. La persistencia de la carga sigue pendiente de D-21.

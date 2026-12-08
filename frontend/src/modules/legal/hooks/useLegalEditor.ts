@@ -57,8 +57,8 @@ export function useLegalEditor(
     setCorrection(false);
   }, [query.datos]);
   const state = record?.estadoCodigo ?? record?.estado ?? "";
-  const draft = !record || state.endsWith("BORRADOR");
-  const confirmed = state.endsWith("CONFIRMADO");
+  const draft = !record || state === "BORRADOR";
+  const confirmed = state === "CONFIRMADO";
   const conflict =
     error instanceof ApiError && error.body.codigo === "VERSION_DESACTUALIZADA";
   // Una respuesta incierta no permite repetir una escritura que pudo guardarse.
@@ -113,7 +113,8 @@ export function useLegalEditor(
       locked.current ||
       conflict ||
       uncertain ||
-      (confirm && (!record || dirty))
+      (confirm && (!record || !draft || dirty)) ||
+      (!confirm && !draft && !(reference && confirmed && correction))
     )
       return;
     locked.current = true;
