@@ -70,6 +70,12 @@ Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c46
 - [x] Proteger la entrada a Documentos con la sesión existente y adaptar el transporte PDF; commit `2ef5391`. La separación de permisos por operación y expediente sigue pendiente.
 - [x] Validar suites dirigidas de Legal y Guardería con los controles actuales; commits `f54999c` y `9546e6d`.
 - [ ] Recuperar el resumen de riesgo de Social cuando su consulta de expediente y alcance esté validada. La suite conserva la prueba de la regresión; commit de pruebas `31fc758`.
+- [x] Adaptar el ingreso, los movimientos con asignación identificada y el egreso de Albergue. Prueba transaccional en Neon y 15 pruebas web aprobadas. La autorización por estancia, concurrencia entre sesiones, nacimientos, catálogo retirado y la salida sin asignación permanecen pendientes (D-18).
+- [x] Consultar paternidad de Guardería mediante `persona_relacionada`; se verificaron identidad, paginación y cruce de expediente rechazado en Neon aislado. Faltan escrituras y permisos efectivos.
+- [x] Recuperar en backend el resumen de Social con CUI enmascarado. Aún falta habilitar la consulta desde el listado con alcance de expediente confirmado.
+- [ ] Completar los listados de Medicina. Se sustituyeron referencias obsoletas de la identidad y el capturista, pero faltan los contratos de los dos bloques retirados (D-19).
+- Criterio de avisos: **60 %** al comprobar la compatibilidad en Neon de los flujos propios sin dependencias, **80 %** al verificar los contratos con A/B y los accesos por rol y expediente, **100 %** al aprobar los recorridos completos, la auditoría y el control integrado. Ninguno de esos hitos se acredita todavía.
+
 - Orden de integración: (1) acordar contexto y autorización con A/B; (2) corregir la proyección de identidad y área de formularios; (3) validar las escrituras por módulo; (4) integrar la bitácora, PDF y correcciones por ámbito; (5) comprobar recorridos en navegador por rol. Mientras se acuerdan los contratos pueden continuar pruebas y verificaciones independientes.
 
 

@@ -28,6 +28,15 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-08 — Actualización del laboratorio y validación del Frente C
+
+- Alcance: adaptación de transiciones de Albergue, lectura de paternidad y resumen Social; ajuste parcial de Medicina. Sin cambios a las migraciones versionadas ni en la base de referencia.
+- D-01: Codex aplicó 045/046 durante la ventana de ensayo de 00:40 a 00:46 en `America/Guatemala`. Proyecto `nuevos-horizontes-validacion-aislada` (`orange-fog-06139695`), rama `validacion`, base `nh_validacion_aislada`. Fuente `refactorizacion/modulos-atencion` en `145fda7` con scripts heredados de `e5c465f`; manifiesto SHA-256 `b2396ea0224d47b7a9f923abb89b5d5adb429889a4dbab4bc02995f825733a8c`.
+- Scripts: `045_correo_activo_reportes_iniciales.sql`, SHA-256 `6d1236f5c821fdbec03d23f6c842a7d74246969079cca4a050447a5a18c33f9f`; `046_descarte_ficha_inicial.sql`, SHA-256 `f1832797eb482040940327c7bc8bc6aa9ddea92afca2b6de14ee9e0e2d284003`. Se comprobó que no estaban presentes antes de aplicar y se verificaron sus efectos después.
+- Recuperación del laboratorio: instalación versionada hasta 044 y regeneración de semillas sintéticas. No se tomó un respaldo de datos institucionales porque el laboratorio no contiene datos institucionales. No se ensayó una restauración en esta ronda.
+- Verificación y límites: `VERIFICACION_CALIDAD.md`; decisiones D-18/D-19 y dependencias con A/B.
+- Rama: `refactorizacion/modulos-atencion`. Destino eventual `origin/refactorizacion/modulos-atencion`, pendiente de revisión. Sin push.
+
 ### 2026-12-08 — Primeras correcciones del Frente C
 
 - Alcance: consulta interna de Evolución para Social por expediente y área, sesión en Documentos y transporte autenticado de PDF, y actualización de las pruebas de Legal, Guardería y Social. Se registraron los contratos pendientes con A/B.

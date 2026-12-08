@@ -1,5 +1,15 @@
 # Verificación y calidad
 
+## Frente C — transiciones de Albergue y consultas de área — 2026-12-08
+
+- Neon aislado actualizado con 045/046. Se verificaron el índice parcial de correo activo y la tabla de permiso interno de descarte. No se aplicaron cambios al ambiente de referencia.
+- Albergue: `test/albergue-neon.integration.cjs` sobre el laboratorio actualizado. Rechazó ingreso sin ficha confirmada, duplicado y egreso con salida pendiente; registró asignación externa e interna, retornos y egreso; comprobó dos registros de auditoría de la estancia y revirtió los datos sintéticos. También verificó rollback tras un ingreso con niño ajeno, rechazo de dos asignaciones simultáneas en el mismo cuerpo y rechazo de retorno posterior al egreso. Pasaron las 15 pruebas de frontend de Albergue. La prueba de duplicado es secuencial.
+- Guardería: en Neon aislado se probó lectura de la identidad normalizada, dos páginas de resultados y rechazo del cruce de expediente. Rollback comprobado. No se cambiaron las escrituras.
+- Social: el resumen de base ejecutó en Neon aislado, conservó el CUI enmascarado y el valor nulo de riesgo sin catálogo; se verificó el rollback del documento sintético. La prueba del resumen en la interfaz sigue fallando y conserva su expectativa.
+- Medicina: dos suites y cinco pruebas unitarias aprobadas. Se comprobó la consulta mínima de paciente, pero el listado en Neon todavía falla con `42P01` en el bloque retirado de datos generales. El uso del bloque de familiares retirado también sigue pendiente de D-19.
+- Arranque real en Neon aislado y solo lectura: Swagger respondió `200`, y nueve rutas de Albergue, Medicina y Social devolvieron los 18 rechazos esperados con `401` ante falta de sesión o token inválido. Las pruebas no confirman permisos por expediente o área.
+- Control integrado de la ronda antes del último ajuste de Swagger: backend 112 pruebas aprobadas y ocho omitidas; frontend 272 aprobadas, una fallida en Social y tres omitidas. Compilación de API y frontend aprobada por separado. La prueba adicional de asignación interna forma parte de las 15 de Albergue comunicadas arriba.
+
 ## Frente C — línea base y primeras correcciones — 2026-12-08
 
 - Línea base en `e5c465f`, anterior a los cambios. Inventario de 44 migraciones válido, cinco pruebas de inventario aprobadas, typecheck web aprobado y backend con 112 aprobadas y ocho omitidas. El frontend repitió las 23 fallas previas: 13 Legal, cinco Social y cinco Guardería, con 248 aprobadas y tres omitidas.

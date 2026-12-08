@@ -342,3 +342,21 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Pregunta para el equipo: ¿qué interfaz y códigos de permiso publicarán A y B para resolver expediente, contexto vigente, proyección de campos y autorización personal de corrección? Hasta acordarlo, quedan pendientes la activación integral de rutas de atención y la recuperación del resumen Social con datos del caso.
 - Evidencia: inventario del Frente C en `INTEGRACION_MODULOS.md` y pruebas registradas en `VERIFICACION_CALIDAD.md`.
 - Resolución: pendiente.
+
+### D-18 — Salida de Albergue sin una persona asignada y catálogo de estados
+
+- Estado: pendiente. Responsable de decidir: equipo institucional de Albergue con Frente C.
+- Fecha de registro: 2026-12-08.
+- Contexto: 042 exige una cuenta interna o una persona externa identificada en cada salida. La interfaz anterior guardaba «Salió sola» como si fuera el nombre de una persona. La misma migración retiró los identificadores del catálogo `estado_albergue`.
+- Pregunta para el equipo: ¿se mantiene suspendida la opción de salida sin persona asignada, o se aprueba una semántica y migración explícitas? Confirmar además si hay consumidores del endpoint `/albergue/estados` que deban migrar a fechas y estados derivados.
+- Impacto: las salidas con persona identificada se verificaron. El caso sin asignación y el destino del catálogo heredado quedan pendientes. No se guardan etiquetas de estado como nombres de personas ni se inventan identificadores de catálogo.
+- Resolución: pendiente.
+
+### D-19 — Bloques heredados del listado de Medicina
+
+- Estado: pendiente. Responsable de decidir: equipo de Medicina con los frentes A y C.
+- Fecha de registro: 2026-12-08.
+- Contexto: `datos_generales_atencion` se retiró en 038 y `familiar_declarado` en 041. La respuesta propia de Medicina declara todavía `datosGenerales` y `familiaresDeclarados`. El resumen mínimo ya usa la identificación vigente. El listado real en Neon sigue fallando al intentar leer las tablas retiradas.
+- Pregunta para el equipo: ¿se retiran esos dos campos del contrato de Medicina, conservando fotografía histórica y detalle clínico, o se acuerda una fuente y alcance autorizados para mantenerlos?
+- Impacto: queda pendiente completar los listados médicos. Evitar llenar los bloques con datos del perfil actual o con respuestas vacías que oculten la falta de una fuente.
+- Resolución: pendiente.
