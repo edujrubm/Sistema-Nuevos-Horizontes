@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — listados reales de Legal en refactor de pruebas
+
+Se ejecutó `LegalRepository.list` para `LEGAL` y `REFERENCIA_LEGAL` en `nuevos_horizontes_refactor_pruebas_20261207`, en una transacción de solo lectura. Las dos variantes devolvieron `42703` por `form.area_id`. El cotejo de metadatos confirmó que los mapeos de detalle `ficha_legal` y `referencia_legal` no tienen columnas ausentes. La adaptación pendiente está en la cabecera de formulario, incluida la proyección histórica que consume el editor.
+
 ## Frente C — contraste con Neon refactor de pruebas
 
 - Base de referencia `nuevos_horizontes_refactor_pruebas_20261207`, esquema `new_horizons`. La sesión se confirmó en solo lectura. El catálogo repitió las incompatibilidades del laboratorio para `beneficiaria.cui`, la cabecera compartida de formularios, los contadores de Psicología y las referencias antiguas de Documentos, Evolución y Paternidad. Los vínculos normalizados de esos módulos están presentes.
