@@ -113,6 +113,8 @@ export function LegalEditorPage({
       String(editor.detail.destino ?? "").trim() &&
       String(editor.detail.motivoReferencia ?? "").trim(),
     );
+  const correctionIncomplete =
+    editor.correction && (!editor.reason.trim() || !completeReference);
   if (editor.cargando) return <Cargando />;
   if (editor.error && !editor.record && fichaId)
     return <ErrorVista error={editor.error} reintentar={editor.reload} />;
@@ -123,7 +125,7 @@ export function LegalEditorPage({
         className={reference ? "card" : "ficha-form"}
         onSubmit={(event) => {
           event.preventDefault();
-          if (editable) {
+          if (editable && !correctionIncomplete) {
             void editor.submit();
           }
         }}
@@ -260,6 +262,9 @@ export function LegalEditorPage({
         </fieldset>
       </form>
 
+      {reference && editor.correction && !completeReference && (
+        <p role="status">Completa el destino y el motivo de la referencia.</p>
+      )}
       {reference && (
         <p>
           La firma se incorpora al documento impreso conforme al procedimiento
@@ -280,7 +285,7 @@ export function LegalEditorPage({
       canSave={canEdit}
       canConfirm={canConfirm && completeReference}
       correction={editor.correction}
-      saveDisabled={editor.correction && !editor.reason.trim()}
+      saveDisabled={correctionIncomplete}
     >
       <FormErrorSummary
         errors={detallesError.map((error) => ({

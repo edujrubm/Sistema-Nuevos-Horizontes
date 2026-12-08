@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — corrección de referencias legales en React
+
+La interfaz impide enviar una corrección de una referencia confirmada si elimina el destino o el motivo de la referencia, en concordancia con la validación existente del backend. La prueba de regresión ejercitó el botón y el envío del formulario con un destino compuesto por espacios. Pasaron 36 pruebas de Legal, una que requiere servidor quedó omitida y el chequeo de tipos web aprobó. Los permisos y la persistencia de las correcciones siguen sujetos a D-17.
+
 ## Frente C — listados reales de Legal en refactor de pruebas
 
 - La base de refactor resolvió un área por cada tipo (`LEGAL` y `REFERENCIA_LEGAL`) y no tenía fichas de esos tipos para comprobar la edad histórica. En Neon aislado se probaron ambas variantes con borradores sintéticos: la vista `v_identidad_formulario` devolvió edad 25 para una atención inmediatamente anterior al cumpleaños en Guatemala y el área se resolvió por tipo. La reversión comprobó ausencia de los dos borradores.

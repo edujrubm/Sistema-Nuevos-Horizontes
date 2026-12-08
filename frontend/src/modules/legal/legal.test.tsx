@@ -276,6 +276,32 @@ describe("Legal: formularios y rutas propias", () => {
       ),
     );
   });
+  it("impide enviar una corrección que elimina el destino de la referencia", async () => {
+    vi.spyOn(legalApi, "get").mockResolvedValue({
+      ...record,
+      tipo: "REFERENCIA_LEGAL",
+      estado: "CONFIRMADO",
+      detalle: { destino: "Entidad sintética", motivoReferencia: "Prueba" },
+    });
+    const save = vi.spyOn(legalApi, "save");
+    mount("/beneficiarias/100/referencias/12", true);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Iniciar corrección" }),
+    );
+    fireEvent.change(screen.getByLabelText("Motivo de la corrección"), {
+      target: { value: "Corrección documentada" },
+    });
+    const destino = screen.getByLabelText(/destino/i);
+    fireEvent.change(destino, { target: { value: "   " } });
+
+    expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+    expect(screen.getByText("Completa el destino y el motivo de la referencia.")).toBeVisible();
+    const form = destino.closest("form");
+    if (!form) throw new Error("Formulario de referencia no encontrado");
+    fireEvent.submit(form);
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it("conserva el motivo cuando falla el descarte desde el listado", async () => {
     vi.spyOn(legalApi, "list").mockResolvedValue({
       datos: [record],
