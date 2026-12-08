@@ -53,6 +53,20 @@ Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/0
 
 **P0 pendiente.** Documentos, Albergue, Medicina y Social ya exigen sesión en sus controladores. Falta revisar la protección de entrada de las demás rutas y la autorización dinámica de todos los módulos. También se debe revisar la composición de guards y los endpoints del motor compartido con B. Un rechazo de autenticación ni un HTTP 500 acredita autorización por expediente.
 
+### Pendientes del Frente C que requieren otros frentes
+
+| Dependencia | Trabajo pendiente |
+| --- | --- |
+| A · Admisión | Restablecer `buscar-coincidencias` para completar el ingreso de Albergue. Publicar el contexto de beneficiaria, expediente, niñez e identidad histórica. Validar la inscripción y la escritura de paternidad para Guardería con ese contexto. |
+| A y C · Modelo clínico | Confirmar las fuentes y los campos de los dos bloques retirados del listado de Medicina (D-19). Acordar la proyección de la fotografía histórica de hijas e hijos para Psicología de mujeres (D-20). |
+| B · Seguridad | Verificar permisos reales por operación, área, expediente, asignación, campos y vigencia. Incluye estancia asignada en Albergue, datos clínicos de Medicina y Psicología, representantes de Guardería, consulta y descarga independientes de PDF, y revisiones de Evolución. Completar las pruebas por rol y URL directa una vez publicado el contrato D-17. |
+| A, B y C · Contratos | Recuperar el resumen de Social con alcance efectivo. Acordar el vínculo de firmas, la transición de `formularioId` y el alcance de Guardería para Documentos (D-21). Alinear las rutas públicas de Evolución con el origen por expediente y área, el actor autenticado y la acción vigente. Coordinar el mapeo compartido de formularios para conservar los contratos de Legal, Guardería y las demás áreas. |
+| B y C · Correcciones | Integrar solicitudes, resolución, vigencia, revocación y auditoría transaccional de autorizaciones personales, restringidas al registro y expediente correspondientes. |
+| E · Operación | Definir y probar almacenamiento privado, enlaces temporales y recuperación de PDF (D-03). Conciliar el historial de 045/046 y sostener los escenarios sintéticos de integración en Neon. |
+| F · Integración | Completar el control integrado después de incorporar A/B, con recorridos desde React hasta Neon y una matriz comprobada de accesos efectivos. |
+
+La salida sin persona asignada y el destino del catálogo heredado de Albergue (D-18) requieren una decisión institucional específica.
+
 ## Base común
 
 Los módulos de área comparten el transporte HTTP, contrato de errores,
