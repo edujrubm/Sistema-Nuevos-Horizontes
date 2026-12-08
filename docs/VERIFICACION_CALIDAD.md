@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Frente C — recarga e historiales de Medicina
+
+- Los editores de Medicina de beneficiarias y niñez mantienen el bloqueo hasta recuperar la versión vigente. La regresión de beneficiarias verificó que una consulta fallida conserva el borrador y una posterior lectura correcta lo reemplaza sin repetir la escritura. Pasaron 11 pruebas dirigidas y el chequeo de tipos web.
+- En refactor de pruebas, una transacción de solo lectura y un identificador sin registros confirmaron que las dos consultas mínimas de paciente se ejecutan. Los dos historiales fallaron con `42P01` por `new_horizons.datos_generales_atencion`. El reemplazo de ese bloque y el de familiares sigue pendiente de D-19.
+
 ## Frente C — recuperación de paternidad en Guardería
 
 La interfaz conserva la captura si se pierde la respuesta de la escritura y exige consultar la paternidad del niño antes de desbloquear el formulario. La prueba simuló un primer fallo de consulta y luego la aparición del registro ya guardado. Se comprobó que la escritura salió una sola vez. Pasaron 55 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor quedó omitida. El alta real sigue pendiente de D-22.
