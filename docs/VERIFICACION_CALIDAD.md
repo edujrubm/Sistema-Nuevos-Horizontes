@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — salida temporal y retorno de Albergue desde React
+
+Chrome, Nest y Neon aislado. Con una cuenta sintética de coordinación y una estancia preparada por el repositorio, se registró una salida temporal con destino y persona externa identificada. React mostró la salida pendiente. Al confirmar el retorno, desapareció del listado de pendientes. Las dos escrituras devolvieron HTTP 201. Se verificó en PostgreSQL un movimiento con ambos tiempos y dos revisiones auditadas. La estancia sintética se egresó al finalizar la prueba.
+
 ## Frente C — egreso de Albergue desde React
 
 Se preparó una estancia activa por el repositorio sobre una ficha sintética ya confirmada en Neon aislado. En Chrome, la cuenta de coordinación eligió la estancia, indicó el motivo, confirmó el egreso y vio el mensaje de éxito. Nest devolvió HTTP 201. Una consulta posterior comprobó la fecha de egreso y la revisión de auditoría con ese motivo. La estancia sintética terminó egresada en el laboratorio. Esta prueba cubre el egreso desde React a partir de una estancia preparada.
