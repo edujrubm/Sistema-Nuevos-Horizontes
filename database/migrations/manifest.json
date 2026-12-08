@@ -354,6 +354,16 @@
       "archivo": "044_catalogos_reportes_administracion.sql",
       "sha256": "6efa4553df9df3a3e0369a65fc9d4804ee3b121ae189229e1bfbe601d0b5b929",
       "antecedentes": []
+    },
+    {
+      "archivo": "045_correo_activo_reportes_iniciales.sql",
+      "sha256": "6d1236f5c821fdbec03d23f6c842a7d74246969079cca4a050447a5a18c33f9f",
+      "antecedentes": []
+    },
+    {
+      "archivo": "046_descarte_ficha_inicial.sql",
+      "sha256": "f1832797eb482040940327c7bc8bc6aa9ddea92afca2b6de14ee9e0e2d284003",
+      "antecedentes": []
     }
   ]
 }

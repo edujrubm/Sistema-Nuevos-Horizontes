@@ -37,6 +37,18 @@ pendiente: deben elevar su pregunta al equipo responsable.
 
 ## Dudas abiertas
 
+### D-16 — Unicidad y descarte de la Ficha Inicial
+
+- Estado: implementada en base de datos para el descarte por la creadora; despliegue e integración pendientes.
+- Responsable de decidir: usuario responsable del proyecto y equipo de atención.
+- Fecha de registro: 2026-12-07.
+- Contexto: se autorizó descartar borradores propios y se indicó que pueden acumularse varios. El índice `ux_ficha_atencion_inicial_expediente` solo admite una ficha inicial por expediente incluso después del descarte.
+- Decisión requerida: definir cómo continúa la atención cuando el único borrador inicial ha sido descartado, conservando su historial.
+- Opciones consideradas: permitir restaurar el borrador descartado mediante un flujo auditado; o conservarlo y permitir una nueva ficha sin considerar la descartada como vigente. Ambas opciones requieren decisión sobre su transición y autorización.
+- Impacto: índices, concurrencia, autorización, descarte y eventual conciliación de registros históricos.
+- Evidencia: `database/migrations/038_ficha_atencion_consolidada.sql`, índice `ux_ficha_atencion_inicial_expediente`.
+- Resolución (2026-12-07; responsable: usuario responsable del proyecto): cada beneficiaria tiene como máximo una Ficha Inicial vigente y un solo borrador. El descarte elimina físicamente de inmediato el borrador y la información propia de la beneficiaria; no debe existir beneficiaria sin Ficha Inicial ni recibir atención sin ella. Conservar en auditoría fecha de creación, fecha de eliminación, creadora y nombre de la beneficiaria; retirar el contenido del borrador de auditorías anteriores. Esta resolución sustituye la indicación previa de conservar persona y expediente. Fichas confirmadas y otros registros siguen protegidos. Implementación: `database/migrations/046_descarte_ficha_inicial.sql`. La autorización del proceso automático se integrará con el servicio correspondiente.
+
 ### D-01 — Estado de migraciones por ambiente
 
 - Estado: confirmada.
@@ -70,6 +82,7 @@ pendiente: deben elevar su pregunta al equipo responsable.
 - Estado: pendiente.
 - Decisión requerida: campos obligatorios por área y variante, repetibilidad, catálogos, flujo de corrección y transiciones autorizadas entre `BORRADOR`, `CONFIRMADO` y `DESCARTADO`.
 - Impacto: validación, esquema, interfaces y reportes.
+- Resolución parcial (2026-12-07; responsable: usuario responsable del proyecto): los borradores de ficha inicial y de área se descartan lógicamente tras siete días sin actualización; cada creadora puede descartar su borrador sin proporcionar motivo. Mostrar aviso rojo con días restantes cuando falten cuatro días o menos. La ficha inicial confirmada exige los datos necesarios para reportes; las fichas de área requieren completar su información. Quedan pendientes el detalle de campos y las excepciones del flujo de corrección. El cambio del plazo en el servicio de área está implementado localmente, pendiente de integración y verificación completa.
 
 ### D-05 — Reglas de Social y Albergue
 
@@ -303,6 +316,7 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Evidencia: especificación recibida el 2026-11-25; `src/modules/reportes/`; `test/fixtures/01_new_horizons_postgresql.sql`; `test/fixtures/02_ampliacion_formularios.sql`; D-06.
 - Pregunta para el equipo: para los bloques restantes, confirmar el límite de rangos de edad, el tratamiento de categorías sin dato y la relación exacta entre los catálogos de motivos, acciones, referencias y los registros existentes.
 - Resolución parcial (2026-11-25, responsable: Julio Tzicap, alcance explícito recibido en el chat): una mujer atendida es una beneficiaria única que tenga, en el período filtrado, una ficha inicial confirmada o una ficha de seguimiento confirmada. El filtro de año y mes se aplica únicamente a la fecha de creación del registro, no a la fecha de atención, actualización ni confirmación. La gestación es un dato institucional de la ficha inicial. Los listados aportados para estado civil, escolaridad, ocupación, etnia, referencias, parentesco de agresor, tipos de violencia, motivos y acciones son los catálogos objetivo del tablero y deben existir en la persistencia institucional correspondiente.
+- Actualización de alcance (2026-12-07; responsable: usuario responsable del proyecto): para esta primera versión, el total de mujeres atendidas y los 17 bloques consideran únicamente fichas iniciales confirmadas; seguimiento se definirá posteriormente. Se conserva el filtro por fecha de creación. La decisión sustituye la inclusión de seguimientos de la resolución anterior para esta etapa y requiere adaptar y probar las consultas existentes; no implica que ya estén corregidas.
 - Pendiente técnico: el esquema actual conserva parte de los catálogos como tablas sin carga institucional; gestación y varios datos de ficha inicial se conservan en `ficha_inicial_seccion.contenido` JSONB; motivo de visita y acciones de seguimiento no tienen catálogo relacional vigente. No se crean tablas, migraciones ni índices hasta definir su mapeo y el contrato de captura/consulta.
 
 ### D-15 — Conciliación del entorno de pruebas previo a la refactorización consolidada

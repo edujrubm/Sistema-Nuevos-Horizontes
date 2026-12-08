@@ -9,9 +9,9 @@ import { DataSource } from "typeorm";
 
 const INTERVALO_REVISION_MS = 60 * 60 * 1000;
 const MOTIVO_DESCARTE =
-  "Descarte automático: borrador sin actividad durante 24 horas";
+  "Descarte automático: borrador sin actividad durante 7 días";
 
-/** Descarta de forma lógica los formularios que no se retomaron en 24 horas. */
+/** Descarta lógicamente los formularios sin actividad durante siete días. */
 @Injectable()
 export class BorradoresExpiradosService
   implements OnApplicationBootstrap, OnModuleDestroy
@@ -70,7 +70,7 @@ export class BorradoresExpiradosService
           `UPDATE new_horizons.formulario_area
            SET estado_codigo=$1,motivo_cambio=$2
            WHERE estado_codigo=$3
-             AND actualizado_en <= clock_timestamp() - INTERVAL '24 hours'
+             AND actualizado_en <= clock_timestamp() - INTERVAL '7 days'
            RETURNING id::text AS id`,
           [descartado, MOTIVO_DESCARTE, borrador],
         );

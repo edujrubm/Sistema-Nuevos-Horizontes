@@ -4,7 +4,7 @@ import { DataSource } from "typeorm";
 import { BorradoresExpiradosService } from "./borradores-expirados.service";
 
 describe("BorradoresExpiradosService", () => {
-  it("descarta únicamente los formularios sin actividad por 24 horas", async () => {
+  it("descarta únicamente los formularios sin actividad por siete días", async () => {
     const manager = {
       query: jest
         .fn()
@@ -23,11 +23,11 @@ describe("BorradoresExpiradosService", () => {
     await expect(service.descartarVencidos()).resolves.toBe(1);
     expect(manager.query).toHaveBeenLastCalledWith(
       expect.stringContaining(
-        "actualizado_en <= clock_timestamp() - INTERVAL '24 hours'",
+        "actualizado_en <= clock_timestamp() - INTERVAL '7 days'",
       ),
       [
         "DESCARTADO",
-        "Descarte automático: borrador sin actividad durante 24 horas",
+        "Descarte automático: borrador sin actividad durante 7 días",
         "BORRADOR",
       ],
     );

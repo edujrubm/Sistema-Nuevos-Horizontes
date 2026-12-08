@@ -2,7 +2,18 @@
 
 La API no aplica scripts al arrancar: synchronize y migrationsRun permanecen
 desactivados. El esquema base institucional aprobado se prepara por separado;
-las migraciones incrementales de este directorio van de 003 a 044.
+las migraciones incrementales de este directorio van de 003 a 046.
+
+La 045 permite reutilizar un correo en cuentas históricas inactivas y limita
+las fuentes generales de mujeres y primera atención a fichas iniciales
+confirmadas. No completa por sí sola el tablero ni los controles de acceso.
+
+La 046 implementa D-16. La transición del borrador inicial a `DESCARTADA`
+elimina sus datos propios y conserva un evento mínimo en `revision_registro`.
+La operación manual requiere una creadora activa y contexto de auditoría.
+La instalación se detiene ante beneficiarias sin inicial vigente. Ante una
+dependencia protegida, PostgreSQL revierte el descarte completo. El servicio
+automático requiere integrar su autorización antes de desplegar este flujo.
 
 Para una instalación vacía, obtener siempre el orden ejecutable con:
 
