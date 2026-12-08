@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — recuperación del borrador de Trabajo Social
+
+La prueba de React verificó que al fallar la recarga después de un conflicto se conserva el texto local y el guardado sigue bloqueado. Una segunda recarga exitosa reemplazó el borrador con la versión vigente después de la confirmación de la usuaria. La suite de Social registró 23 aprobadas, una omitida y una falla conocida en el resumen de riesgo pendiente de D-17. Aprobó el chequeo de tipos.
+
 ## Frente C — estados del editor de Legal
 
 El editor usa los códigos exactos `BORRADOR` y `CONFIRMADO` del catálogo verificado en refactor de pruebas. Las pruebas con códigos desconocidos que comparten esos sufijos comprobaron que el editor conserva la lectura y no ofrece acciones de escritura. Pasaron 38 pruebas de Legal, una se omitió por requerir servidor, y aprobó el chequeo de tipos. La prueba de permisos efectivos y persistencia en Neon sigue pendiente.

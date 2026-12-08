@@ -231,7 +231,7 @@ describe("Social: páginas propias", () => {
     );
   });
   it("un conflicto bloquea otro guardado y conserva el borrador local", async () => {
-    vi.spyOn(socialApi, "get").mockResolvedValue(draft);
+    const get = vi.spyOn(socialApi, "get").mockResolvedValue(draft);
     const save = vi.spyOn(socialApi, "save").mockRejectedValue(
       new ApiError({
         estado: 409,
@@ -253,6 +253,23 @@ describe("Social: páginas propias", () => {
       screen.getByRole("button", { name: "Guardar borrador" }),
     ).toBeDisabled();
     expect(save).toHaveBeenCalledTimes(1);
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      get.mockRejectedValueOnce(new Error("Sin conexión"));
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText("Texto sin perder")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+      get.mockResolvedValueOnce({ ...draft, version: 4, detalle: { composicionFamiliar: "Versión vigente" } });
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(screen.getByLabelText("Composición familiar")).toHaveValue("Versión vigente"));
+      expect(screen.queryByRole("button", { name: "Volver a intentar" })).not.toBeInTheDocument();
+      expect(save).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+    }
   });
   it("solo lectura no permite guardar", async () => {
     vi.spyOn(socialApi, "get").mockResolvedValue(draft);

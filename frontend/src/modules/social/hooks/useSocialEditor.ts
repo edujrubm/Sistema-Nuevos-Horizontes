@@ -18,19 +18,18 @@ function localDate(value: string) {
 
 export function useSocialEditor(beneficiaryId: string, id: string) {
   const navigate = useNavigate();
-  const query = consultaDesdeQuery(
-    useQuery({
-      queryKey: ["social", "beneficiaria", beneficiaryId, "ficha", id],
-      queryFn: ({ signal }) =>
-        id ? socialApi.get(id, signal, beneficiaryId) : Promise.resolve(null),
-      enabled: Boolean(id),
-      retry: false,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    }),
-  );
+  const remoteQuery = useQuery({
+    queryKey: ["social", "beneficiaria", beneficiaryId, "ficha", id],
+    queryFn: ({ signal }) =>
+      id ? socialApi.get(id, signal, beneficiaryId) : Promise.resolve(null),
+    enabled: Boolean(id),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const query = consultaDesdeQuery(remoteQuery);
   const [record, setRecord] = useState<Ficha>();
   const [detail, setDetail] = useState<Record<string, unknown>>({});
   const [attention, setAttention] = useState("");
@@ -50,7 +49,7 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
     setDirty(false);
   }, [query.datos]);
   const state = record?.estadoCodigo ?? record?.estado ?? "";
-  const draft = !record || state.endsWith("BORRADOR");
+  const draft = !record || state === "BORRADOR";
   const conflict =
     error instanceof ApiError && error.body.codigo === "VERSION_DESACTUALIZADA";
   const uncertain =
@@ -102,6 +101,7 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
   async function executeSubmit(confirm = false) {
     if (
       lock.current ||
+      !draft ||
       conflict ||
       uncertain ||
       (confirm && (!record || dirty))
@@ -160,7 +160,8 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
       setBusy(false);
     }
   }
-  function reload() {
+  async function reload() {
+    if (lock.current || remoteQuery.isFetching) return;
     if (
       dirty &&
       !window.confirm(
@@ -168,8 +169,14 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
       )
     )
       return;
+    const result = await remoteQuery.refetch();
+    if (!result.isSuccess || !result.data) return;
+    setRecord(result.data);
+    setDetail(result.data.detalle);
+    setAttention(localDate(result.data.fechaAtencion));
+    setProfessional(result.data.profesionalId);
+    setDirty(false);
     setError(undefined);
-    query.recargar();
   }
   return {
     ...query,

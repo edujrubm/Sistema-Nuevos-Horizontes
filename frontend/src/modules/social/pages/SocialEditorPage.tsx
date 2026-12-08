@@ -85,7 +85,8 @@ export function SocialEditorPage() {
   if (editor.cargando) return <Cargando />;
   if (editor.error && !editor.record && fichaId)
     return <ErrorVista error={editor.error} reintentar={editor.reload} />;
-  return (
+  const blocked = editor.conflict || editor.uncertain;
+  const editorView = (
     <RecordEditorShell
       editor={editor}
       title="Ficha social"
@@ -110,15 +111,8 @@ export function SocialEditorPage() {
         }
         onFieldClick={focusField}
       />
-      <ErrorVista
-        error={errors.length ? undefined : editor.error}
-        reintentar={
-          editor.conflict || editor.uncertain ? editor.reload : undefined
-        }
-      />
-      {(editor.record?.estadoCodigo ?? editor.record?.estado ?? "").endsWith(
-        "CONFIRMADO",
-      ) && (
+      {!blocked && <ErrorVista error={errors.length ? undefined : editor.error} />}
+      {(editor.record?.estadoCodigo ?? editor.record?.estado) === "CONFIRMADO" && (
         <div className="actions">
           <Link
             className="button secondary"
@@ -264,5 +258,11 @@ export function SocialEditorPage() {
         </div>
       </MarcoFicha>
     </RecordEditorShell>
+  );
+  return (
+    <>
+      {blocked && <ErrorVista error={editor.error} reintentar={editor.reload} />}
+      {editorView}
+    </>
   );
 }
