@@ -10,8 +10,8 @@ export class GuarderiaService {
     if (!estado) throw new ErrorApi("CONFIGURACION_INCOMPLETA");
     return estado;
   }
-  listarHijos(id: string, filtro: ListaDto) {
-    return this.repository.listarHijos(id, filtro, this.estadoConfirmado());
+  listarHijos(id: string, filtro: ListaDto, actorId: string) {
+    return this.repository.listarHijos(id, filtro, this.estadoConfirmado(), actorId);
   }
   listarFichas(id: string, filtro: ListaDto) {
     return this.repository.listarFichas(id, filtro, this.estadoConfirmado());

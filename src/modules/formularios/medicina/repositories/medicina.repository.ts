@@ -170,7 +170,7 @@ export class MedicinaRepository {
           identidad.edad_a_la_atencion AS "edadAlAtender",
           fa.version,
           fa.identidad_al_atender AS "identidadAlAtender",
-          fa.firma_documento_id::text AS "firmaDocumentoId",
+          fa.firmado_por_usuario_id::text AS "firmadoPorUsuarioId", fa.firmado_en AS "firmadoEn",
           jsonb_build_object(
             'id', profesional.id_empleado::text,
             'nombre', profesional.nombre

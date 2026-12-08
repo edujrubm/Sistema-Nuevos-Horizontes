@@ -1,3 +1,4 @@
+import { FormularioSharedModule } from "../shared/formulario-shared.module";
 import { Module, OnModuleInit } from "@nestjs/common";
 import { SocialController } from "./social.controller";
 import { TypeOrmModule } from "@nestjs/typeorm";
@@ -15,7 +16,8 @@ import { SocialResumenRepository } from "./repositories/social-resumen.repositor
 import { SocialFormRepository } from "./repositories/social-form.repository";
 
 @Module({
-  imports: [FormularioExtensionesModule, EvolucionLecturaModule, TypeOrmModule.forFeature([
+  imports: [
+    FormularioSharedModule,FormularioExtensionesModule, EvolucionLecturaModule, TypeOrmModule.forFeature([
     BeneficiariaEntity, ExpedienteEntity, FormularioAreaEntity, FichaSocial, ProfesionalFormularioEntity,
     AreaFormularioEntity, EstadoFormularioEntity, TipoFormularioEntity,
   ])],

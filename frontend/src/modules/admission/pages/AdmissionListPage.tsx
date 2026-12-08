@@ -162,9 +162,7 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
                           <div className="area-form-confirmation destructive area-form-list-discard">
                             <h3>Descartar borrador</h3>
                             <p>
-                              Dejará de aparecer en la lista, pero se conservará
-                              para auditoría. Esta acción no elimina
-                              información.
+                              Se eliminará el borrador y la información registrada para esta admisión. La auditoría conservará el registro del descarte.
                             </p>
                             {discardError ? (
                               <div className="alert error">
@@ -172,12 +170,11 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
                               </div>
                             ) : null}
                             <label className="field">
-                              <span>Motivo del descarte *</span>
+                              <span>Motivo del descarte (opcional)</span>
                               <textarea
                                 value={discardReason}
                                 minLength={3}
                                 maxLength={500}
-                                required
                                 onChange={(event) =>
                                   setDiscardReason(event.target.value)
                                 }
@@ -194,7 +191,7 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
                               className="button danger"
                               type="button"
                               disabled={
-                                discardReason.trim().length < 3 ||
+                                (discardReason.trim().length > 0 && discardReason.trim().length < 3) ||
                                 discardMutation.isPending
                               }
                               onClick={() => discardMutation.mutate()}

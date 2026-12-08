@@ -11,6 +11,8 @@ import {
 import { ActualizarNinoDto } from "../dto/actualizar-nino.dto";
 import { CambiarEstadoNinoDto } from "../dto/cambiar-estado-nino.dto";
 import { CrearNinoDto } from "../dto/crear-nino.dto";
+import { CASO_REFERIDO_Y_ASIGNADO_SQL, ROLES_VIGENTES_CASO_SQL } from "../../../common/database/autorizacion-caso-referido";
+import { ExpedienteEntity } from "../../beneficiarias/entities/expediente.entity";
 import { NinoEntity } from "../entities/nino.entity";
 
 @Injectable()
@@ -42,25 +44,34 @@ export class NinosRepository {
     ]);
   }
 
-  listarPorBeneficiaria(beneficiariaId: string) {
-    return this.repository
-      .createQueryBuilder("nino")
-      .where(
-        `EXISTS (
-          SELECT 1 FROM new_horizons.expediente expediente
-          WHERE expediente.id_expediente = nino.expediente_id
-            AND expediente.beneficiaria_id = :beneficiariaId
-        )`,
-        { beneficiariaId },
-      )
+  /** Une capacidad, derivación y asignación en el mismo ámbito del expediente real. */
+  private consultaInfantilAutorizada(actorId: string) {
+    return this.repository.createQueryBuilder("nino")
+      .innerJoin(ExpedienteEntity, "expediente", "expediente.id_expediente=nino.expediente_id AND expediente.activo")
+      .where("nino.activo")
+      .andWhere(`EXISTS (
+        WITH roles AS (${ROLES_VIGENTES_CASO_SQL})
+        SELECT 1 FROM roles
+        JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+        JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+        JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
+        WHERE p.tipo_permisos='consultar' AND rec.tipo_recursos='datos_infantiles'
+          AND ${CASO_REFERIDO_Y_ASIGNADO_SQL}
+      )`, { actorId });
+  }
+
+  listarPorBeneficiaria(beneficiariaId: string, actorId: string) {
+    return this.consultaInfantilAutorizada(actorId)
+      .andWhere("expediente.beneficiaria_id=:beneficiariaId", { beneficiariaId })
       .orderBy("nino.nino_id", "ASC")
       .getMany();
   }
 
-  buscarPorId(id: string) {
-    return this.repository.findOne({ where: { id } });
+  buscarPorId(id: string, actorId: string) {
+    return this.consultaInfantilAutorizada(actorId)
+      .andWhere("nino.nino_id=:id", { id })
+      .getOne();
   }
-
   async crear(beneficiariaId: string, entrada: CrearNinoDto) {
     return this.dataSource
       .transaction(async (manager) => {

@@ -11,13 +11,13 @@ const root = path.resolve(__dirname, "..");
 test("Migraciones: inventario íntegro, numeración única y consecutiva", () => {
   assert.deepEqual(verificar(root), {
     inventarioValido: true,
-    total: 44,
+    total: 49,
     estadoBD: "NO_VERIFICADO",
   });
 });
 test("Migraciones: la instalación limpia omite sólo scripts sustituidos", () => {
   const plan = planInstalacionLimpia(root);
-  assert.equal(plan.length, 42);
+  assert.equal(plan.length, 47);
   assert.ok(!plan.includes("025_area_albergue.sql"));
   assert.ok(!plan.includes("029_autorizaciones_ficha_inicial.sql"));
   assert.ok(plan.includes("038_ficha_atencion_consolidada.sql"));

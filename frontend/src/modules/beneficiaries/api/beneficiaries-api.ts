@@ -107,3 +107,18 @@ export function searchBeneficiaryMatches(
     },
   );
 }
+
+export const narrativeTitles = {
+  "motivo-consulta": "Motivo de consulta",
+  "entrevista-inicial": "Entrevista inicial",
+  "analisis-riesgo": "Análisis de riesgo",
+  "plan-seguridad": "Plan de seguridad",
+  observaciones: "Observaciones",
+} as const;
+
+export function getRestrictedNarratives(id: string, signal: AbortSignal) {
+  return apiRequest<{ data: Array<{
+    seccion: keyof typeof narrativeTitles;
+    contenido: Record<string, string>;
+  }> }>(`/beneficiarias/${id}/ficha-inicial/narrativas`, { signal });
+}

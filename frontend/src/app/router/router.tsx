@@ -9,6 +9,7 @@ import { NotFoundPage } from "@/shared/components/NotFoundPage";
 import { LoginPage } from "@/modules/auth/LoginPage";
 import { ChangePasswordPage } from "@/modules/auth/ChangePasswordPage";
 import { RequireAuth } from "@/modules/auth/RequireAuth";
+import { RequirePermission } from "@/modules/auth/RequirePermission";
 
 const AreaRecordsLayout = lazy(() =>
   import("../AreaRecordsLayout").then((m) => ({
@@ -177,7 +178,7 @@ export const router = createBrowserRouter([
         element: lazyPage(<ShelterClosurePage mode="nacimiento" />),
       },
       { path: "albergue/historial", element: lazyPage(<ShelterHistoryPage />) },
-      { path: "reportes", element: lazyPage(<ReportsPage />) },
+      { path: "reportes", element: <RequirePermission action="consultar" resource="reportes_institucionales">{lazyPage(<ReportsPage />)}</RequirePermission> },
       { path: "fichas/nueva", element: lazyPage(<StartAdmissionPage />) },
       {
         path: "fichas/borradores",

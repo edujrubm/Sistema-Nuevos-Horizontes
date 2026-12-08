@@ -2,6 +2,19 @@ import { ReportesService } from "./reportes.service";
 import { ReportesRepository } from "./repositories/reportes.repository";
 
 describe("ReportesService valores Otros de Ficha Inicial", () => {
+  it("bloquea Seguimiento antes de consultar información pendiente de autorización", async () => {
+    const repository = { listarPersonas: jest.fn() };
+    const service = new ReportesService(repository as unknown as ReportesRepository);
+    await expect(service.listarPersonas({ anio: "2026", tipo: "SEGUIMIENTO", limite: 25 })).rejects.toMatchObject({ status: 403 });
+    expect(repository.listarPersonas).not.toHaveBeenCalled();
+  });
+
+  it("mantiene el listado MINGOB autorizado", async () => {
+    const repository = { listarPersonas: jest.fn().mockResolvedValue([]) };
+    const service = new ReportesService(repository as unknown as ReportesRepository);
+    await expect(service.listarPersonas({ anio: "2026", tipo: "MINGOB", limite: 25 })).resolves.toMatchObject({ data: [] });
+    expect(repository.listarPersonas).toHaveBeenCalledTimes(1);
+  });
   it("consulta el consolidado con el período anual solicitado", async () => {
     const data = { mujeresAtendidas: { total: 4 } };
     const repository = {

@@ -54,6 +54,15 @@ export function getProfile(signal?: AbortSignal) {
   );
 }
 
+export interface SessionCapabilities {
+  capacidades: Array<{ accion: string; recurso: string }>;
+  alcance: "ROL_PRINCIPAL" | "ASIGNACIONES_VIGENTES";
+}
+
+export function getCapabilities(signal?: AbortSignal) {
+  return apiRequest<SessionCapabilities>("/seguridad/capacidades", { signal }, requestOptions());
+}
+
 export function logout() {
   return apiRequest<{ mensaje: string }>(
     "/seguridad/logout",

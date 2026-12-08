@@ -1,5 +1,5 @@
-import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { guardarSeccionesCatalogadas, leerSeccionesCatalogadas } from "./secciones-catalogadas";
+import { ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
   DataSource,
@@ -12,7 +12,22 @@ import { GuardarHijoPaginaDto } from "../dto/actualizar-pagina.dto";
 import { ListarFichasDto } from "../dto/listar-fichas.dto";
 import { FichaInicialEntity } from "../entities/ficha-inicial.entity";
 import { FichaSeccionEntity } from "../entities/ficha-seccion.entity";
+import { ExpedienteEntity } from "../../beneficiarias/entities/expediente.entity";
 import { NinoEntity } from "../../ninos/entities/nino.entity";
+import { CASO_REFERIDO_Y_ASIGNADO_SQL, ROLES_VIGENTES_CASO_SQL } from "../../../common/database/autorizacion-caso-referido";
+import { establecerActorAutenticado } from "../../../common/database/actor-autenticado";
+
+type RechazoPagina =
+  | "HIJO_NO_ENCONTRADO"
+  | "HIJO_OTRO_EXPEDIENTE"
+  | "CONFLICTO_VERSION_HIJO"
+  | "CUI_DUPLICADO";
+
+class GuardadoPaginaRechazado extends Error {
+  constructor(readonly estado: RechazoPagina) {
+    super(estado);
+  }
+}
 
 @Injectable()
 export class FichaInicialRepository {
@@ -20,59 +35,47 @@ export class FichaInicialRepository {
     @InjectRepository(FichaInicialEntity)
     private readonly fichas: Repository<FichaInicialEntity>,
     private readonly dataSource: DataSource,
-    private readonly config: ConfigService,
   ) {}
 
-  private async auditoria(manager: EntityManager, motivo: string) {
-    const username = this.config.get<string>(
-      "AUDIT_ACTOR_USERNAME",
-      "actor_pruebas_persona1",
-    );
-    const rows = await manager.query<Array<{ id: string }>>(
-      `SELECT id_usuario::text AS id FROM new_horizons.usuario WHERE nombre_usuario=$1`,
-      [username],
-    );
-    if (!rows[0])
-      throw new Error("No existe el actor técnico de auditoría configurado.");
-    await manager.query("SELECT set_config('new_horizons.actor_id',$1,true)", [
-      rows[0].id,
-    ]);
-    await manager.query("SELECT set_config('new_horizons.motivo',$1,true)", [
-      motivo,
-    ]);
+  private consultarBorradoresPropios(actorId: string) {
+    return this.fichas.createQueryBuilder("ficha")
+      .innerJoin(ExpedienteEntity, "expediente", "expediente.id_expediente=ficha.expediente_id AND expediente.activo")
+      .where("ficha.tipo='INICIAL' AND ficha.estado='BORRADOR'")
+      .andWhere("ficha.creado_por_usuario_id=:actorId", { actorId });
   }
 
-  async listar(filtro: ListarFichasDto) {
-    const query = this.fichas
-      .createQueryBuilder("ficha")
-      .orderBy("ficha.id_ficha_inicial", "ASC")
-      .take(filtro.limite + 1);
-    if (filtro.cursor)
-      query.andWhere("ficha.id_ficha_inicial > :cursor", {
-        cursor: filtro.cursor,
-      });
-    if (filtro.estado)
-      query.andWhere("ficha.estado = :estado", { estado: filtro.estado });
+  async listar(filtro: ListarFichasDto, actorId: string) {
+    const query = this.consultarBorradoresPropios(actorId)
+      .orderBy("ficha.id_ficha_atencion", "ASC")
+      .limit(filtro.limite + 1);
+    if (filtro.cursor) {
+      query.andWhere("ficha.id_ficha_atencion > :cursor", { cursor: filtro.cursor });
+    }
     return query.getMany();
   }
 
-  async obtener(id: string) {
-    const ficha = await this.fichas.findOne({ where: { id } });
+  async obtener(id: string, actorId: string) {
+    const ficha = await this.consultarBorradoresPropios(actorId)
+      .andWhere("ficha.id_ficha_atencion=:id", { id })
+      .getOne();
     if (!ficha) return null;
     const seccionesGuardadas = await this.dataSource
       .getRepository(FichaSeccionEntity)
       .find({ where: { fichaInicialId: id }, order: { seccion: "ASC" } });
     const [datos] = await this.dataSource.query<Array<Record<string, unknown>>>(
-      `SELECT b.nombre AS "nombreCompleto", b.cui,
-              b.fecha_nac AS "fechaNacimiento",
-              b.pais_cui_id::text AS "paisEmisionId",
+      `SELECT b.nombre AS "nombreCompleto", d.numero AS cui,
+              b.fecha_nac::text AS "fechaNacimiento",
+              foto.nacionalidad_pais_id::text AS "nacionalidadPaisId",
+              foto.nacionalidad_declarada AS "nacionalidadDeclarada",
+              b.sexo_declarado AS "sexoDeclarado",
+              d.pais_emisor_id::text AS "paisEmisionId",
               b.pais_origen_id::text AS "paisOrigenId",
               b.departamento_origen_id::text AS "departamentoOrigenId",
               b.municipio_origen_id::text AS "municipioOrigenId",
               b.ocupacion_id::text AS "ocupacionId",
               b.estado_civil_id::text AS "estadoCivilId",
               b.nivel_estudio_id::text AS "nivelEstudioId",
-              b.estado_estudio_id::text AS "estadoEstudioId",
+              b.estudia_actualmente AS "estudiaActualmente",
               b.alfabetismo,
               b.enfermedad_permanente AS "enfermedadPermanente",
               b.nombre_enfermedad AS "nombreEnfermedad",
@@ -95,10 +98,16 @@ export class FichaInicialRepository {
               lo.cargo_persona_contacto AS "cargoPersonaContacto"
        FROM new_horizons.expediente e
        JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=e.beneficiaria_id
+       LEFT JOIN new_horizons.ficha_atencion_foto_demografica foto ON foto.ficha_atencion_id=$2::bigint
+       LEFT JOIN LATERAL (
+         SELECT numero, pais_emisor_id FROM new_horizons.documento_identificacion_beneficiaria
+         WHERE beneficiaria_id=b.id_beneficiaria AND tipo_documento='DPI_CUI'
+         ORDER BY id LIMIT 1
+       ) d ON TRUE
        LEFT JOIN new_horizons.residencia r ON r.id_residencia=b.residencia_id
        LEFT JOIN new_horizons.lugar_ocupacion lo ON lo.lugar_ocupacion_id=b.lugar_ocupacion_id
        WHERE e.id_expediente=$1::bigint`,
-      [ficha.expedienteId],
+      [ficha.expedienteId, id],
     );
     const hijos = await this.dataSource.getRepository(NinoEntity).find({
       where: { expedienteId: ficha.expedienteId, activo: true },
@@ -128,6 +137,9 @@ export class FichaInicialRepository {
           nombreCompleto: datos.nombreCompleto,
           cui: datos.cui,
           fechaNacimiento: datos.fechaNacimiento,
+          nacionalidadPaisId: datos.nacionalidadPaisId,
+          nacionalidadDeclarada: datos.nacionalidadDeclarada,
+          sexoDeclarado: datos.sexoDeclarado,
           paisEmisionId: datos.paisEmisionId,
           paisOrigenId: datos.paisOrigenId,
           departamentoOrigenId: datos.departamentoOrigenId,
@@ -154,7 +166,7 @@ export class FichaInicialRepository {
           ocupacionId: datos.ocupacionId,
           estadoCivilId: datos.estadoCivilId,
           nivelEstudioId: datos.nivelEstudioId,
-          estadoEstudioId: datos.estadoEstudioId,
+          estudiaActualmente: datos.estudiaActualmente,
           alfabetismo: datos.alfabetismo,
           lugarTrabajoOEstudio: datos.lugarTrabajoOEstudio,
           direccionTrabajoOEstudio: datos.direccionTrabajoOEstudio,
@@ -172,6 +184,10 @@ export class FichaInicialRepository {
           otrosPadecimientos: datos.otrosPadecimientos,
         }),
       );
+    }
+    const catalogadas = await leerSeccionesCatalogadas(this.dataSource.manager, id);
+    for (const [seccion, campos] of Object.entries(catalogadas)) {
+      contenidos.set(seccion, mezclar(seccion, campos));
     }
     const secciones = [...contenidos.entries()].map(([seccion, contenido]) => {
       const guardada = seccionesGuardadas.find(
@@ -194,34 +210,67 @@ export class FichaInicialRepository {
     };
   }
 
+  /** Solo proyecta narrativas de la ficha confirmada del expediente autorizado. */
+  async consultarNarrativas(beneficiariaId: string, actorId: string) {
+    const [resultado] = await this.dataSource.query<Array<{
+      secciones: Array<{ seccion: string; contenido: Record<string, unknown> }>;
+    }>>(
+      `WITH roles AS (${ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$2::bigint")})
+       SELECT coalesce((
+         SELECT jsonb_agg(jsonb_build_object('seccion',s.seccion,'contenido',s.contenido) ORDER BY s.seccion)
+         FROM new_horizons.ficha_atencion_seccion s
+         WHERE s.ficha_atencion_id=f.id_ficha_atencion
+           AND s.seccion IN ('motivo-consulta','entrevista-inicial','analisis-riesgo','plan-seguridad','observaciones')
+       ),'[]'::jsonb) AS secciones
+       FROM new_horizons.ficha_atencion f
+       JOIN new_horizons.expediente expediente ON expediente.id_expediente=f.expediente_id
+       WHERE expediente.beneficiaria_id=$1::bigint AND f.tipo='INICIAL' AND f.estado='CONFIRMADA'
+         AND EXISTS (
+           SELECT 1 FROM roles
+           JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+           JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+           JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
+           WHERE p.tipo_permisos='consultar'
+             AND (rec.tipo_recursos='expediente_completo' OR (
+               expediente.activo AND rec.tipo_recursos='perfil_compartido'
+               AND ${CASO_REFERIDO_Y_ASIGNADO_SQL}
+             ))
+         )`,
+      [beneficiariaId, actorId],
+    );
+    return resultado?.secciones ?? null;
+  }
+
   async guardarSeccion(
     id: string,
     seccion: string,
     contenido: Record<string, unknown>,
     version: number,
     motivo: string,
+    actorId: string,
   ) {
     return this.dataSource.transaction(async (manager) => {
-      await this.auditoria(manager, motivo);
+      await establecerActorAutenticado(manager, actorId, motivo);
       const fichas = manager.getRepository(FichaInicialEntity);
       const ficha = await fichas.findOne({
-        where: { id },
+        where: { id, tipo: "INICIAL" },
         lock: { mode: "pessimistic_write" },
       });
       if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+      await this.comprobarAutorYExpediente(manager, ficha, actorId);
       if (ficha.estado !== "BORRADOR") return { estado: "CONFIRMADA" as const };
       if (ficha.version !== version)
         return { estado: "CONFLICTO_VERSION" as const };
       await manager.query(
-        `INSERT INTO new_horizons.ficha_inicial_seccion(ficha_inicial_id,seccion,contenido)
+        `INSERT INTO new_horizons.ficha_atencion_seccion(ficha_atencion_id,seccion,contenido)
          VALUES ($1::bigint,$2,$3::jsonb)
-         ON CONFLICT (ficha_inicial_id,seccion) DO UPDATE SET contenido=EXCLUDED.contenido`,
+         ON CONFLICT (ficha_atencion_id,seccion) DO UPDATE SET contenido=EXCLUDED.contenido`,
         [id, seccion, JSON.stringify(contenido)],
       );
       await fichas.update({ id }, { actualizadoEn: new Date() });
       return {
         estado: "ACTUALIZADA" as const,
-        ficha: await fichas.findOneByOrFail({ id }),
+        ficha: await fichas.findOneByOrFail({ id, tipo: "INICIAL" }),
       };
     });
   }
@@ -233,16 +282,18 @@ export class FichaInicialRepository {
     hijos: GuardarHijoPaginaDto[],
     version: number,
     motivo: string,
+    actorId: string,
   ) {
     return this.dataSource
       .transaction(async (manager) => {
-        await this.auditoria(manager, motivo);
+        await establecerActorAutenticado(manager, actorId, motivo);
         const fichas = manager.getRepository(FichaInicialEntity);
         const ficha = await fichas.findOne({
-          where: { id },
+          where: { id, tipo: "INICIAL" },
           lock: { mode: "pessimistic_write" },
         });
         if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+        await this.comprobarAutorYExpediente(manager, ficha, actorId);
         if (ficha.estado !== "BORRADOR")
           return { estado: "CONFIRMADA" as const };
         if (ficha.version !== version)
@@ -262,16 +313,16 @@ export class FichaInicialRepository {
               where: { id: entrada.id },
               lock: { mode: "pessimistic_write" },
             });
-            if (!nino) return { estado: "HIJO_NO_ENCONTRADO" as const };
+            if (!nino) throw new GuardadoPaginaRechazado("HIJO_NO_ENCONTRADO");
             if (nino.expedienteId !== ficha.expedienteId)
-              return { estado: "HIJO_OTRO_EXPEDIENTE" as const };
+              throw new GuardadoPaginaRechazado("HIJO_OTRO_EXPEDIENTE");
             if (nino.version !== entrada.version)
-              return { estado: "CONFLICTO_VERSION_HIJO" as const };
+              throw new GuardadoPaginaRechazado("CONFLICTO_VERSION_HIJO");
             if (entrada.cui && entrada.cui !== nino.cui) {
               const duplicado = await ninos.findOne({
                 where: { cui: entrada.cui },
               });
-              if (duplicado) return { estado: "CUI_DUPLICADO" as const };
+              if (duplicado) throw new GuardadoPaginaRechazado("CUI_DUPLICADO");
             }
             Object.assign(nino, {
               ...(entrada.nombre !== undefined && {
@@ -293,7 +344,7 @@ export class FichaInicialRepository {
             const duplicado = await ninos.findOne({
               where: { cui: entrada.cui },
             });
-            if (duplicado) return { estado: "CUI_DUPLICADO" as const };
+            if (duplicado) throw new GuardadoPaginaRechazado("CUI_DUPLICADO");
           }
           hijosGuardados.push(
             await ninos.save(
@@ -313,9 +364,9 @@ export class FichaInicialRepository {
           seccionesSinDuplicados,
         )) {
           await manager.query(
-            `INSERT INTO new_horizons.ficha_inicial_seccion(ficha_inicial_id,seccion,contenido)
+            `INSERT INTO new_horizons.ficha_atencion_seccion(ficha_atencion_id,seccion,contenido)
            VALUES ($1::bigint,$2,$3::jsonb)
-           ON CONFLICT (ficha_inicial_id,seccion) DO UPDATE SET contenido=EXCLUDED.contenido`,
+           ON CONFLICT (ficha_atencion_id,seccion) DO UPDATE SET contenido=EXCLUDED.contenido`,
             [id, seccion, JSON.stringify(contenido)],
           );
         }
@@ -325,7 +376,7 @@ export class FichaInicialRepository {
         );
         return {
           estado: "ACTUALIZADA" as const,
-          ficha: await fichas.findOneByOrFail({ id }),
+          ficha: await fichas.findOneByOrFail({ id, tipo: "INICIAL" }),
           hijos: hijosActualizados.map((nino) => ({
             id: nino.id,
             nombre: nino.nombre,
@@ -338,6 +389,7 @@ export class FichaInicialRepository {
         };
       })
       .catch((error: unknown) => {
+        if (error instanceof GuardadoPaginaRechazado) return { estado: error.estado };
         if (error instanceof QueryFailedError) {
           const codigo = (error.driverError as { code?: string }).code;
           if (codigo === "23505") return { estado: "CUI_DUPLICADO" as const };
@@ -375,18 +427,53 @@ export class FichaInicialRepository {
         ...exclusivo
       } = contenido;
       await manager.query(
-        `UPDATE new_horizons.beneficiaria SET nombre=COALESCE($2,nombre),cui=COALESCE($3,cui),fecha_nac=COALESCE($4::date,fecha_nac),pais_cui_id=COALESCE($5::bigint,pais_cui_id),pais_origen_id=COALESCE($6::bigint,pais_origen_id),departamento_origen_id=COALESCE($7::bigint,departamento_origen_id),municipio_origen_id=COALESCE($8::bigint,municipio_origen_id) WHERE id_beneficiaria=$1::bigint`,
+        `UPDATE new_horizons.beneficiaria SET nombre=COALESCE($2,nombre),fecha_nac=COALESCE($3::date,fecha_nac),pais_origen_id=COALESCE($4::bigint,pais_origen_id),departamento_origen_id=COALESCE($5::bigint,departamento_origen_id),municipio_origen_id=COALESCE($6::bigint,municipio_origen_id) WHERE id_beneficiaria=$1::bigint`,
         [
           beneficiariaId,
           nombreCompleto ?? null,
-          cui ?? null,
           fechaNacimiento ?? null,
-          paisEmisionId ?? null,
           paisOrigenId ?? null,
           departamentoOrigenId ?? null,
           municipioOrigenId ?? null,
         ],
       );
+      const [documento] = await manager.query<Array<{ id: string }>>(
+        `SELECT id::text FROM new_horizons.documento_identificacion_beneficiaria
+         WHERE beneficiaria_id=$1::bigint AND tipo_documento='DPI_CUI'
+         ORDER BY id LIMIT 1 FOR UPDATE`,
+        [beneficiariaId],
+      );
+      if (documento) {
+        await manager.query(
+          `UPDATE new_horizons.documento_identificacion_beneficiaria
+           SET numero=COALESCE($2,numero), pais_emisor_id=COALESCE($3::bigint,pais_emisor_id)
+           WHERE id=$1::bigint`,
+          [documento.id, cui ?? null, paisEmisionId ?? null],
+        );
+      } else if (typeof cui === "string" && cui.length > 0) {
+        await manager.query(
+          `INSERT INTO new_horizons.documento_identificacion_beneficiaria
+           (beneficiaria_id,tipo_documento,numero,pais_emisor_id)
+           VALUES ($1::bigint,'DPI_CUI',$2,$3::bigint)`,
+          [beneficiariaId, cui, paisEmisionId ?? null],
+        );
+      }
+      if (contenido.nacionalidadPaisId != null || contenido.nacionalidadDeclarada != null) {
+        await manager.query(
+          `INSERT INTO new_horizons.ficha_atencion_foto_demografica(ficha_atencion_id,nacionalidad_pais_id,nacionalidad_declarada)
+           VALUES ($1::bigint,$2::bigint,$3) ON CONFLICT (ficha_atencion_id)
+           DO UPDATE SET nacionalidad_pais_id=coalesce(EXCLUDED.nacionalidad_pais_id,ficha_atencion_foto_demografica.nacionalidad_pais_id),
+             nacionalidad_declarada=coalesce(EXCLUDED.nacionalidad_declarada,ficha_atencion_foto_demografica.nacionalidad_declarada)`,
+          [ficha.id, contenido.nacionalidadPaisId ?? null, contenido.nacionalidadDeclarada ?? null],
+        );
+      }
+      delete exclusivo.nacionalidadPaisId;
+      delete exclusivo.nacionalidadDeclarada;
+      if (typeof contenido.sexoDeclarado === "string") {
+        await manager.query("UPDATE new_horizons.beneficiaria SET sexo_declarado=$2 WHERE id_beneficiaria=$1::bigint",
+          [beneficiariaId, contenido.sexoDeclarado]);
+      }
+      delete exclusivo.sexoDeclarado;
       resultado.identificacion = exclusivo;
     }
 
@@ -451,7 +538,7 @@ export class FichaInicialRepository {
         ocupacionId,
         estadoCivilId,
         nivelEstudioId,
-        estadoEstudioId,
+        estudiaActualmente,
         alfabetismo,
         lugarTrabajoOEstudio,
         direccionTrabajoOEstudio,
@@ -469,14 +556,16 @@ export class FichaInicialRepository {
         ...saludExclusiva
       } = salud;
       await manager.query(
-        `UPDATE new_horizons.beneficiaria SET ocupacion_id=COALESCE($2::bigint,ocupacion_id),estado_civil_id=COALESCE($3::bigint,estado_civil_id),nivel_estudio_id=COALESCE($4::bigint,nivel_estudio_id),estado_estudio_id=COALESCE($5::bigint,estado_estudio_id),alfabetismo=COALESCE($6::boolean,alfabetismo),enfermedad_permanente=COALESCE($7::boolean,enfermedad_permanente),nombre_enfermedad=COALESCE($8,nombre_enfermedad),tipo_tratamiento=COALESCE($9,tipo_tratamiento),otros_padecimientos=COALESCE($10,otros_padecimientos) WHERE id_beneficiaria=$1::bigint`,
+        `UPDATE new_horizons.beneficiaria SET ocupacion_id=COALESCE($2::bigint,ocupacion_id),estado_civil_id=COALESCE($3::bigint,estado_civil_id),nivel_estudio_id=COALESCE($4::bigint,nivel_estudio_id),estudia_actualmente=COALESCE($5::boolean,estudia_actualmente),alfabetismo=COALESCE($6::boolean,alfabetismo),enfermedad_permanente=COALESCE($7::boolean,enfermedad_permanente),nombre_enfermedad=COALESCE($8,nombre_enfermedad),tipo_tratamiento=COALESCE($9,tipo_tratamiento),otros_padecimientos=COALESCE($10,otros_padecimientos) WHERE id_beneficiaria=$1::bigint`,
         [
           beneficiariaId,
           ocupacionId ?? null,
           estadoCivilId ?? null,
           nivelEstudioId ?? null,
-          estadoEstudioId ?? null,
-          typeof alfabetismo === "boolean" ? alfabetismo : null,
+          estudiaActualmente === "SI" ? true : estudiaActualmente === "NO" ? false :
+            typeof estudiaActualmente === "boolean" ? estudiaActualmente : null,
+          alfabetismo === "true" ? true : alfabetismo === "false" ? false :
+            typeof alfabetismo === "boolean" ? alfabetismo : null,
           typeof enfermedadPermanente === "boolean"
             ? enfermedadPermanente
             : null,
@@ -517,10 +606,57 @@ export class FichaInicialRepository {
           );
         }
       }
+      // El formulario captura etiquetas del catálogo. La fotografía conserva las claves canónicas.
+      await manager.query(
+        `UPDATE new_horizons.beneficiaria b SET
+           estado_civil_id=coalesce($2::bigint,(SELECT min(estado_civil_id) FROM new_horizons.estado_civil WHERE nombre=$3),b.estado_civil_id),
+           nivel_estudio_id=coalesce($4::bigint,(SELECT min(nivel_estudio_id) FROM new_horizons.nivel_estudio WHERE nombre=$5),b.nivel_estudio_id),
+           ocupacion_id=coalesce($6::bigint,(SELECT min(ocupacion_id) FROM new_horizons.ocupacion WHERE lower(nombre)=lower(CASE $7::text
+             WHEN 'Inspectora de microbús' THEN 'Inspectora Microbus'
+             WHEN 'Costurera o modista' THEN 'Costurería / modista'
+             WHEN 'Profesional con maestría' THEN 'Profesional en Maestría'
+             WHEN 'Procuradora jurídica' THEN 'Procuradora juridica' ELSE $7::text END)),b.ocupacion_id)
+         WHERE b.id_beneficiaria=$1::bigint`,
+        [beneficiariaId, estadoCivilId ?? null, datos.estadoCivilDeclarado ?? null, nivelEstudioId ?? null,
+          datos.nivelEscolaridadDeclarado ?? null, ocupacionId ?? null, datos.ocupacionDeclarada ?? null],
+      );
+      await manager.query(
+        `INSERT INTO new_horizons.ficha_atencion_foto_demografica
+           (ficha_atencion_id,etnia_id,etnia_otra,nivel_estudio_otro,ocupacion_otra)
+         VALUES ($1::bigint,(SELECT min(etnia_id) FROM new_horizons.etnia WHERE nombre=$2),$3,$4,$5)
+         ON CONFLICT (ficha_atencion_id) DO UPDATE SET
+           etnia_id=coalesce(EXCLUDED.etnia_id,ficha_atencion_foto_demografica.etnia_id),
+           etnia_otra=EXCLUDED.etnia_otra,nivel_estudio_otro=EXCLUDED.nivel_estudio_otro,
+           ocupacion_otra=EXCLUDED.ocupacion_otra`,
+        [ficha.id, datos.etniaDeclarada ?? null, datos.otraEtnia ?? null,
+          datos.otroNivelEscolaridad ?? null, datos.otraOcupacion ?? null],
+      );
       resultado["datos-generales"] = datosExclusivos;
       resultado.salud = saludExclusiva;
     }
+    await guardarSeccionesCatalogadas(manager, ficha.id, resultado);
     return resultado;
+  }
+
+  /** Comprueba la autoría y mantiene estable el estado del expediente durante la escritura. */
+  private async comprobarAutorYExpediente(
+    manager: EntityManager,
+    ficha: FichaInicialEntity,
+    actorId: string,
+  ): Promise<void> {
+    if (ficha.creadoPorUsuarioId !== actorId) {
+      throw new ForbiddenException("Solo la persona creadora puede modificar este borrador.");
+    }
+    const expediente = await manager.getRepository(ExpedienteEntity).findOne({
+      where: { id: ficha.expedienteId },
+      lock: { mode: "pessimistic_write" },
+    });
+    if (!expediente?.activo) {
+      throw new ConflictException({
+        code: "STATE_CONFLICT",
+        message: "El expediente no está activo.",
+      });
+    }
   }
 
   async confirmar(
@@ -528,22 +664,24 @@ export class FichaInicialRepository {
     version: number,
     motivo: string,
     seccionesRequeridas: readonly string[],
+    actorId: string,
   ) {
     return this.dataSource.transaction(async (manager) => {
-      await this.auditoria(manager, motivo);
+      await establecerActorAutenticado(manager, actorId, motivo);
       const repository = manager.getRepository(FichaInicialEntity);
       const ficha = await repository.findOne({
-        where: { id },
+        where: { id, tipo: "INICIAL" },
         lock: { mode: "pessimistic_write" },
       });
       if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+      await this.comprobarAutorYExpediente(manager, ficha, actorId);
       if (ficha.estado !== "BORRADOR")
         return { estado: "YA_CONFIRMADA" as const };
       if (ficha.version !== version)
         return { estado: "CONFLICTO_VERSION" as const };
       const rows = await manager.query<Array<{ seccion: string }>>(
-        `SELECT seccion FROM new_horizons.ficha_inicial_seccion
-         WHERE ficha_inicial_id=$1::bigint`,
+        `SELECT seccion FROM new_horizons.ficha_atencion_seccion
+         WHERE ficha_atencion_id=$1::bigint`,
         [id],
       );
       const presentes = new Set(rows.map((row) => row.seccion));
@@ -551,34 +689,65 @@ export class FichaInicialRepository {
         (seccion) => !presentes.has(seccion),
       );
       if (faltantes.length) return { estado: "INCOMPLETA" as const, faltantes };
+      await manager.query(
+        `UPDATE new_horizons.ficha_atencion_foto_demografica foto SET
+           nombre_atencion=coalesce(b.nombre,foto.nombre_atencion),
+           fecha_nacimiento=coalesce(b.fecha_nac,foto.fecha_nacimiento),
+           estado_civil_id=coalesce(b.estado_civil_id,foto.estado_civil_id),
+           nivel_estudio_id=coalesce(b.nivel_estudio_id,foto.nivel_estudio_id),
+           alfabetismo=coalesce(b.alfabetismo,foto.alfabetismo),
+           ocupacion_id=coalesce(b.ocupacion_id,foto.ocupacion_id),
+           pais_origen_id=CASE WHEN num_nonnulls(b.pais_origen_id,b.departamento_origen_id,b.municipio_origen_id)=0 THEN foto.pais_origen_id
+             WHEN b.departamento_origen_id IS NULL AND b.municipio_origen_id IS NULL THEN b.pais_origen_id END,
+           departamento_origen_id=CASE WHEN b.municipio_origen_id IS NULL THEN b.departamento_origen_id END,
+           municipio_origen_id=b.municipio_origen_id,
+           pais_residencia_id=CASE WHEN r.id_residencia IS NULL THEN foto.pais_residencia_id
+             WHEN r.departamento_residencia_id IS NULL AND r.municipio_residencia_id IS NULL THEN r.pais_residencia_id END,
+           departamento_residencia_id=CASE WHEN r.id_residencia IS NULL THEN foto.departamento_residencia_id
+             WHEN r.municipio_residencia_id IS NULL THEN r.departamento_residencia_id END,
+           municipio_residencia_id=CASE WHEN r.id_residencia IS NULL THEN foto.municipio_residencia_id ELSE r.municipio_residencia_id END
+         FROM new_horizons.expediente e
+         JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=e.beneficiaria_id
+         LEFT JOIN new_horizons.residencia r ON r.id_residencia=b.residencia_id
+         WHERE foto.ficha_atencion_id=$1::bigint AND e.id_expediente=$2::bigint`,
+        [id, ficha.expedienteId],
+      );
       ficha.estado = "CONFIRMADA";
       ficha.confirmadaEn = new Date();
       await repository.save(ficha);
       return {
         estado: "CONFIRMADA" as const,
-        ficha: await repository.findOneByOrFail({ id }),
+        ficha: await repository.findOneByOrFail({ id, tipo: "INICIAL" }),
       };
+    }).catch((error: unknown) => {
+      if (error instanceof QueryFailedError && error.driverError?.code === "23514") {
+        throw new ConflictException({
+          code: "STATE_CONFLICT",
+          message: "La ficha no cumple los requisitos de confirmación.",
+        });
+      }
+      throw error;
     });
   }
 
-  async descartar(id: string, version: number, motivo: string) {
+  async descartar(id: string, version: number, motivo: string, actorId: string) {
     return this.dataSource.transaction(async (manager) => {
-      await this.auditoria(manager, motivo);
+      await establecerActorAutenticado(manager, actorId, motivo);
       const repository = manager.getRepository(FichaInicialEntity);
       const ficha = await repository.findOne({
-        where: { id },
+        where: { id, tipo: "INICIAL" },
         lock: { mode: "pessimistic_write" },
       });
       if (!ficha) return { estado: "NO_ENCONTRADA" as const };
+      await this.comprobarAutorYExpediente(manager, ficha, actorId);
       if (ficha.estado !== "BORRADOR")
         return { estado: "NO_ES_BORRADOR" as const };
       if (ficha.version !== version)
         return { estado: "CONFLICTO_VERSION" as const };
-      ficha.estado = "DESCARTADA";
-      await repository.save(ficha);
+      await repository.update({ id, tipo: "INICIAL" }, { estado: "DESCARTADA" });
       return {
         estado: "DESCARTADA" as const,
-        ficha: await repository.findOneByOrFail({ id }),
+        ficha: { id, estado: "DESCARTADA" as const },
       };
     });
   }

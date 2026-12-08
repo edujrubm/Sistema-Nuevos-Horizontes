@@ -18,11 +18,11 @@ describe("FormularioSharedRepository", () => {
       registro,
     );
 
-    await repository.listar("7", { limite: 25 });
+    await repository.listar("7", { limite: 25 }, "4");
 
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("f.estado_codigo <> $2"),
-      ["7", "DESCARTADO", 26],
+      ["7", "DESCARTADO", "4", 26],
     );
   });
 
@@ -30,11 +30,11 @@ describe("FormularioSharedRepository", () => {
     const manager = {
       query: jest
         .fn()
-        .mockResolvedValueOnce([{ usuarioId: "4", empleadoId: "3" }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ estado: "BORRADOR", version: 2, activo: true, capturadoPor: "4", area: "Legal", areaId: "1" }])
+        .mockResolvedValueOnce([{ autorizado: true }])
         .mockResolvedValueOnce([{ existe: true }])
-        .mockResolvedValueOnce([{ estado: "BORRADOR", version: 2 }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
           {
@@ -62,6 +62,7 @@ describe("FormularioSharedRepository", () => {
       "15",
       2,
       "Ficha iniciada por equivocación",
+      "4",
     );
 
     expect(resultado).toMatchObject({

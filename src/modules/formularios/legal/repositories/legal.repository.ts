@@ -1,5 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
+import { ROLES_VIGENTES_CASO_SQL } from "../../../../common/database/autorizacion-caso-referido";
 import { auditedTransaction } from "../../../../common/database/audited-transaction";
 import { BeneficiariaEntity, ExpedienteEntity } from "../../../beneficiarias";
 import { TipoFormularioEntity } from "../../shared/entities/tipo-formulario.entity";
@@ -7,7 +8,7 @@ import { ErrorApi } from "../../../../common/errors/error-api";
 import { FormularioAreaEntity } from "../../shared/entities/formulario-area.entity";
 import { FichaLegal } from "../entities/ficha-legal.entity";
 import { ReferenciaLegal } from "../entities/referencia-legal.entity";
-import type { CrearReferenciaDto } from "../dto/referencia-legal.dto";
+import type { CrearReferenciaDto, RegistrarDerivacionInternaDto } from "../dto/referencia-legal.dto";
 import {
   EstadoFormularioEntity,
   ProfesionalFormularioEntity,
@@ -24,9 +25,76 @@ export type CambioReferencia =
       estadoCodigo: string;
     };
 
+const DESTINOS_INTERNOS_SQL = `
+  FROM new_horizons.area a
+  JOIN new_horizons.referencia_interna r ON r.tipo=CASE a.nombre_area
+    WHEN 'Trabajo Social' THEN 'Área Social'
+    WHEN 'Psicología' THEN 'Área Psicológica'
+    WHEN 'Medicina' THEN 'Área Médica'
+    WHEN 'Legal' THEN 'Área Legal'
+    WHEN 'Albergue Temporal' THEN 'Albergue'
+    WHEN 'Guardería' THEN 'Guardería'
+  END
+`;
+
 @Injectable()
 export class LegalRepository {
   constructor(private readonly data: DataSource) {}
+  listarDestinosInternos() {
+    return this.data.query<Array<{ id: string; nombre: string }>>(
+      `SELECT a.id_area::text AS id,a.nombre_area AS nombre ${DESTINOS_INTERNOS_SQL}
+       GROUP BY a.id_area,a.nombre_area HAVING count(*)=1 ORDER BY a.nombre_area`,
+    );
+  }
+
+  /** El origen se obtiene de la capacidad del actor y la pertenencia al caso. */
+  async registrarDerivacionInterna(beneficiariaId: string, entrada: RegistrarDerivacionInternaDto, actorId: string) {
+    return auditedTransaction(this.data, "Registro de derivación interna", async (manager) => {
+      const expediente = await manager.getRepository(ExpedienteEntity).findOne({
+        where: { beneficiariaId, activo: true },
+        lock: { mode: "pessimistic_read" },
+      });
+      if (!expediente) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
+
+      const [origen] = await manager.query<Array<{ id: string }>>(
+        `WITH roles AS (${ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$1::bigint")})
+         SELECT DISTINCT roles.id_area::text AS id
+         FROM roles
+         JOIN new_horizons.area ar ON ar.id_area=roles.id_area AND ar.nombre_area='Legal'
+         JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+         JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+         JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
+         WHERE p.tipo_permisos='gestionar' AND rec.tipo_recursos='referencias'
+           AND (EXISTS (
+             SELECT 1 FROM new_horizons.asignacion_expediente ae
+             WHERE ae.expediente_id=$2::bigint AND ae.area_id=roles.id_area AND ae.empleado_id=roles.id_empleado
+               AND ae.fecha_inicio<=CURRENT_TIMESTAMP AND (ae.fecha_fin IS NULL OR ae.fecha_fin>CURRENT_TIMESTAMP)
+           ) OR EXISTS (
+             SELECT 1 FROM new_horizons.formulario_area f
+             JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo AND t.area_id=roles.id_area
+             WHERE f.expediente_id=$2::bigint AND f.profesional_id=roles.id_empleado
+               AND f.estado_codigo<>'DESCARTADO'
+           ))`,
+        [actorId, expediente.id],
+      );
+      if (!origen) throw new ForbiddenException("Se requiere autorización de Legal sobre el expediente.");
+
+      const destinos = await manager.query<Array<{ id: string }>>(
+        `SELECT r.referencia_interna_id::text AS id ${DESTINOS_INTERNOS_SQL}
+         WHERE a.id_area=$1::bigint`,
+        [entrada.areaDestinoId],
+      );
+      if (destinos.length !== 1) throw new ErrorApi("RELACION_INCOMPATIBLE");
+      const [derivacion] = await manager.query<Array<{ id: string; areaDestinoId: string }>>(
+        `INSERT INTO new_horizons.derivacion_area
+         (expediente_id,area_id,area_destino_id,tipo_destino,referencia_interna_id,motivo,fecha_derivacion,registrado_por)
+         VALUES ($1::bigint,$2::bigint,$3::bigint,'INTERNA',$4::bigint,$5,CURRENT_TIMESTAMP,$6::bigint)
+         RETURNING id::text,area_destino_id::text AS "areaDestinoId"`,
+        [expediente.id, origen.id, entrada.areaDestinoId, destinos[0].id, entrada.motivo, actorId],
+      );
+      return derivacion;
+    }, actorId);
+  }
 
   /** Mantiene actor, motivo, bloqueo y respuesta dentro de la misma conexión. */
   /** Valida sobre el registro bloqueado y escribe con la misma auditoría. */

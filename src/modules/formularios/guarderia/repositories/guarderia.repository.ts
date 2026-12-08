@@ -7,6 +7,8 @@ import { NinoEntity } from "../../../ninos";
 import { FormularioAreaEntity } from "../../shared/entities/formulario-area.entity";
 import { FichaGuarderia } from "../entities/ficha-guarderia.entity";
 
+import { CASO_REFERIDO_Y_ASIGNADO_SQL, ROLES_VIGENTES_CASO_SQL } from "../../../../common/database/autorizacion-caso-referido";
+
 /** Página y total leen la misma instantánea; no se modifican datos del expediente. */
 @Injectable()
 export class GuarderiaRepository {
@@ -16,17 +18,29 @@ export class GuarderiaRepository {
     beneficiariaId: string,
     filtro: ListaDto,
     confirmado: string,
+    actorId: string,
   ) {
     return this.data.transaction("REPEATABLE READ", async (manager) => {
-      const expediente = await manager.getRepository(ExpedienteEntity).findOne({
-        where: { beneficiariaId },
-        select: { id: true },
-      });
+      const expediente = await manager.getRepository(ExpedienteEntity)
+        .createQueryBuilder("expediente")
+        .select("expediente.id")
+        .where("expediente.beneficiaria_id=:beneficiariaId AND expediente.activo", { beneficiariaId })
+        .andWhere(`EXISTS (
+          WITH roles AS (${ROLES_VIGENTES_CASO_SQL})
+          SELECT 1 FROM roles
+          JOIN new_horizons.tipo_formulario tipo ON tipo.codigo='GUARDERIA' AND tipo.area_id=roles.id_area
+          JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+          JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+          JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
+          WHERE p.tipo_permisos='inscribir' AND rec.tipo_recursos='datos_infantiles'
+            AND ${CASO_REFERIDO_Y_ASIGNADO_SQL}
+        )`, { actorId })
+        .getOne();
       if (!expediente) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
       const [ninos, total] = await manager
         .getRepository(NinoEntity)
         .findAndCount({
-          where: { expedienteId: expediente.id },
+          where: { expedienteId: expediente.id, activo: true },
           select: {
             id: true,
             nombre: true,

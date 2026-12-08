@@ -128,7 +128,7 @@ describe("Legal: formularios y rutas propias", () => {
       target: { value: "Parte sintética" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
@@ -160,7 +160,7 @@ describe("Legal: formularios y rutas propias", () => {
       target: { value: "Cambio que debe conservarse" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     await screen.findByRole("alert");
     expect(input).toHaveValue("Cambio que debe conservarse");
@@ -178,25 +178,21 @@ describe("Legal: formularios y rutas propias", () => {
     expect(
       screen.queryByRole("button", { name: "Siguiente página" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Confirmar ficha" }),
-    ).toBeDisabled();
-    await userEvent.click(screen.getByRole("checkbox"));
-    await userEvent.click(
-      screen.getByRole("button", { name: "Confirmar ficha" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Revisar y confirmar" }));
+    expect(confirm).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar definitivamente" }));
     await waitFor(() => expect(confirm).toHaveBeenCalledWith("12", false, 1));
-    await screen.findByText("Registro en modo de consulta.");
+    await screen.findByText("Ficha confirmada");
   });
   it("no ofrece escrituras sin capacidades", async () => {
     vi.spyOn(legalApi, "get").mockResolvedValue(record);
     mount("/beneficiarias/100/legal/12", false, false, soloLectura);
     await screen.findByText("Parte sintética");
     expect(
-      screen.queryByRole("button", { name: "Guardar cambios" }),
+      screen.queryByRole("button", { name: "Guardar borrador" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Confirmar ficha" }),
+      screen.queryByRole("button", { name: "Revisar y confirmar" }),
     ).not.toBeInTheDocument();
   });
   it("bloquea guardar después de un conflicto y conserva el texto", async () => {
@@ -215,12 +211,12 @@ describe("Legal: formularios y rutas propias", () => {
       target: { value: "Texto local" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     await screen.findByRole("alert");
     expect(screen.getByText("Texto local")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     ).toBeDisabled();
   });
   it("permite corregir referencias confirmadas con motivo", async () => {
@@ -239,13 +235,13 @@ describe("Legal: formularios y rutas propias", () => {
       target: { value: "Origen sintético" },
     });
     expect(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     ).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Motivo de la corrección"), {
       target: { value: "Corrección documentada" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
@@ -281,7 +277,7 @@ describe("Legal: formularios y rutas propias", () => {
       target: { value: "Borrador duplicado" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Confirmar descarte" }),
+      screen.getByRole("button", { name: "Descartar definitivamente" }),
     );
     await screen.findByRole("alert");
     expect(screen.getByLabelText("Motivo del descarte")).toHaveValue(
@@ -320,10 +316,10 @@ describe("Legal: protección de escrituras y estado del editor", () => {
         target: { value: "Texto sintético conservado" },
       });
       await userEvent.click(
-        screen.getByRole("button", { name: "Guardar cambios" }),
+        screen.getByRole("button", { name: "Guardar borrador" }),
       );
       await screen.findByRole("alert");
-      const guardar = screen.getByRole("button", { name: "Guardar cambios" });
+      const guardar = screen.getByRole("button", { name: "Guardar borrador" });
       expect(guardar).toBeDisabled();
       expect(
         screen.getByText("Texto sintético conservado"),
@@ -381,7 +377,7 @@ describe("Legal: errores de campo y profesional de prueba", () => {
       target: { value: "Texto sintético conservado" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     const enlace = await screen.findByRole("link", {
       name: /Identificador del profesional: El profesional seleccionado no existe/,
@@ -420,7 +416,7 @@ describe("Legal: errores de campo y profesional de prueba", () => {
       target: { value: "Texto sintético conservado" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     await userEvent.click(
       await screen.findByRole("link", {
@@ -454,7 +450,7 @@ describe("Legal: errores de campo y profesional de prueba", () => {
       target: { value: "0067" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     await waitFor(() =>
       expect(crear).toHaveBeenCalledWith(
@@ -483,7 +479,7 @@ describe("Legal: errores de campo y profesional de prueba", () => {
       target: { value: "Cambio sintético" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar borrador" }),
     );
     const enlaces = await screen.findAllByRole("link", {
       name: "Juzgado: Ingresa texto válido. Revisa este campo.",
@@ -499,9 +495,7 @@ it("señala la cabecera inválida sin perder el borrador ni enviar una petición
     await screen.findByLabelText("Identificador del profesional"),
     { target: { value: "0" } },
   );
-  fireEvent.submit(
-    screen.getByRole("button", { name: "Guardar cambios" }).closest("form")!,
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
   await waitFor(() =>
     expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute(
       "aria-invalid",

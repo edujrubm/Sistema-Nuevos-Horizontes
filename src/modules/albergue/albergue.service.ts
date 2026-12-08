@@ -40,8 +40,8 @@ export class AlbergueService {
     return this.repository.registrarRetorno(estanciaId);
   }
 
-  registrarEgreso(estanciaId: string, motivo: string) {
-    return this.repository.registrarEgreso(estanciaId, motivo);
+  registrarEgreso(estanciaId: string, motivo: string, actorId: string) {
+    return this.repository.registrarEgreso(estanciaId, motivo, actorId);
   }
 
   registrarNacimiento(estanciaId: string, dto: CrearNacimientoDto) {

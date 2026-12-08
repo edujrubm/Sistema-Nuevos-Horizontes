@@ -15,6 +15,8 @@ import { Usuario } from "../entities/usuario.entity";
 import { Empleado } from "../entities/empleado.entity";
 import { Rol } from "../entities/rol.entity";
 import { Reflector } from "@nestjs/core";
+import { PUBLICO_KEY } from "../decorators/publico.decorator";
+import { REQUIERE_PERMISO_KEY } from "../decorators/requiere-permiso.decorator";
 
 import { PERMITIR_CAMBIO_CONTRASENA_PENDIENTE } from "../decorators/permitir-cambio-contrasena-pendiente.decorator";
 
@@ -58,6 +60,13 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const destinos = [context.getHandler(), context.getClass()];
+    const permiso = this.reflector.getAllAndOverride(REQUIERE_PERMISO_KEY, destinos);
+    if (!permiso && this.reflector.getAllAndOverride<boolean>(PUBLICO_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ])) return true;
+
     const request = context.switchToHttp().getRequest<RequestAutenticado>();
 
     const authorization = request.headers.authorization;

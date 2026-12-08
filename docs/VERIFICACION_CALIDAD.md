@@ -1,5 +1,216 @@
 # Verificación y calidad
 
+## B.1 — Rutas y capacidades declaradas, 2026-12-08
+
+El inventario se extrajo del AST de TypeScript. Los paths omiten el prefijo global `/api`. Se encontraron 101 rutas: 30 sin declaración de autorización, 5 públicas, 5 de cuenta propia, 7 con política documental en servicio, 15 con política de caso en servicio y 39 con capacidad explícita. «Denegada por defecto» describe el resultado del guard global con sesión válida, no la conformidad de la ruta con la matriz. La inspección estática no demuestra consultas ejecutadas ni cobertura de casos.
+
+### Revalidación para el traspaso
+
+El 2026-12-08 se ejecutó el arnés en PostgreSQL 18 local, puerto 55469, con `B1_TEST_MATRIZ=1`. La instalación del manifiesto y el ensayo base avanzaron. La rama completa se detuvo en el guardado de Datos generales de Ficha Inicial. Se obtuvo `RELACION_INCOMPATIBLE` porque `ck_secciones_solo_narrativa` rechazó el JSON de `datos-generales` con `estadoCivilDeclarado`, `nivelEscolaridadDeclarado`, `ocupacionDeclarada` y `etniaDeclarada`. El fallo es reproducible en `verificar-b1.cjs`, en el primer guardado de `datos-salud` del bloque de matriz. El código ya escribe datos canónicos de la ficha y la fotografía, pero debe retirar esos campos de la carga narrativa y reconstruir sus etiquetas al leer el borrador.
+
+Algunas ejecuciones previas del arnés completaron el escenario base sin activar el bloque de matriz. Por tanto, los resultados históricos reseñados abajo que dependan de ese bloque quedan por revalidar en el estado actual. La última corrida completa no alcanzó las aserciones posteriores de selecciones, Guardería, Medicina, Psicología, correcciones ni las demás políticas de caso. Los resultados web y de compilación se documentan por separado.
+
+### Verificación de los cambios de autorización de B.1
+
+- Compilación TypeScript correcta. Jest del backend, con conexión HTTP por loopback: 200 pruebas aprobadas y 8 omitidas. Las rutas con capacidad incorporadas se probaron sin sesión, con sesión sin capacidad y con capacidad, usando servicios simulados.
+- PostgreSQL 18 desechable con el manifiesto de instalación y datos ficticios: alta de borrador con la autoría de sesión, proyección paginada del perfil básico y búsqueda por CUI completo, guardado de una página por la persona creadora, rechazo de otra cuenta en guardado y confirmación, y actualización de etiqueta existente y rechazo de etiqueta inexistente a nivel de repositorio.
+- PostgreSQL rechazó la confirmación sin fotografía demográfica. La API convierte la restricción en conflicto de estado y la transacción conserva el borrador. No se acreditó la confirmación de punta a punta desde admisión.
+- Las 13 pruebas del módulo web de admisión pasaron, incluida la del selector de país de nacionalidad. El ensayo en PostgreSQL guardó países distintos para origen y nacionalidad, validó que el país de nacionalidad pertenece al catálogo y confirmó que la captura del país por sí sola no completa la fotografía demográfica.
+- La instalación limpia ejecutó las migraciones 047–049. El ensayo verificó capacidades principales y adicionales vigentes, denegación antes del inicio, después del vencimiento o revocación, y rechazo cuando el ámbito requerido corresponde a otra área.
+- Ensayo desechable con matriz y datos ficticios: lectura de borrador propio, denegación de lectura y descarte ajeno, descarte auditado con 046 y descarte del formulario de área por la cuenta que lo capturó. Guardería permitió gestionar a Coordinación y proyectó nombre, CUI completo, relación y teléfono para la trabajadora. Se verificó el rechazo de escritura de la trabajadora y de una ficha de otro expediente.
+- Con una fotografía demográfica completada por el fixture, PostgreSQL permitió confirmar la ficha por su creadora. La captura completa de la fotografía desde el asistente de admisión sigue pendiente.
+- Documentos usa el vínculo de expediente y área del esquema vigente. El ensayo comprobó descarga por área y caso y descarga global de Dirección, consulta y paginación sin documentos de otra área, versiones, carga médica permitida, rechazo de carga desde Psicología y anulación solo por Coordinación con asignación en el caso. Pasaron 33 pruebas web de Admisión y Documentos.
+- En PostgreSQL desechable con la 050, una derivación al área sola no habilitó consulta infantil. La asignación de un área distinta tampoco concedió acceso. La capacidad, la derivación y la asignación vigente coincidieron para permitir la consulta individual y el listado del caso propio.
+- Legal guarda la derivación interna con un destino del catálogo, verifica capacidad y pertenencia al expediente y registra el actor de sesión. Narrativas restringidas quedan disponibles desde el perfil con referencia y asignación coincidentes. PostgreSQL verificó la proyección de las secciones autorizadas, una negativa por falta de asignación, la negativa de otra área y el acceso de Dirección.
+- El listado común de formularios filtra área y caso antes de paginar. PostgreSQL verificó consulta directa y listado para Medicina y excluyó las fichas médicas para Psicología. Pasaron 38 pruebas web de Legal y Beneficiarias.
+- Las consultas de Legal y Trabajo Social reutilizan la autorización por expediente de formularios y filtran el total antes de paginar. PostgreSQL verificó la consulta paginada y que un área ajena obtiene cero filas y total cero. Los catálogos permitidos se verificaron contra el esquema vigente.
+- PostgreSQL verificó que el egreso exige el permiso de Coordinación de Albergue y una asignación vigente. Una cuenta de personal asignada recibió denegación y el evento del egreso autorizado conservó el actor de sesión.
+- La 051 pasó en PostgreSQL desechable. Se verificó que Ficha Inicial y formularios de área registran la cuenta y la fecha al confirmar y que un intento de cambiar la firma original se rechaza. Pasaron 44 pruebas web de Trabajo Social y Documentos, con una omitida.
+- Legal y Social: PostgreSQL verificó alta autenticada de un borrador asignado, rechazo sin asignación, confirmación por su capturista, ausencia de firma al fallar la validación y firma por cuenta al completar el contenido.
+- Captura y confirmación: PostgreSQL probó completar la fotografía de Ficha Inicial guardando Identificación, Residencia y Datos generales, y confirmó con firma por cuenta en un expediente ficticio. Medicina probó los tres tipos de consulta, rechazó borradores sin contenido y confirmó los completos. Psicología probó creación con examen mental, con confirmación aún pendiente para integrar contexto general y familiar de ambas variantes.
+- Confirmación de Guardería: prueba local con PostgreSQL y datos ficticios. El repositorio rechazó el borrador incompleto y la ausencia de responsable, y aceptó las excepciones explícitas de datos familiares y escolaridad con un responsable completo. La firma quedó asociada a la cuenta que confirmó. Pasaron 51 pruebas web de Guardería. La captura y corrección del padre usan persona_relacionada y padre_nino. Se verificaron el rechazo a una cuenta trabajadora, el guardado, la consulta, el incremento de versión y la confirmación con padre registrado sin excepción paterna.
+- Selector de Guardería: en PostgreSQL local y con datos ficticios, una coordinación asignada quedó sin acceso hasta recibir la referencia interna de Guardería. Con referencia vigente se devolvió el niño inscrito. La cuenta trabajadora se mantuvo sin acceso al selector.
+- Correcciones: PostgreSQL probó solicitud, rechazo de duplicados, aprobación y revocación por Coordinación de Legal. Permitió dos ediciones con motivos independientes, conservó la firma original y bloqueó una edición posterior a la revocación. Pasaron 17 pruebas del motor común. La interfaz para solicitar y resolver correcciones queda pendiente.
+- B.1 permanece abierta. Quedan pendientes las políticas y pruebas de las rutas cerradas por defecto y la cobertura integral de las rutas que ya declaran autorización.
+
+| Operación | Controlador | Política declarada |
+| --- | --- | --- |
+| GET `/v1/legal/derivaciones-internas/destinos` | LegalController.destinosInternos | gestionar:referencias |
+| POST `/v1/legal/beneficiarias/:id/derivaciones-internas` | LegalController.derivar | gestionar:referencias, área Legal y caso propio o asignado |
+| GET `/v1/beneficiarias/:id/ficha-inicial/narrativas` | FichaInicialController.consultarNarrativas | Sesión, capacidad, referencia y asignación del área. Dirección con consulta de expediente completo |
+| GET `/v1/albergue/estancias` | AlbergueController.listarEstancias | Denegada por defecto |
+| POST `/v1/albergue/estancias` | AlbergueController.crearEstancia | Denegada por defecto |
+| POST `/v1/albergue/estancias/buscar` | AlbergueController.buscarEstancias | Denegada por defecto |
+| GET `/v1/albergue/estancias/:id` | AlbergueController.obtenerEstancia | Denegada por defecto |
+| POST `/v1/albergue/estancias/:id/salidas-temporales` | AlbergueController.registrarSalidaTemporal | Denegada por defecto |
+| POST `/v1/albergue/estancias/:id/retornos` | AlbergueController.registrarRetorno | Denegada por defecto |
+| POST `/v1/albergue/estancias/:id/egreso` | AlbergueController.registrarEgreso | confirmar_egreso:estancias_albergue, asignación vigente y estancia abierta sin salida temporal |
+| POST `/v1/albergue/estancias/:id/nacimientos` | AlbergueController.registrarNacimiento | Denegada por defecto |
+| GET `/v1/albergue/resumen` | AlbergueController.obtenerResumen | Denegada por defecto |
+| GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | Denegada por defecto |
+| GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | Denegada por defecto |
+| GET `/v1/albergue/estados` | AlbergueController.listarEstados | Denegada por defecto |
+| GET `/v1/albergue/historial` | AlbergueController.historial | Denegada por defecto |
+| GET `/v1/beneficiarias` | BeneficiariasController.listar | consultar:perfil_compartido |
+| POST `/v1/beneficiarias/buscar-coincidencias` | BeneficiariasController.buscarCoincidencias | consultar:perfil_compartido |
+| GET `/v1/beneficiarias/:id` | BeneficiariasController.consultar | consultar:perfil_compartido |
+| PATCH `/v1/beneficiarias/:id` | BeneficiariasController.actualizar | Denegada por defecto |
+| POST `/v1/beneficiarias/:id/inactivar` | BeneficiariasController.inactivar | inactivar:expedientes |
+| POST `/v1/beneficiarias/:id/reactivar` | BeneficiariasController.reactivar | restaurar:expedientes |
+| GET `/v1/beneficiarias/:id/historial` | BeneficiariasController.historial | Denegada por defecto |
+| GET `/v1/catalogos/paises` | CatalogosController.paises | crear:ficha_inicial |
+| GET `/v1/catalogos/departamentos` | CatalogosController.departamentos | crear:ficha_inicial |
+| GET `/v1/catalogos/municipios` | CatalogosController.municipios | crear:ficha_inicial |
+| GET `/v1/catalogos/:tipo` | CatalogosController.obtener | crear:ficha_inicial y lista cerrada de catálogos vigentes |
+| GET `/v1/beneficiarias/:id/documentos` | DocumentosController.listar | Sesión + política documental en servicio |
+| GET `/v1/beneficiarias/:id/documentos/contexto` | DocumentosController.contexto | Sesión + política documental en servicio |
+| GET `/v1/documentos/:id` | DocumentosController.consultar | Sesión + política documental en servicio |
+| GET `/v1/documentos/:id/versiones` | DocumentosController.versiones | Sesión + política documental en servicio |
+| POST `/v1/documentos/:id/anular` | DocumentosController.anular | Sesión + política documental en servicio |
+| GET `/v1/documentos/:id/archivo` | DocumentosController.archivo | Sesión + política documental en servicio |
+| POST `/v1/beneficiarias/:id/documentos/cargas` | DocumentosController.cargar | Sesión + política documental en servicio |
+| GET `/v1/beneficiarias/:id/hoja-evolutiva` | EvolucionController.evolucion | Denegada por defecto |
+| POST `/v1/beneficiarias/:id/hoja-evolutiva` | EvolucionController.crearEntrada | Denegada por defecto |
+| PATCH `/v1/entradas-evolutivas/:id` | EvolucionController.corregir | Denegada por defecto |
+| GET `/v1/entradas-evolutivas/:id/revisiones` | EvolucionController.revisiones | Denegada por defecto |
+| POST `/v1/fichas-iniciales` | FichaInicialController.iniciar | crear:ficha_inicial |
+| GET `/v1/fichas-iniciales` | FichaInicialController.listar | crear:ficha_inicial y borradores propios |
+| GET `/v1/fichas-iniciales/:id` | FichaInicialController.consultar | crear:ficha_inicial y borrador propio activo |
+| PATCH `/v1/fichas-iniciales/:id/paginas/:pagina` | FichaInicialController.pagina | crear:ficha_inicial y autoría del borrador |
+| POST `/v1/fichas-iniciales/:id/confirmar` | FichaInicialController.confirmar | confirmar:ficha_inicial y autoría del borrador |
+| POST `/v1/fichas-iniciales/:id/descartar` | FichaInicialController.descartar | Sesión y autoría del borrador activo |
+| GET `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres` | GuarderiaPadresController.listar | inscribir:datos_infantiles, referencia y asignación vigentes |
+| POST `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres` | GuarderiaPadresController.crear | crear:fichas_guarderia, referencia y asignación vigentes |
+| PATCH `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres/:padreId` | GuarderiaPadresController.editar | editar:fichas_guarderia, referencia y asignación vigentes, versión del vínculo |
+| GET `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables` | GuarderiaResponsablesController.listar | Sesión, expediente y ficha infantil; consulta mínima o gestión según capacidad |
+| POST `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables` | GuarderiaResponsablesController.crear | Sesión, gestionar:responsables_guarderia y ficha en borrador |
+| PATCH `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables/:responsableId` | GuarderiaResponsablesController.editar | Sesión, gestionar:responsables_guarderia y ficha en borrador |
+| GET `/v1/guarderia/beneficiarias/:id/hijos` | GuarderiaController.hijos | inscribir:datos_infantiles, rol de Guardería, referencia y asignación del expediente activo |
+| GET `/v1/guarderia/hijos/:id/fichas` | GuarderiaController.fichas | Denegada por defecto |
+| GET `/v1/legal/beneficiarias/:id/fichas` | LegalController.legal | Sesión y consulta autorizada de fichas de Legal por expediente |
+| GET `/v1/legal/beneficiarias/:id/referencias` | LegalController.referencias | Sesión y consulta autorizada de referencias de Legal por expediente |
+| POST `/v1/legal/beneficiarias/:id/referencias` | LegalController.crearReferencia | Denegada por defecto |
+| GET `/v1/legal/referencias/:id` | LegalController.referencia | Sesión, tipo de referencia Legal y autorización del expediente |
+| PATCH `/v1/legal/referencias/:id` | LegalController.editarReferencia | Denegada por defecto |
+| POST `/v1/legal/referencias/:id/confirmar` | LegalController.confirmar | Denegada por defecto |
+| GET `/v1/medicina/beneficiarias/:id/fichas` | MedicinaController.obtenerFichasBeneficiaria | Denegada por defecto |
+| GET `/v1/medicina/hijos/:id/fichas` | MedicinaController.obtenerFichasHijo | Denegada por defecto |
+| GET `/v1/beneficiarias/:id/formularios-area` | FormularioSharedController.listar | Sesión, capacidad por área y expediente antes de paginar |
+| POST `/v1/beneficiarias/:id/formularios-area` | FormularioSharedController.crear | Sesión, gestión de Legal o Social y asignación vigente |
+| GET `/v1/formularios-area/:id` | FormularioSharedController.consultar | Sesión, capacidad por área y expediente del registro |
+| PATCH `/v1/formularios-area/:id` | FormularioSharedController.actualizar | Sesión, gestión del área y autoría en borrador o autorización personal vigente |
+| POST `/v1/formularios-area/:id/confirmar` | FormularioSharedController.confirmar | Sesión, gestión del área, autoría, contenido completo y firma por cuenta |
+| POST `/v1/formularios-area/:id/descartar` | FormularioSharedController.descartar | Sesión, autoría, capacidad vigente en el área, estado y versión |
+| POST `/v1/formularios-area/:id/solicitudes-correccion` | FormularioSharedController.solicitarCorreccion | solicitar_correccion:correcciones y caso de la misma área |
+| POST `/v1/correcciones/:id/aprobar` | FormularioSharedController.aprobarCorreccion | aprobar:correcciones y coordinación vigente del área |
+| POST `/v1/correcciones/:id/revocar` | FormularioSharedController.revocarCorreccion | revocar:correcciones y coordinación vigente del área |
+| GET `/v1/tipos-formulario` | FormularioSharedController.tipos | Denegada por defecto |
+| GET `/v1/trabajo-social/beneficiarias/:id/resumen` | SocialController.resumen | Denegada por defecto |
+| GET `/v1/trabajo-social/beneficiarias/:id/fichas` | SocialController.social | Sesión y consulta autorizada de fichas de Trabajo Social por expediente |
+| GET `/v1/beneficiarias/:id/hijos` | NinosController.listar | consultar:datos_infantiles, referencia y asignación vigentes en la misma área |
+| POST `/v1/beneficiarias/:id/hijos` | NinosController.crear | Denegada por defecto |
+| GET `/v1/hijos/:id` | NinosController.consultar | consultar:datos_infantiles, referencia y asignación vigentes en la misma área |
+| PATCH `/v1/hijos/:id` | NinosController.actualizar | Denegada por defecto |
+| POST `/v1/hijos/:id/inactivar` | NinosController.inactivar | Denegada por defecto |
+| POST `/v1/hijos/:id/reactivar` | NinosController.reactivar | Denegada por defecto |
+| GET `/v1/reportes/administracion` | ReportesController.consultarAdministracion | consultar:reportes_institucionales |
+| GET `/v1/reportes/administracion/listados` | ReportesController.listarPersonas | consultar:reportes_institucionales |
+| GET `/v1/reportes/valores-otros` | ReportesController.listar | gestionar:categorias_aprobadas |
+| PATCH `/v1/reportes/valores-otros/etiqueta` | ReportesController.actualizarEtiqueta | gestionar:categorias_aprobadas |
+| POST `/seguridad/usuarios/:id/asignaciones` | AsignacionesController.asignar | asignar:roles_ambitos |
+| POST `/seguridad/asignaciones/:id/revocar` | AsignacionesController.revocar | asignar:roles_ambitos |
+| POST `/seguridad/solicitar-verificacion-correo` | SeguridadController.solicitarVerificacionCorreo | Solo sesión |
+| POST `/seguridad/confirmar-verificacion-correo` | SeguridadController.confirmarVerificacionCorreo | Pública |
+| POST `/seguridad/solicitar-recuperacion` | SeguridadController.solicitarRecuperacion | Pública |
+| POST `/seguridad/restablecer-contrasena` | SeguridadController.restablecerContrasena | Pública |
+| POST `/seguridad/login` | SeguridadController.login | Pública |
+| POST `/seguridad/renovar-token` | SeguridadController.renovarToken | Pública |
+| GET `/seguridad/perfil` | SeguridadController.obtenerPerfil | Solo sesión |
+| GET `/seguridad/capacidades` | SeguridadController.obtenerCapacidades | Solo sesión |
+| GET `/seguridad/prueba-admin` | SeguridadController.probarAdministrador | crear:usuarios |
+| GET `/seguridad/prueba-expediente` | SeguridadController.probarExpediente | consultar:expediente_completo |
+| GET `/seguridad/prueba-ambito/:expedienteId` | SeguridadController.probarAmbito | consultar:seccion_medica + área y expediente |
+| GET `/seguridad/prueba-psicologia/:expedienteId` | SeguridadController.probarPsicologia | consultar:seccion_psicologica + área y expediente |
+| POST `/seguridad/logout` | SeguridadController.logout | Solo sesión |
+| PATCH `/seguridad/usuarios/:id/desactivar` | SeguridadController.desactivarUsuario | inhabilitar:usuarios |
+| PATCH `/seguridad/usuarios/:id/reactivar` | SeguridadController.reactivarUsuario | habilitar:usuarios |
+| POST `/seguridad/usuarios` | SeguridadController.crearUsuario | crear:usuarios |
+| PATCH `/seguridad/cambiar-contrasena` | SeguridadController.cambiarContrasena | Solo sesión |
+
+Dependencias para la aplicación segura de la matriz:
+
+- Beneficiarias y Ficha Inicial: separar perfil compartido de campos restringidos antes de abrir detalle o listado. Resolver referencia y asignación en la misma área, conservar autoría y restringir mutaciones por estado. La cabecera y las secciones usan `ficha_atencion` y `ficha_atencion_seccion`. La confirmación completa requiere la fotografía demográfica y otros datos estructurados que el asistente de admisión aún no persiste en sus tablas canónicas.
+- Niñez y Guardería: verificar pertenencia simultánea a expediente, niño e inscripción o formulario según ruta, la referencia y asignación para lecturas infantiles y la proyección mínima para responsables. No abrir las respuestas heredadas con un permiso general.
+- Áreas, evolución, Legal y Albergue: resolver el recurso persistido a área y expediente antes de leerlo, aplicar autoría o asignación vigente y comprobar transiciones y autorizaciones de corrección. Las rutas de lista necesitan el filtro antes del conteo y la paginación. Algunos servicios y repositorios aún identifican área o actor mediante variables de prueba del servidor.
+- Documentos: verificar con PostgreSQL lectura, versiones, descarga, carga y anulación por rol, área, caso y vigencia. La capacidad de descarga es independiente y su semilla está preparada.
+- Catálogos y reportes: los valores «Otros» y catálogos siguen sin declaración. El permiso de consulta de reportes no otorga exportación.
+- Cuentas y asignaciones: comprobar coherencia entre la capacidad de asignación y la identidad autorizada por el trigger. Las rutas de prueba de Seguridad no sustituyen las rutas institucionales.
+
+## Seguridad: cierre de rutas de documentos — 2026-12-08
+
+La suite HTTP `src/modules/seguridad/testing/seguridad-http.spec.ts` pasó 25 pruebas con JWT, persistencia y servicios simulados. Las siete rutas de documentos deniegan peticiones sin política y no llaman al servicio correspondiente. Esto verifica el cierre por defecto; no acredita acceso permitido ni autorización por expediente, área o capacidad de descarga. No se consultó ni modificó PostgreSQL.
+
+Se verificó después que un permiso explícito prevalece sobre `Publico` heredado de un controlador: la ruta de prueba devuelve 401 sin sesión, 403 sin capacidad y 200 con capacidad simulada. La suite HTTP y las pruebas unitarias de ambos guards pasaron 47 pruebas; la compilación TypeScript del backend también pasó. No acredita todavía las políticas de las rutas institucionales pendientes.
+
+## Consultas de autorización contra Neon — 2026-12-08
+
+- Responsable: Julio Tzicap. Se extrajeron las seis consultas SELECT actuales de PermisosGuard, AmbitoGuard y BeneficiariaAmbitoGuard y se ejecutaron parametrizadas en `BEGIN READ ONLY` sobre `nuevos_horizontes_refactor_pruebas_20261207`.
+- Resultado: las seis consultas son aceptadas por PostgreSQL real y devuelven denegación para IDs inexistentes. No se crearon registros ni sesiones ni se alteró el esquema.
+- Límite: esto verifica compatibilidad SQL y rechazo básico, no demuestra acceso positivo por rol, vencimiento con datos reales ni cobertura de todas las rutas. El ejecutor local permanece fuera del repositorio.
+
+## Pruebas locales de interfaz — 2026-12-08
+
+- Responsable: Julio Tzicap. `node node_modules/vitest/vitest.mjs run --config vite.config.ts --exclude '**/*.live.test.tsx' --reporter=dot` desde `frontend`: 44 archivos y 271 pruebas aprobadas.
+- Se actualizaron pruebas de Legal, Social y Guardería al flujo actual de guardado, revisión y descarte. La prueba de Social ya no presupone un indicador de riesgos que la pantalla no implementa; D-05 sigue pendiente.
+- Se excluyeron pruebas live; este resultado no verifica autorización real, integración con Neon ni corrección de las reglas de negocio pendientes. No se modificó la base.
+
+## Seguridad: regresión HTTP de sesiones — 2026-12-08
+
+- Responsable: Julio Tzicap. Pruebas HTTP locales con persistencia simulada comprueban rechazo de sesión revocada (401), cuenta inactiva (401) y contraseña pendiente en operación institucional (403), sin llegar a consultar permisos.
+- Suite de Seguridad: 62 pruebas aprobadas en 11 suites; 8 pruebas de integración omitidas en 3 suites. No acredita pruebas reales de Neon ni permisos completos por expediente. No se modificó la base.
+
+## Pruebas backend de regresión — 2026-12-08
+
+- Responsable: Julio Tzicap. `node node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand`: 31 suites y 136 pruebas aprobadas; 3 suites y 8 pruebas de integración omitidas. Son pruebas locales, principalmente con dependencias simuladas; no acreditan autorización ni auditoría integral sobre Neon.
+- La estructura de Neon se inspeccionó en solo lectura: existe `asignacion_expediente`, con inicio y fin, pero no se encontró `usuario_rol_asignacion`. La integración de roles adicionales queda pendiente de una estructura aprobada; no se crean tablas ni se modifican datos.
+
+## Auditoría de admisión con identidad autenticada — 2026-12-08
+
+- Responsable: Julio Tzicap. Las escrituras manuales de Beneficiarias y Ficha Inicial reciben el identificador de la sesión verificada y lo establecen junto al motivo en la transacción; no usan el actor técnico de pruebas. El proceso automático de descarte conserva una identidad técnica separada cuya autorización sigue pendiente.
+- Validación local: 31 pruebas aprobadas en seis suites de Beneficiarias, Ficha Inicial y actor de auditoría, usando dependencias simuladas; TypeScript de aplicación aprobado. Se comprueba propagación del ID, incluido un bigint mayor al rango seguro de JavaScript.
+- Pendientes: pruebas HTTP completas y verificación de auditoría y rollback en PostgreSQL, controles por expediente y compatibilidad del esquema vigente. Las rutas sin permisos declarados permanecen bloqueadas; no se modificó Neon.
+
+## Seguridad: consulta de reportes mediante capacidades — 2026-12-07
+
+- Responsable: Julio Tzicap. `GET /api/v1/reportes/administracion` y `/api/v1/reportes/administracion/listados` requieren `consultar:reportes_institucionales` de PostgreSQL. Se retira para estas dos consultas la comparación exclusiva con el nombre de Administrador General, de acuerdo con las capacidades de Dirección y Administración de la matriz aprobada.
+- HTTP local sobre el controlador real, con JWT, repositorios y servicio de reportes simulados: 401 sin token; 200 para Dirección con capacidad; 403 sin capacidad. Diez pruebas HTTP de Seguridad aprobadas. Los resultados no prueban cifras, filtros ni permisos reales de una sesión de Neon.
+- Las rutas de valores Otros y edición de etiquetas mantienen su restricción heredada y quedan denegadas por la política global mientras no se resuelva su mapeo exacto a capacidades aprobadas. No se añade una capacidad por inferencia.
+- Sin cambios de datos o esquema en Neon. Continúan pendientes ámbito, asignaciones adicionales y aceptación integral.
+
+## Seguridad: reactivación y precisión de identificadores — 2026-12-07
+
+- Responsable: Julio Tzicap. Las rutas de inhabilitar y habilitar cuentas conservan IDs como cadenas mediante `ParseBigIntIdPipe`, evitando la conversión a `number`.
+- Reactivación: el conflicto `23505` del índice `uq_usuario_correo_electronico` de 045 se traduce a 409 después del rechazo de la transacción. No se cambia el correo ni se altera el índice; errores distintos se conservan para su tratamiento general.
+- Cuatro pruebas aisladas aprobadas: conflicto directo/envuelto, conservación de fallo ajeno y precisión de bigint. Comprobación TypeScript aprobada. No se ejecutó reactivación en Neon; concurrencia y rollback reales quedan pendientes de autorización de pruebas de escritura.
+
+## Seguridad: denegación global por operación — 2026-12-07
+
+- Responsable: Julio Tzicap. Cambio local en preparación, sin despliegue.
+- `PermisosGuard` se registra después del guard de autenticación mediante `APP_GUARD`. Una operación institucional sin permiso declarado se rechaza con 403. `Publico` conserva las cinco excepciones documentadas; `SoloSesion` se limita a perfil propio, logout, cambio de contraseña propia y solicitud de verificación del propio correo, siempre después de validar sesión.
+- HTTP local con dependencias simuladas: ruta sin guard local rechazada sin JWT (401) y con sesión pero sin permiso declarado (403); ruta propia exige sesión; ruta pública explícita funciona sin JWT; operación con permiso mantiene 403/200 según autorización.
+- Suite de Seguridad: 47 pruebas aprobadas, 8 de integración omitidas. TypeScript sin errores. No se ejecutaron escrituras en Neon.
+- Impacto transitorio: las rutas de negocio que aún no declaran permisos quedan bloqueadas incluso para cuentas activas. Falta integrar capacidades y ámbitos ruta por ruta, filtrar listados y campos y validar recorridos autorizados. No desplegar esta etapa como solución institucional terminada.
+
+## Seguridad: autenticación global — 2026-12-07
+
+- Responsable: Julio Tzicap. Trabajo local sobre `main`, sin publicación ni cambios en Neon.
+- Se recupera el decorador `Publico` de `e43111e` y se integra el guard existente mediante `APP_GUARD`. Excepciones: login, renovación, solicitud y consumo de recuperación, y confirmación de correo; cada una conserva su validación propia. Solicitar verificación exige sesión. No existen controladores de Health/Home en esta versión.
+- Contrato: cualquier controlador Nest sin excepción pública requiere sesión; se conserva el bloqueo por cambio obligatorio de contraseña. Esto no completa permisos por operación, ámbito ni campos.
+- Pruebas: `node node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand src/modules/seguridad`: 9 suites y 45 pruebas aprobadas; 3 suites y 8 pruebas de integración omitidas. HTTP local con dependencias simuladas comprueba 401 sin sesión en controlador sin guard local, acceso público explícito, JWT inválido, 403 sin permiso y acceso autorizado.
+- TypeScript: `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json` aprobado.
+- Neon: conexión TLS y consultas explícitas en `BEGIN READ ONLY` a estructura y catálogos; no se ejecutan pruebas de escritura. Existen 22 roles. Pendientes: contraste exhaustivo de capacidades, matriz completa de endpoints, autorización transversal y pruebas HTTP/E2E con Neon. No acredita preparación productiva.
+- Historial: `8386c21` no contiene permisos en el controlador de Ficha Inicial; `66ff94b` añade autenticación a main. `e43111e`, fuera de la ascendencia de main, contiene permisos adicionales: su ausencia se clasifica como integración pendiente de comprobar, no como pérdida demostrada en merge.
+
 ## Descarte físico de Ficha Inicial — 2026-12-07
 
 - PostgreSQL 16 desechable: instalación limpia de dos esquemas base y 42 migraciones, incluidas 045 y 046. Se cargaron cinco fichas sintéticas con la semilla 001.
