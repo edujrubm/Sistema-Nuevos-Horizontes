@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Frente C — autenticación de Hoja Evolutiva
+
+- API compilada y arrancada con Neon aislado en solo lectura. Consulta, creación, corrección e historial de revisiones devolvieron ocho rechazos esperados con `401 AUTENTICACION_REQUERIDA` al probar cada ruta sin sesión y con token inválido.
+- La API pública todavía usa `entrada_evolutiva.formulario_id`, retirado por 040. Quedan pendientes el contrato de filtros y captura, la identidad del actor y la autorización efectiva por expediente y área de D-17. Los rechazos HTTP verifican exclusivamente el requisito de sesión.
+
 ## Frente C — persistencia documental en Neon
 
 En la base aislada y en solo lectura se ejecutaron tres consultas del repositorio actual. Contexto falló con `42703` por `f.area_id`, listado por `d.formulario_id` y versiones por `formulario_id`. El catálogo PostgreSQL confirma que `documento_area` requiere `expediente_id` y `area_id`, y que ya no contiene `formulario_id`. La adaptación del contrato público y de la pantalla se registra en D-21.

@@ -66,6 +66,7 @@ No se asignan fechas ni se considera terminada una tarea por compilar.
 Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c465f`. Responsable operativo: equipo de este chat. La identificación nominal está pendiente de confirmación.
 
 - [x] Ejecutar la línea base anterior al cambio y verificar en solo lectura efectos de 045/046 en Neon de referencia. Evidencia en `VERIFICACION_CALIDAD.md`.
+- [x] Exigir sesión en las cuatro operaciones públicas de Evolución. Ocho rechazos esperados comprobados con Nest y Neon aislado. El contrato de persistencia y la autorización efectiva siguen pendientes.
 - [x] Sustituir el vínculo obsoleto de la lectura interna de Evolución para Social. Neon aislado comprueba orden, límite y separación por área/expediente; commit `547fe6e`.
 - [x] Proteger la entrada a Documentos con la sesión existente y adaptar el transporte PDF; commit `2ef5391`. La separación de permisos por operación y expediente sigue pendiente.
 - [x] Validar suites dirigidas de Legal y Guardería con los controles actuales; commits `f54999c` y `9546e6d`.

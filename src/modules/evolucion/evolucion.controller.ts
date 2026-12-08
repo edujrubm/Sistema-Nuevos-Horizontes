@@ -6,8 +6,10 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from "@nestjs/common";
 import { ParseBigIntIdPipe as BigintIdPipe } from "../../common/pipes/parse-bigint-id.pipe";
+import { JwtAuthGuard } from "../seguridad/guards/jwt-auth.guard";
 import { EvolucionService } from "./evolucion.service";
 import {
   CorregirEntradaDto,
@@ -17,6 +19,7 @@ import {
 } from "./dto/entrada-evolutiva.dto";
 
 @Controller("v1")
+@UseGuards(JwtAuthGuard)
 export class EvolucionController {
   constructor(readonly service: EvolucionService) {}
   @Get("beneficiarias/:id/hoja-evolutiva") evolucion(
