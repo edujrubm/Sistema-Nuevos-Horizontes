@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — estado de búsqueda del ingreso de Albergue
+
+- La prueba con una respuesta pendiente confirma que al repetir la búsqueda se retiran la selección, los resultados previos y la acción de ingreso. El campo vuelve a habilitarse cuando responde la consulta. Pasaron las 16 pruebas dirigidas de Albergue y el chequeo de tipos web. La prueba de React usa el cliente de Admisión simulado; el endpoint real aún depende del Frente A.
+
 ## Frente C — filtros y paginación del historial de Albergue
 
 - Segunda ronda en Chrome: tras preparar y cerrar otra estancia sintética, Neon contabilizó 23 eventos. React mostró 20 en la primera página, tres en la segunda y restauró los mismos 20 al volver. Las solicitudes observadas devolvieron HTTP 200.

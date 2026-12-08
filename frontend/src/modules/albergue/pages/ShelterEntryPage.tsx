@@ -75,6 +75,10 @@ export function ShelterEntryPage() {
   function search() {
     if (searchError || !searchText.trim()) return;
     entryMutation.reset();
+    setSelected(undefined);
+    setMatches([]);
+    setNinoIds([]);
+    setSearchRequestError(undefined);
     searchMutation.mutate();
   }
 
@@ -115,12 +119,13 @@ export function ShelterEntryPage() {
               hint="Escribe al menos 2 letras del nombre o los 13 dígitos del DPI/CUI."
               onChange={(event) => {
                 setSearchText(event.target.value);
+                setSearchRequestError(undefined);
                 setSelected(undefined);
                 setMatches([]);
                 setNinoIds([]);
                 entryMutation.reset();
               }}
-              disabled={entryMutation.isPending}
+              disabled={searchMutation.isPending || entryMutation.isPending}
               required
             />
           </div>

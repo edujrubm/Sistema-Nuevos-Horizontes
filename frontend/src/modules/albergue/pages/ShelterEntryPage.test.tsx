@@ -100,6 +100,34 @@ describe("ShelterEntryPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("impide confirmar un resultado anterior mientras se repite la búsqueda", async () => {
+    renderPage();
+    const search = screen.getByRole("textbox", { name: /DPI\/CUI/ });
+    fireEvent.change(search, { target: { value: "Nombre sintético" } });
+    fireEvent.click(screen.getByRole("button", { name: "Buscar beneficiaria" }));
+    fireEvent.click(await screen.findByRole("radio"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Registrar ingreso" })).toBeEnabled(),
+    );
+
+    let completeSearch = () => {};
+    apiMocks.searchBeneficiaryMatches.mockImplementationOnce(
+      () => new Promise((resolve) => {
+        completeSearch = () => resolve({ data: [] });
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Buscar beneficiaria" }));
+
+    expect(screen.queryByRole("button", { name: "Registrar ingreso" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    await waitFor(() => expect(search).toBeDisabled());
+    await waitFor(() => expect(apiMocks.searchBeneficiaryMatches).toHaveBeenCalledTimes(2));
+    completeSearch();
+    await screen.findByText("No se encontró una beneficiaria con esos datos.");
+    expect(search).toBeEnabled();
+    expect(apiMocks.createShelterStay).not.toHaveBeenCalled();
+  });
+
   it("no permite buscar un DPI/CUI incompleto", () => {
     renderPage();
     fireEvent.change(screen.getByRole("textbox", { name: /DPI\/CUI/ }), {
