@@ -280,7 +280,7 @@ export function DocumentsCase({
     (f) =>
       f.id === initialForm &&
       f.tipo === directedType &&
-      f.estadoCodigo?.endsWith("CONFIRMADO"),
+      f.estadoCodigo === "CONFIRMADO",
   );
   const loadError = contexto.error || lista.error || persona.error;
   return (

@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — estado de ficha en las cargas dirigidas de Documentos
+
+La consulta de solo lectura en refactor de pruebas confirmó los códigos `BORRADOR`, `CONFIRMADO` y `DESCARTADO`, y que la API usa `CONFIRMADO`. React exige ahora el código exacto. Las pruebas para Social y Guardería comprobaron que un valor de prueba con ese sufijo no habilita una carga dirigida. Pasaron 25 pruebas de Documentos y el chequeo de tipos. La persistencia de la carga sigue pendiente de D-21.
+
 ## Frente C — recuperación de una anulación sin respuesta
 
 React bloquea nuevas escrituras documentales al perder la confirmación de una anulación. La comprobación consulta la versión exacta y actualiza el listado antes de levantar el bloqueo. La prueba simuló la pérdida de respuesta, un primer fallo de consulta y una segunda consulta que confirmó la anulación ya aplicada, sin repetir la escritura. Pasaron 23 pruebas de Documentos y el chequeo de tipos web. D-17 y D-21 siguen pendientes para verificar con Neon.

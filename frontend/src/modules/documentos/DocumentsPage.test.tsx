@@ -166,6 +166,24 @@ describe("Documentos funcionales", () => {
       screen.getByRole("button", { name: "+ Agregar documento" }),
     ).toBeDisabled();
   });
+  it.each(["SOCIAL", "GUARDERIA"])(
+    "no habilita la carga dirigida de %s para un estado con sufijo CONFIRMADO",
+    async (tipo) => {
+      mocks.contextoDocumentos.mockResolvedValue({
+        area: "Área sintética",
+        formularios: [{ id: "20", tipo, estadoCodigo: "NO_CONFIRMADO" }],
+        categorias: [],
+        resumen: {},
+        capacidades: { cargar: true, anular: false },
+      });
+      page(tipo === "SOCIAL" ? "20" : undefined, tipo === "GUARDERIA" ? "20" : undefined);
+
+      await screen.findByText(/solicitada no está confirmada/);
+      expect(screen.getByRole("button", { name: "+ Agregar documento" })).toBeDisabled();
+      expect(mocks.cargarDocumento).not.toHaveBeenCalled();
+    },
+  );
+
   it("muestra nombre como texto seguro, datos del área y conserva bigint", async () => {
     page();
     expect(await screen.findByText(doc.nombreDocumento)).toBeInTheDocument();
