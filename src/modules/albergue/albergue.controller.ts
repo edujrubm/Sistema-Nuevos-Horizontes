@@ -1,9 +1,11 @@
+import { JwtAuthGuard } from "../seguridad/guards/jwt-auth.guard";
 import {
   Body,
   Controller,
   Get,
   Post,
   ValidationPipe,
+  UseGuards,
   Param,
   Query,
   BadRequestException,
@@ -20,6 +22,7 @@ import {
   HistorialAlbergueDto,
 } from "./dto/operacion.dto";
 
+@UseGuards(JwtAuthGuard)
 @Controller("v1/albergue")
 export class AlbergueController {
   constructor(private readonly albergueService: AlbergueService) {}

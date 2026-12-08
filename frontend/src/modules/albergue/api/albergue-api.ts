@@ -44,7 +44,8 @@ export interface CreateShelterStayInput {
 
 export interface CreateTemporaryExitInput {
   destino: string;
-  trabajadorAsignado: string;
+  usuarioAsignadoId?: string;
+  personaExternaNombre?: string;
   ninoIds?: string[];
 }
 

@@ -82,7 +82,12 @@ describe("ShelterMovementsPage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /destino/i }), {
       target: { value: "Centro de salud" },
     });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Salió sola" }));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Nombre de la persona externa/i }),
+      {
+        target: { value: "Persona externa sintética" },
+      },
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Registrar salida temporal" }),
     );
@@ -90,7 +95,46 @@ describe("ShelterMovementsPage", () => {
     await waitFor(() =>
       expect(apiMocks.createTemporaryExit).toHaveBeenCalledWith("8", {
         destino: "Centro de salud",
-        trabajadorAsignado: "Salió sola",
+        personaExternaNombre: "Persona externa sintética",
+        ninoIds: ["23"],
+      }),
+    );
+  });
+
+  it("envía una cuenta interna sin convertir su identificador en nombre externo", async () => {
+    renderPage();
+    await screen.findByRole("option", { name: /Estancia de albergue/ });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /estancia activa/i }),
+      {
+        target: { value: "8" },
+      },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /destino/i }), {
+      target: { value: "Centro de salud" },
+    });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Tipo de persona asignada" }),
+      {
+        target: { value: "interna" },
+      },
+    );
+
+    const registrar = screen.getByRole("button", {
+      name: "Registrar salida temporal",
+    });
+    expect(registrar).toBeDisabled();
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Identificador de cuenta interna/i }),
+      {
+        target: { value: "9007199254740993" },
+      },
+    );
+    fireEvent.click(registrar);
+    await waitFor(() =>
+      expect(apiMocks.createTemporaryExit).toHaveBeenCalledWith("8", {
+        destino: "Centro de salud",
+        usuarioAsignadoId: "9007199254740993",
         ninoIds: ["23"],
       }),
     );

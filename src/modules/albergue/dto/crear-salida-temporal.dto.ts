@@ -2,11 +2,15 @@ import { Matches, IsString, MaxLength, IsNotEmpty, IsArray, IsOptional, ArrayUni
 import { IsPgId } from "../../../common/validation/pg-id.validator";
 
 export class CrearSalidaTemporalDto {
+  @IsOptional()
+  @IsPgId()
+  usuarioAsignadoId?: string;
+
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @Matches(/\S/)
   @MaxLength(200)
-  trabajadorAsignado!: string;
+  personaExternaNombre?: string;
 
   @Matches(/\S/)
   @IsNotEmpty()
