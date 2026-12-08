@@ -22,5 +22,5 @@ export class ActivoAlbergue {
   beneficiariaId!: string;
 
   // Compatibilidad del JSON anterior al catálogo retirado. El estado se deriva de las fechas.
-  estadoAlbergueId: null = null;
+  estadoAlbergueId: string | null = null;
 }
