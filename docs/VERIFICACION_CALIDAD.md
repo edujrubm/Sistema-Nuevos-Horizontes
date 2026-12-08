@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — doble confirmación de anulación documental
+
+Una prueba de React confirmó dos veces en el mismo ciclo y registró una sola solicitud de anulación al cliente simulado. Pasaron las 22 pruebas dirigidas de Documentos y el chequeo de tipos web. La comprobación del flujo de anulación con persistencia real permanece pendiente de D-17 y D-21.
+
 ## Frente C — permisos locales de archivos PDF
 
 La API compiló y aprobó seis pruebas de Documentos. Se verificó con un PDF sintético que la carga conserva los bytes y crea el directorio y el archivo sin acceso para grupo u otros usuarios. La prueba usó almacenamiento temporal y un repositorio simulado. La medida se aplica al crear recursos nuevos. La conciliación del almacenamiento existente y la solución institucional siguen en el alcance de D-03.

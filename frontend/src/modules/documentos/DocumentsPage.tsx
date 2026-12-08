@@ -246,6 +246,7 @@ export function DocumentsCase({
       !motivoAnular.trim()
     )
       return;
+    escrituraEnCurso.current = true;
     setOcupado(true);
     setError("");
     try {

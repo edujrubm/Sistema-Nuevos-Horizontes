@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { ApiError } from "@/shared/api/api-error";
@@ -259,6 +259,23 @@ describe("Documentos funcionales", () => {
       ),
     );
   });
+  it("envía una sola anulación si se confirma dos veces en el mismo ciclo", async () => {
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Anular" }));
+    fireEvent.change(screen.getByLabelText("Motivo de anulación"), {
+      target: { value: "Motivo sintético" },
+    });
+    const confirmar = screen.getByRole("button", { name: "Confirmar anulación" });
+
+    act(() => {
+      confirmar.click();
+      confirmar.click();
+    });
+
+    await screen.findByText("Documento anulado. Se conserva el archivo y su historial.");
+    expect(mocks.anularDocumento).toHaveBeenCalledTimes(1);
+  });
+
   it("la nueva versión conserva ficha y exige motivo", async () => {
     page();
     fireEvent.click(
