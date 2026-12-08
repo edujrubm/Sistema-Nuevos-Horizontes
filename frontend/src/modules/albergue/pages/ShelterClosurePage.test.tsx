@@ -1,3 +1,4 @@
+import { ApiError } from "@/shared/api/api-error";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -11,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   closeShelterStay: vi.fn(),
+  getShelterStay: vi.fn(),
   listAllActiveStays: vi.fn(),
   registerShelterBirth: vi.fn(),
 }));
@@ -83,6 +85,39 @@ describe("ShelterClosurePage", () => {
         "Fin de atención",
       ),
     );
+  });
+
+  it("consulta la estancia exacta y no repite un egreso sin respuesta", async () => {
+    apiMocks.closeShelterStay.mockRejectedValueOnce(new ApiError({
+      estado: 0,
+      codigo: "RESPUESTA_NO_RECIBIDA",
+      mensaje: "Sin confirmación",
+      errores: [],
+      idSolicitud: "no-disponible",
+    }));
+    apiMocks.getShelterStay.mockRejectedValueOnce(new Error("Sin conexión"));
+    renderPage();
+    await screen.findByRole("option", { name: /Expediente #16/ });
+    const select = screen.getByRole("combobox", { name: /estancia activa/i });
+    fireEvent.change(select, { target: { value: "8" } });
+    fireEvent.change(screen.getByLabelText(/motivo del egreso/i), {
+      target: { value: "Motivo sintético" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: /confirmo que deseo/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar egreso definitivo" }));
+
+    const consultar = await screen.findByRole("button", { name: "Consultar estado de la estancia" });
+    fireEvent.click(consultar);
+    await screen.findByText("No se pudo consultar la estancia.");
+    expect(select).toBeDisabled();
+    expect(screen.getByLabelText(/motivo del egreso/i)).toHaveValue("Motivo sintético");
+
+    apiMocks.getShelterStay.mockResolvedValueOnce({ id: "8", fechaEgreso: "2026-12-08" });
+    fireEvent.click(consultar);
+    await screen.findByText("La estancia ya está egresada.");
+    await waitFor(() => expect(consultar).not.toBeInTheDocument());
+    expect(apiMocks.getShelterStay).toHaveBeenLastCalledWith("8", expect.anything());
+    expect(apiMocks.closeShelterStay).toHaveBeenCalledTimes(1);
   });
 
   it("limpia el motivo y la confirmación al elegir otro egreso", async () => {

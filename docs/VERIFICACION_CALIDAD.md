@@ -164,6 +164,8 @@ Chrome, Nest y Neon aislado. Con una cuenta sintética de coordinación y una es
 
 Se preparó una estancia activa por el repositorio sobre una ficha sintética ya confirmada en Neon aislado. En Chrome, la cuenta de coordinación eligió la estancia, indicó el motivo, confirmó el egreso y vio el mensaje de éxito. Nest devolvió HTTP 201. Una consulta posterior comprobó la fecha de egreso y la revisión de auditoría con ese motivo. La estancia sintética terminó egresada en el laboratorio. Esta prueba cubre el egreso desde React a partir de una estancia preparada.
 
+La regresión del egreso con respuesta perdida simula una consulta de estado fallida seguida de una respuesta que confirma el cierre de la misma estancia. Verifica que el formulario conserve el motivo mientras el resultado siga pendiente y que sólo se envíe una solicitud de egreso. Pasaron las 19 pruebas de React de Albergue en seis archivos y `pnpm run typecheck:web`. La pérdida de respuesta se simuló en la prueba de React.
+
 ## Frente C — ingreso de Albergue desde React
 
 Con Chrome, Nest y Neon aislado, la cuenta sintética de coordinación inició sesión y abrió el formulario de ingreso. Al buscar por nombre, `POST /api/v1/beneficiarias/buscar-coincidencias` respondió HTTP 500. La misma consulta TypeORM, ejecutada en solo lectura, confirmó `42703` por `beneficiaria.cui`, incluso al buscar sólo por nombre. La interfaz no llegó a seleccionar la ficha ni a enviar una solicitud de ingreso.

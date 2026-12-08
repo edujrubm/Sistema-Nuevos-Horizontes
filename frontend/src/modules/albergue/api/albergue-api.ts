@@ -167,6 +167,12 @@ export function registerShelterReturn(estanciaId: string) {
   });
 }
 
+export function getShelterStay(estanciaId: string) {
+  return apiRequest<Pick<ShelterStay, "id" | "fechaEgreso">>(
+    `/albergue/estancias/${estanciaId}`,
+  );
+}
+
 export function closeShelterStay(estanciaId: string, motivo: string) {
   return apiRequest(`/albergue/estancias/${estanciaId}/egreso`, {
     method: "POST",
