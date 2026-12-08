@@ -8,10 +8,15 @@ import { DocumentosService } from "./documentos.service";
 import { Module } from "@nestjs/common";
 import { RegistroAreaModule } from "../../common/registros-area/registro-area.module";
 import { DocumentosController } from "./documentos.controller";
+import { SeguridadModule } from "../seguridad/seguridad.module";
 import { CargaPdfService } from "./carga-pdf.service";
 
 @Module({
-  imports: [RegistroAreaModule, TypeOrmModule.forFeature([DocumentoArea, AreaFormularioEntity, FormularioAreaEntity])],
+  imports: [
+    RegistroAreaModule,
+    SeguridadModule,
+    TypeOrmModule.forFeature([DocumentoArea, AreaFormularioEntity, FormularioAreaEntity]),
+  ],
   controllers: [DocumentosController],
   providers: [
     CargaPdfService,

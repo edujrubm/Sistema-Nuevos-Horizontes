@@ -1,3 +1,8 @@
+import {
+  AUTH_UNAUTHORIZED_EVENT,
+  clearAuthSession,
+  currentAccessToken,
+} from "@/modules/auth/auth-storage";
 import { apiRequest } from "@/shared/api/http-client";
 import { ApiError, parseApiError } from "@/shared/api/api-error";
 export interface Documento {
@@ -77,6 +82,13 @@ export const anularDocumento = (d: Documento, motivo: string) =>
     body: JSON.stringify({ version: d.versionRegistro, motivo }),
   });
 const base = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+
+function notificarSesionDocumental(estado: number, token?: string) {
+  if (estado === 401 && token && currentAccessToken() === token) {
+    clearAuthSession();
+    window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+  }
+}
 export function validarPdf(file: File): string | undefined {
   if (!file.size) return "El archivo está vacío.";
   if (file.size > 20 * 1024 * 1024) return "El PDF no puede superar 20 MB.";
@@ -110,6 +122,8 @@ export function cargarDocumento(
     xhr.withCredentials = true;
     xhr.timeout = 120000;
     xhr.setRequestHeader("Accept", "application/json");
+    const token = currentAccessToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable)
         onProgress(Math.round((e.loaded / e.total) * 100));
@@ -124,6 +138,7 @@ export function cargarDocumento(
         return;
       }
       if (xhr.status < 200 || xhr.status >= 300) {
+        notificarSesionDocumental(xhr.status, token);
         reject(parseApiError(json, xhr.status));
         return;
       }
@@ -150,11 +165,16 @@ export function cargarDocumento(
   });
 }
 export async function descargarDocumento(id: string, signal?: AbortSignal) {
+  const token = currentAccessToken();
   const r = await fetch(`${base}/documentos/${id}/archivo`, {
     signal,
     credentials: "same-origin",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!r.ok) throw parseApiError(await r.json().catch(() => null), r.status);
+  if (!r.ok) {
+    notificarSesionDocumental(r.status, token);
+    throw parseApiError(await r.json().catch(() => null), r.status);
+  }
   if (!r.headers.get("content-type")?.includes("application/pdf"))
     throw new Error("No se recibió un archivo PDF válido.");
   return r.blob();

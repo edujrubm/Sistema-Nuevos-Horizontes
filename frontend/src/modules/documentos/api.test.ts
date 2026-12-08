@@ -1,6 +1,36 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cargarDocumento, validarPdf, listarDocumentos } from "./api";
-afterEach(() => vi.unstubAllGlobals());
+import {
+  cargarDocumento,
+  descargarDocumento,
+  validarPdf,
+  listarDocumentos,
+} from "./api";
+import {
+  clearAuthSession,
+  writeAuthSession,
+} from "@/modules/auth/auth-storage";
+
+afterEach(() => {
+  clearAuthSession();
+  vi.unstubAllGlobals();
+});
+
+function prepararSesionSintetica() {
+  writeAuthSession({
+    accessToken: "token-sintetico",
+    expiresAt: Date.now() + 60_000,
+    mustChangePassword: false,
+    user: {
+      id: "1",
+      username: "qa",
+      employeeId: "1",
+      employeeName: "Prueba",
+      roleId: "1",
+      role: "pruebas",
+      areaId: null,
+    },
+  });
+}
 describe("Transporte documental", () => {
   it("rechaza vacío, imágenes y más de 20 MiB", () => {
     expect(
@@ -25,7 +55,8 @@ describe("Transporte documental", () => {
         }),
       ),
     ).toBeUndefined());
-  it("no configura un Content-Type incorrecto y procesa confirmación", async () => {
+  it("envía la sesión y permite al navegador definir el multipart", async () => {
+    prepararSesionSintetica();
     const xhr = {
       open: vi.fn(),
       send: vi.fn(),
@@ -51,6 +82,10 @@ describe("Transporte documental", () => {
     expect(xhr.setRequestHeader).toHaveBeenCalledWith(
       "Accept",
       "application/json",
+    );
+    expect(xhr.setRequestHeader).toHaveBeenCalledWith(
+      "Authorization",
+      "Bearer token-sintetico",
     );
     expect(xhr.setRequestHeader).not.toHaveBeenCalledWith(
       "Content-Type",
@@ -81,6 +116,26 @@ describe("Transporte documental", () => {
       body: { codigo: "RESULTADO_OPERACION_INCIERTO" },
     });
     expect(xhr.send).toHaveBeenCalledTimes(1);
+  });
+  it("envía la sesión al descargar el archivo PDF", async () => {
+    prepararSesionSintetica();
+    const pdf = new Blob(["%PDF"], { type: "application/pdf" });
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(pdf, {
+        headers: { "Content-Type": "application/pdf" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(descargarDocumento("9")).resolves.toMatchObject({
+      type: "application/pdf",
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/documentos/9/archivo",
+      expect.objectContaining({
+        headers: { Authorization: "Bearer token-sintetico" },
+      }),
+    );
   });
   it("codifica búsquedas sin modificar la ruta ni los IDs", async () => {
     const fetch = vi

@@ -12,13 +12,16 @@ import {
   Param,
   Post,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ParseBigIntIdPipe as BigintIdPipe } from "../../common/pipes/parse-bigint-id.pipe";
+import { JwtAuthGuard } from "../seguridad/guards/jwt-auth.guard";
 import { CargaPdfDto } from "./carga-pdf.dto";
 import { ArchivoPdf, CargaPdfService } from "./carga-pdf.service";
 
+@UseGuards(JwtAuthGuard)
 @Controller("v1")
 export class DocumentosController {
   constructor(
