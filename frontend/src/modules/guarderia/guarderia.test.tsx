@@ -312,7 +312,7 @@ describe("Guardería: vistas propias", () => {
     ).not.toBeInTheDocument();
   });
   it("bloquea otro guardado tras un conflicto sin perder el borrador", async () => {
-    vi.spyOn(guarderiaApi, "save").mockRejectedValue(
+    const save = vi.spyOn(guarderiaApi, "save").mockRejectedValue(
       new ApiError({
         estado: 409,
         codigo: "VERSION_DESACTUALIZADA",
@@ -334,6 +334,30 @@ describe("Guardería: vistas propias", () => {
       ).toBeDisabled(),
     );
     expect(screen.getByText("Sin perder")).toBeVisible();
+
+    const get = vi.mocked(guarderiaApi.get);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      const consultas = get.mock.calls.length;
+      get.mockRejectedValueOnce(new Error("Sin conexión"));
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(consultas + 1));
+      expect(await screen.findByText("Sin perder")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+      get.mockResolvedValueOnce({
+        ...draft,
+        expedienteId: "10",
+        version: draft.version + 1,
+        detalle: { ...draft.detalle, numeroFicha: "Versión vigente" },
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(screen.getByLabelText("Número de ficha")).toHaveValue("Versión vigente"));
+      expect(screen.queryByRole("button", { name: "Volver a intentar" })).not.toBeInTheDocument();
+      expect(save).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+    }
   });
 });
 

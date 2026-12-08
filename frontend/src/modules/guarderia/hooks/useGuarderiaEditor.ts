@@ -20,21 +20,20 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const [ninoId, setNinoId] = useState(search.get("ninoId") ?? "");
-  const query = consultaDesdeQuery(
-    useQuery({
-      queryKey: ["guarderia", "beneficiaria", beneficiaryId, "ficha", id],
-      queryFn: ({ signal }) =>
-        id
-          ? guarderiaApi.get(id, beneficiaryId, signal)
-          : Promise.resolve(null),
-      enabled: Boolean(id),
-      retry: false,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    }),
-  );
+  const remoteQuery = useQuery({
+    queryKey: ["guarderia", "beneficiaria", beneficiaryId, "ficha", id],
+    queryFn: ({ signal }) =>
+      id
+        ? guarderiaApi.get(id, beneficiaryId, signal)
+        : Promise.resolve(null),
+    enabled: Boolean(id),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const query = consultaDesdeQuery(remoteQuery);
   const [record, setRecord] = useState<Ficha>();
   const [detail, setDetail] = useState<Record<string, unknown>>({});
   const [attention, setAttention] = useState("");
@@ -172,7 +171,8 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
       setBusy(false);
     }
   }
-  function reload() {
+  async function reload() {
+    if (lock.current || remoteQuery.isFetching) return;
     if (
       (dirty || auxiliaryDirty) &&
       !window.confirm(
@@ -180,8 +180,16 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
       )
     )
       return;
+    const result = await remoteQuery.refetch();
+    if (!result.isSuccess || !result.data) return;
+    const vigente = result.data;
+    setRecord(vigente);
+    if (vigente.ninoId) setNinoId(vigente.ninoId);
+    setDetail(vigente.detalle);
+    setAttention(localDate(vigente.fechaAtencion));
+    setProfessional(vigente.profesionalId);
+    setDirty(false);
     setError(undefined);
-    query.recargar();
   }
   return {
     ...query,

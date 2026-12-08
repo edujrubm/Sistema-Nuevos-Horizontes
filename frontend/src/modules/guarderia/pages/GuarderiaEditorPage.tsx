@@ -146,10 +146,11 @@ export function GuarderiaEditorPage() {
     if (section >= 0) setPage(section);
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
-  if (editor.cargando) return <Cargando />;
+  if (editor.cargando && !editor.record) return <Cargando />;
   if (editor.error && !editor.record && fichaId)
     return <ErrorVista error={editor.error} reintentar={editor.reload} />;
-  return (
+  const blocked = editor.conflict || editor.uncertain;
+  const editorView = (
     <RecordEditorShell
       editor={editor}
       title="Ficha de Guardería"
@@ -185,12 +186,7 @@ export function GuarderiaEditorPage() {
         }
         onFieldClick={focusField}
       />
-      <ErrorVista
-        error={errors.length ? undefined : editor.error}
-        reintentar={
-          editor.conflict || editor.uncertain ? editor.reload : undefined
-        }
-      />
+      {!blocked && <ErrorVista error={errors.length ? undefined : editor.error} />}
       {(editor.record?.estadoCodigo ?? editor.record?.estado ?? "").endsWith(
         "CONFIRMADO",
       ) && (
@@ -462,5 +458,11 @@ export function GuarderiaEditorPage() {
         </div>
       </MarcoFicha>
     </RecordEditorShell>
+  );
+  return (
+    <>
+      {blocked && <ErrorVista error={editor.error} reintentar={editor.reload} />}
+      {editorView}
+    </>
   );
 }

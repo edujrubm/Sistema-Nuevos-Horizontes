@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — recuperación del borrador de Guardería
+
+El botón de recuperación permanece operativo tras un conflicto de versión. La prueba simuló una lectura fallida que conservó el borrador y el bloqueo, y luego una lectura válida que mostró la ficha vigente sin otra escritura. El editor mantiene montadas las capturas auxiliares durante la consulta de una ficha ya abierta. Pasaron 51 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor quedó omitida.
+
 ## Frente C — recuperación del borrador de Legal
 
 Tras un conflicto, el botón de recarga permanece operativo fuera del formulario bloqueado. La prueba simuló una recarga fallida que conservó el texto y el bloqueo, seguida de una lectura exitosa de la versión vigente sin repetir el guardado. Pasaron 38 pruebas de Legal y el chequeo de tipos. Una prueba con servidor quedó omitida.
