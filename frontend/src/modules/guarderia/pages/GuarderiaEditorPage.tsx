@@ -415,6 +415,7 @@ export function GuarderiaEditorPage() {
             visible={page === 1}
             editable={editable && !editor.dirty}
             onSaved={editor.acceptVersion}
+            onReload={editor.reload}
             onDirty={setResponsablesDirty}
           />
         )}

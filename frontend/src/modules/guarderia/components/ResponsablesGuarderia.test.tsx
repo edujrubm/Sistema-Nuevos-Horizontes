@@ -23,6 +23,7 @@ const props = () => ({
   editable: true,
   visible: true,
   onSaved: vi.fn(),
+  onReload: vi.fn().mockResolvedValue(true),
   onDirty: vi.fn(),
 });
 beforeEach(() => {
@@ -118,6 +119,38 @@ describe("Responsables autorizados de Guardería", () => {
       screen.getByRole("textbox", { name: "Nombre completo" }),
     ).toHaveValue(registro.nombre);
   });
+  it("conserva un alta incierta hasta consultar responsables y recargar la ficha", async () => {
+    const p = props();
+    vi.mocked(responsablesApi.guardar).mockRejectedValueOnce(new ApiError({
+      estado: 0,
+      codigo: "RESPUESTA_NO_RECIBIDA",
+      mensaje: "Alta sin confirmación",
+      errores: [],
+      idSolicitud: "no-disponible",
+    }));
+    render(<ResponsablesGuarderia {...p} />);
+    await llenar();
+    await userEvent.click(screen.getByRole("button", { name: "Guardar responsable" }));
+    const consultar = await screen.findByRole("button", { name: "Consultar ficha vigente" });
+    expect(screen.getByRole("button", { name: "Cancelar captura" })).toBeDisabled();
+
+    vi.mocked(responsablesApi.listar).mockRejectedValueOnce(new Error("Sin conexión"));
+    await userEvent.click(consultar);
+    await waitFor(() => expect(consultar).toBeEnabled());
+    expect(p.onReload).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Nombre completo" })).toHaveValue(registro.nombre);
+    expect(screen.getByRole("button", { name: "Guardar responsable" })).toBeDisabled();
+
+    vi.mocked(responsablesApi.listar).mockResolvedValueOnce({
+      datos: [registro], total: 1, pagina: 1, limite: 20, version: 4,
+    });
+    await userEvent.click(consultar);
+    await screen.findByText(registro.nombre);
+    await waitFor(() => expect(consultar).not.toBeInTheDocument());
+    expect(p.onReload).toHaveBeenCalledTimes(1);
+    expect(responsablesApi.guardar).toHaveBeenCalledTimes(1);
+  });
+
   it("consulta sin controles de captura y carga registros existentes", async () => {
     vi.mocked(responsablesApi.listar).mockResolvedValue({
       datos: [registro],

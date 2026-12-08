@@ -173,16 +173,16 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     }
   }
   async function reload() {
-    if (lock.current || remoteQuery.isFetching) return;
+    if (lock.current || remoteQuery.isFetching) return false;
     if (
       (dirty || auxiliaryDirty) &&
       !window.confirm(
         "Hay cambios sin guardar. ¿Deseas descartarlos y cargar la versión vigente?",
       )
     )
-      return;
+      return false;
     const result = await remoteQuery.refetch();
-    if (!result.isSuccess || !result.data) return;
+    if (!result.isSuccess || !result.data) return false;
     const vigente = result.data;
     setRecord(vigente);
     if (vigente.ninoId) setNinoId(vigente.ninoId);
@@ -191,6 +191,7 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     setProfessional(vigente.profesionalId);
     setDirty(false);
     setError(undefined);
+    return true;
   }
   return {
     ...query,

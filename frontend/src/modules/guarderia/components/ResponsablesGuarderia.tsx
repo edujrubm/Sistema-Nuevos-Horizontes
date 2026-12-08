@@ -29,6 +29,7 @@ export function ResponsablesGuarderia({
   editable,
   visible,
   onSaved,
+  onReload,
   onDirty,
 }: {
   beneficiariaId: string;
@@ -37,32 +38,32 @@ export function ResponsablesGuarderia({
   editable: boolean;
   visible: boolean;
   onSaved: (version: number) => void;
+  onReload: () => Promise<boolean>;
   onDirty: (dirty: boolean) => void;
 }) {
   const [pagina, setPagina] = useState(1);
-  const consulta = consultaDesdeQuery(
-    useQuery({
-      queryKey: [
-        "guarderia",
-        "beneficiaria",
-        beneficiariaId,
-        "ficha",
-        fichaId,
-        "responsables",
-        pagina,
-      ],
-      queryFn: ({ signal }) =>
-        visible
-          ? responsablesApi.listar(beneficiariaId, fichaId, pagina, signal)
-          : Promise.resolve(null),
-      enabled: Boolean(visible),
-      retry: false,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    }),
-  );
+  const remoteQuery = useQuery({
+    queryKey: [
+      "guarderia",
+      "beneficiaria",
+      beneficiariaId,
+      "ficha",
+      fichaId,
+      "responsables",
+      pagina,
+    ],
+    queryFn: ({ signal }) =>
+      visible
+        ? responsablesApi.listar(beneficiariaId, fichaId, pagina, signal)
+        : Promise.resolve(null),
+    enabled: Boolean(visible),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const consulta = consultaDesdeQuery(remoteQuery);
   const [datos, setDatos] = useState<DatosResponsable>({ ...vacio });
   const [id, setId] = useState<string>();
   const [motivo, setMotivo] = useState("");
@@ -85,6 +86,18 @@ export function ResponsablesGuarderia({
     setMotivo("");
     setDirty(false);
     setError(undefined);
+  }
+  async function consultarFicha() {
+    if (lock.current || remoteQuery.isFetching) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const result = await remoteQuery.refetch();
+      if (result.isSuccess && result.data && await onReload()) cancelar();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
   function editar(r: ResponsableGuarderia) {
     setDatos({
@@ -216,10 +229,15 @@ export function ResponsablesGuarderia({
       )}
       <ErrorVista error={error} />
       {blocked && (
-        <p>
-          Conservamos lo escrito. Consulta la ficha vigente antes de intentar
-          otro guardado.
-        </p>
+        <div>
+          <p>
+            Conservamos lo escrito. Consulta la ficha vigente antes de intentar
+            otro guardado.
+          </p>
+          <button type="button" disabled={busy} onClick={consultarFicha}>
+            Consultar ficha vigente
+          </button>
+        </div>
       )}
       {message && <p role="status">{message}</p>}
       {editable && (
@@ -266,7 +284,7 @@ export function ResponsablesGuarderia({
             <button type="submit" disabled={busy || blocked || !dirty}>
               Guardar responsable
             </button>
-            <button type="button" disabled={busy} onClick={cancelar}>
+            <button type="button" disabled={busy || blocked} onClick={cancelar}>
               Cancelar captura
             </button>
           </div>
