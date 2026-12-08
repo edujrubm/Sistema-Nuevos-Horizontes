@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — prueba reproducible de responsables de Guardería
+
+Aprobó `test/guarderia-responsables-neon.integration.cjs` con Neon aislado. Comprueba alta, edición, incremento de versión, rechazo de versión anterior, auditoría con motivo, expediente sintético ajeno y ámbito local ajeno. La reversión confirmó ausencia de ficha, responsable y auditoría de la prueba. Para reproducirla, compilar la API y ejecutar `node --test test/guarderia-responsables-neon.integration.cjs` con `NH_GUARDERIA_TEST_URL_FILE` apuntando al archivo privado de conexión del laboratorio. Requiere la cuenta de coordinación y los casos sintéticos SYN-FI-003 y SYN-FI-004, este último confirmado y vinculado a un niño. No acredita permisos de una sesión ni la integración React.
+
 ## Frente C — alta incierta de fichas de Psicología
 
 Las variantes de mujeres y niñez bloquean otra creación cuando se pierde la respuesta del alta. La regresión de niñez comprobó el bloqueo tras un fallo al consultar el listado y al cerrar el panel. Una lectura exitosa volvió a mostrar el listado y no se reenvió el alta. Pasaron 16 pruebas dirigidas y el chequeo de tipos. La prueba usó una API simulada.
