@@ -368,3 +368,11 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Pregunta para el equipo: ¿en qué momento se muestra el resumen y con qué proyección autorizada se consulta la fotografía histórica? Confirmar también el comportamiento antes de contar con una fotografía. La vista de 041 distingue esa ausencia de un conteo de cero.
 - Impacto: captura y lectura del bloque familiar de Psicología de mujeres. Vincular la resolución a D-17 y conservar la historia existente.
 - Resolución: pendiente.
+
+### D-21 — Contrato documental por expediente y área
+
+- Estado: pendiente de coordinación entre A, B y C.
+- Contexto: 041 retiró `documento_area.formulario_id` y exige expediente y área. La firma se vincula en sentido inverso mediante `formulario_area.firma_documento_id`. El contrato de carga de React y API aún exige `formularioId`.
+- Pregunta para el equipo: ¿acordamos una carga documental por expediente y área con una operación separada para vincular la firma, o una transición en la que `formularioId` sólo sirva como contexto de captura? Confirmar también cómo determinar el alcance del listado de Guardería cuando la inscripción corresponde a un niño concreto.
+- Impacto: DTO, respuesta de carga, filtros, vinculación de firmas y recorrido de pantalla. En ambos casos el versionado se restringe al mismo expediente y área conforme a 041. D-17 sigue rigiendo la autorización.
+- Resolución: pendiente.

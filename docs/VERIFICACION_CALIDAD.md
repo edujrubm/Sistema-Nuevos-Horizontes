@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — persistencia documental en Neon
+
+En la base aislada y en solo lectura se ejecutaron tres consultas del repositorio actual. Contexto falló con `42703` por `f.area_id`, listado por `d.formulario_id` y versiones por `formulario_id`. El catálogo PostgreSQL confirma que `documento_area` requiere `expediente_id` y `area_id`, y que ya no contiene `formulario_id`. La adaptación del contrato público y de la pantalla se registra en D-21.
+
 ## Frente C — compatibilidad de Psicología
 
 - Neon aislado, transacción de solo lectura: el listado del repositorio compartido falló en ambas variantes con `42703`, columna `formulario_area.area_id`. Coordinar la adaptación del repositorio compartido con los frentes consumidores antes de certificar las rutas.
