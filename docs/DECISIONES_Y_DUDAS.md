@@ -376,3 +376,11 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Pregunta para el equipo: ¿acordamos una carga documental por expediente y área con una operación separada para vincular la firma, o una transición en la que `formularioId` sólo sirva como contexto de captura? Confirmar también cómo determinar el alcance del listado de Guardería cuando la inscripción corresponde a un niño concreto.
 - Impacto: DTO, respuesta de carga, filtros, vinculación de firmas y recorrido de pantalla. En ambos casos el versionado se restringe al mismo expediente y área conforme a 041. D-17 sigue rigiendo la autorización.
 - Resolución: pendiente.
+
+### D-22 — Captura de paternidad con identidad compartida
+
+- Estado: pendiente de decisión institucional y coordinación de A, B y C.
+- Contexto: D-11 permite un vínculo con datos opcionales. La migración 040 exige `padre_nino.persona_id` y `persona_relacionada.nombre`, y normaliza los demás datos de identidad. Esa persona puede tener vínculos fuera de Guardería.
+- Pregunta para el equipo: ¿cómo debe registrarse un vínculo cuando se desconoce el nombre? Confirmar además cuándo se reutiliza una identidad ya existente y quién puede corregirla si tiene otros vínculos.
+- Impacto: alta y edición de paternidad, auditoría y proyección de datos compartidos. La consulta normalizada y la separación entre paternidad y permiso de recogida se conservan.
+- Resolución: pendiente.

@@ -57,7 +57,7 @@ Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/0
 
 | Dependencia | Trabajo pendiente |
 | --- | --- |
-| A · Admisión | Restablecer `buscar-coincidencias` para completar el ingreso de Albergue. Publicar el contexto de beneficiaria, expediente, niñez e identidad histórica. Validar la inscripción y la escritura de paternidad para Guardería con ese contexto. |
+| A · Admisión | Restablecer `buscar-coincidencias` para completar el ingreso de Albergue. Publicar el contexto de beneficiaria, expediente, niñez e identidad histórica. Validar la inscripción de Guardería con ese contexto y acordar la captura de paternidad sin nombre y la corrección de una identidad compartida (D-22). |
 | A y C · Modelo clínico | Confirmar las fuentes y los campos de los dos bloques retirados del listado de Medicina (D-19). Acordar la proyección de la fotografía histórica de hijas e hijos para Psicología de mujeres (D-20). |
 | B · Seguridad | Verificar permisos reales por operación, área, expediente, asignación, campos y vigencia. Incluye estancia asignada en Albergue, datos clínicos de Medicina y Psicología, representantes de Guardería, consulta y descarga independientes de PDF, y revisiones de Evolución. Completar las pruebas por rol y URL directa una vez publicado el contrato D-17. |
 | A, B y C · Contratos | Recuperar el resumen de Social con alcance efectivo. Acordar el vínculo de firmas, la transición de `formularioId` y el alcance de Guardería para Documentos (D-21). Alinear las rutas públicas de Evolución con el origen por expediente y área, el actor autenticado y la acción vigente. Coordinar el mapeo compartido de formularios para conservar los contratos de Legal, Guardería y las demás áreas. |

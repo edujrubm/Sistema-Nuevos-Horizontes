@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — escritura de paternidad en Guardería
+
+En una transacción reversible de Neon aislado, el alta por el repositorio devolvió `42703` al escribir `padre_nino.nombre`. La lectura normalizada posterior mantuvo el mismo total. Pasaron ocho pruebas del componente React con API simulada, incluida una que envía un vínculo sin nombre. D-22 registra la diferencia entre D-11 y los requisitos de la identidad normalizada, así como el alcance de una corrección de datos compartidos.
+
 ## Frente C — responsables de Guardería con el esquema de Neon
 
 La API compiló. En una transacción reversible de Neon aislado se preparó una ficha sintética de Guardería y se verificaron consulta vacía, captura, consulta posterior, versión y auditoría del responsable. El repositorio rechazó un expediente ajeno y un área distinta en el contexto local. La reversión dejó la ficha sintética ausente. La prueba no acredita los permisos efectivos de una cuenta autenticada.
