@@ -33,7 +33,7 @@ const { NinoEntity } = require("../dist/modules/ninos");
 const archivoConexion = process.env.NH_ALBERGUE_TEST_URL_FILE;
 
 test(
-  "Albergue: ingreso, dos asignaciones, retornos y egreso auditado en Neon",
+  "Albergue: ingreso, nacimiento, movimientos y egreso auditado en Neon",
   {
     skip: !archivoConexion,
     timeout: 45000,
@@ -83,6 +83,7 @@ test(
                 : callback,
             ),
           query: (...args) => manager.query(...args),
+          getRepository: (entity) => manager.getRepository(entity),
         };
         const config = {
           get: (key, fallback) =>
@@ -98,7 +99,8 @@ test(
           ["qa.coordinador_albergue"],
         );
         const [ficha] = await runner.query(
-          `SELECT f.id_ficha_atencion::text AS id,e.beneficiaria_id::text AS beneficiaria
+          `SELECT f.id_ficha_atencion::text AS id,e.beneficiaria_id::text AS beneficiaria,
+                e.id_expediente::text AS expediente
          FROM new_horizons.ficha_atencion f JOIN new_horizons.expediente e
            ON e.id_expediente=f.expediente_id
          WHERE f.correlativo='SYN-FI-003' AND f.estado='BORRADOR'`,
@@ -160,6 +162,33 @@ test(
             codigo: "ESTANCIA_ACTIVA_EXISTENTE",
           },
         );
+        const datosNacimiento = {
+          nombre: "Recién nacido sintético",
+          fechaNacimiento: "2026-12-06",
+        };
+        await assert.rejects(
+          repo.registrarNacimiento(estancia.id, {
+            ...datosNacimiento,
+            fechaNacimiento: "2100-01-01",
+          }),
+          { status: 400 },
+        );
+        const nacido = await repo.registrarNacimiento(
+          estancia.id,
+          datosNacimiento,
+        );
+        assert.equal(nacido.expedienteId, ficha.expediente);
+        await assert.rejects(
+          repo.registrarNacimiento(estancia.id, datosNacimiento),
+          { status: 409 },
+        );
+        const detalle = await consultas.obtenerEstancia(estancia.id);
+        assert(
+          detalle.menoresAsociados.some(
+            (menor) => menor.ninoId === nacido.id && menor.fechaEgreso === null,
+          ),
+        );
+
         const listado = await consultas.listarEstancias(1, 20, {
           estado: "ACTIVAS",
           presencia: "SITIO",
@@ -182,6 +211,7 @@ test(
         const salida = await repo.registrarSalidaTemporal(estancia.id, {
           destino: "Destino sintético",
           personaExternaNombre: "Persona externa sintética",
+          ninoIds: [nacido.id],
         });
         assert.equal(salida.trabajadorAsignado, "Persona externa sintética");
         assert(
@@ -210,6 +240,27 @@ test(
         await assert.rejects(repo.registrarRetorno(estancia.id), {
           codigo: "ESTANCIA_FINALIZADA",
         });
+
+        const [acompanante] = await runner.query(
+          `SELECT fecha_egreso FROM new_horizons.estancia_nino
+           WHERE activo_albergue_id=$1 AND nino_id=$2`,
+          [estancia.id, nacido.id],
+        );
+        assert(acompanante.fecha_egreso);
+        await assert.rejects(
+          repo.registrarNacimiento(estancia.id, {
+            ...datosNacimiento,
+            nombre: "Otro recién nacido sintético",
+          }),
+          { codigo: "ESTANCIA_FINALIZADA" },
+        );
+        const eventos = await consultas.historial({ pagina: 1, limite: 20 });
+        assert(
+          eventos.datos.some(
+            (evento) =>
+              evento.estanciaId === estancia.id && evento.tipo === "NACIMIENTO",
+          ),
+        );
 
         const movimientos = await consultas.listarMovimientos();
         assert.equal(
