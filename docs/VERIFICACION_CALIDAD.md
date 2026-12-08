@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Frente C — filtros y paginación del historial de Albergue
+
+- Chrome con cuenta sintética, Nest y Neon aislado: React mostró los 17 eventos del laboratorio y mantuvo deshabilitada la página siguiente para un límite de 20. El filtro Nacimiento mostró únicamente el evento sintético esperado. Las solicitudes observadas devolvieron HTTP 200.
+- Repositorio en Neon aislado y en una instantánea de solo lectura: al usar un límite de dos, las dos primeras páginas devolvieron filas sin identificadores repetidos y el mismo total de 17. La navegación entre dos páginas desde el navegador quedó sin verificar, pues el laboratorio no superaba el límite de 20 de React.
+
 ## Frente C — asignación interna de Albergue desde React
 
 - Chrome, Nest y Neon aislado: coordinación registró una salida con una cuenta interna sintética y confirmó el retorno. Ambas escrituras devolvieron HTTP 201. PostgreSQL conservó el identificador de la cuenta interna, el nombre de persona externa nulo, los tiempos y las dos revisiones de auditoría. La estancia sintética se egresó al finalizar.
