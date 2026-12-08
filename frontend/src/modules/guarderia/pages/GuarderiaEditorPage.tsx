@@ -187,9 +187,7 @@ export function GuarderiaEditorPage() {
         onFieldClick={focusField}
       />
       {!blocked && <ErrorVista error={errors.length ? undefined : editor.error} />}
-      {(editor.record?.estadoCodigo ?? editor.record?.estado ?? "").endsWith(
-        "CONFIRMADO",
-      ) && (
+      {(editor.record?.estadoCodigo ?? editor.record?.estado) === "CONFIRMADO" && (
         <div className="actions">
           <Link
             className="button secondary"

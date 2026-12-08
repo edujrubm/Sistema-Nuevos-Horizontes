@@ -55,7 +55,7 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     setDirty(false);
   }, [query.datos]);
   const state = record?.estadoCodigo ?? record?.estado ?? "";
-  const draft = !record || state.endsWith("BORRADOR");
+  const draft = !record || state === "BORRADOR";
   const conflict =
     error instanceof ApiError && error.body.codigo === "VERSION_DESACTUALIZADA";
   const uncertain =
@@ -109,6 +109,7 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
       (!record && !ninoId) ||
       auxiliaryDirty ||
       lock.current ||
+      !draft ||
       conflict ||
       uncertain ||
       (confirm && (!record || dirty))

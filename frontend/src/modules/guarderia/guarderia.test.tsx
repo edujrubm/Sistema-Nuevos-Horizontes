@@ -311,6 +311,24 @@ describe("Guardería: vistas propias", () => {
       screen.queryByRole("button", { name: "Guardar borrador" }),
     ).not.toBeInTheDocument();
   });
+  it.each(["NO_BORRADOR", "NO_CONFIRMADO"])(
+    "conserva la lectura sin habilitar edición ni PDF para el estado %s",
+    async (estado) => {
+      vi.mocked(guarderiaApi.get).mockResolvedValueOnce({
+        ...draft,
+        expedienteId: "10",
+        estado,
+        detalle: { numeroFicha: "Ficha sintética de consulta" },
+      });
+      mount();
+      await screen.findByText("Ficha sintética de consulta");
+
+      expect(screen.queryByRole("button", { name: "Guardar borrador" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Revisar y confirmar" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Adjuntar PDF" })).not.toBeInTheDocument();
+    },
+  );
+
   it("bloquea otro guardado tras un conflicto sin perder el borrador", async () => {
     const save = vi.spyOn(guarderiaApi, "save").mockRejectedValue(
       new ApiError({
