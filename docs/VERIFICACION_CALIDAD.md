@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — alta incierta en Medicina
+
+Las pantallas de beneficiarias y niñez requieren consultar el listado tras perder la respuesta de un alta. La regresión de niñez comprobó que un fallo de consulta y el cierre del panel mantienen bloqueada una segunda creación. La consulta exitosa reabrió el acceso al listado sin repetir la escritura. Pasaron 14 pruebas dirigidas y el chequeo de tipos web con API simulada.
+
 ## Frente C — guardado incierto en Medicina
 
 Los editores de beneficiarias y niñez mantienen la captura y bloquean el reenvío si falta la confirmación de guardado o la API informa un resultado incierto. La regresión en el editor de beneficiarias simuló ambos códigos y una recarga fallida antes de recuperar la versión vigente. Se comprobó que salió una sola escritura. Pasaron 13 pruebas dirigidas y el chequeo de tipos. La prueba de interfaz usó una API simulada.

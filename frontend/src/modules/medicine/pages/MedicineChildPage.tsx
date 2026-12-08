@@ -35,6 +35,11 @@ import { createMedicineChildVariantRegistry } from "../variants/medicine-child-v
 
 const medicineChildType = "MEDICINA_NINEZ";
 
+function isUncertainWrite(error: unknown) {
+  return error instanceof ApiError &&
+    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(error.body.codigo);
+}
+
 function apiMessage(error: unknown) {
   return error instanceof ApiError ? error.body.mensaje : undefined;
 }
@@ -131,11 +136,7 @@ function MedicineChildEditor({
     ["VERSION_CONFLICT", "VERSION_DESACTUALIZADA"].includes(
       operationError.body.codigo,
     );
-  const uncertain =
-    operationError instanceof ApiError &&
-    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(
-      operationError.body.codigo,
-    );
+  const uncertain = isUncertainWrite(operationError);
   const state: AreaFormEditorState = formQuery.isLoading
     ? "loading"
     : conflict || uncertain
@@ -277,6 +278,7 @@ export function MedicineChildPage() {
   const createMutation = useMutation({
     mutationFn: (input: CreateAreaFormInput) =>
       createAreaForm(beneficiaryId, input),
+    retry: false,
     onSuccess: (response) => {
       void queryClient.invalidateQueries({
         queryKey: ["medicine-child-forms", beneficiaryId],
@@ -285,6 +287,16 @@ export function MedicineChildPage() {
       setSelectedFormId(response.data.id);
     },
   });
+  const createUncertain = isUncertainWrite(createMutation.error);
+
+  async function reviewCreatedForms() {
+    if (formsQuery.isFetching) return;
+    const result = await formsQuery.refetch();
+    if (!result.isSuccess) return;
+    createMutation.reset();
+    setCreating(false);
+  }
+
   const discardMutation = useMutation({
     mutationFn: ({ form, reason }: { form: AreaForm; reason: string }) =>
       discardAreaForm(form.id, form.version, reason),
@@ -364,6 +376,20 @@ export function MedicineChildPage() {
         </div>
       ) : null}
 
+      {createUncertain && (
+        <div className="alert warning" role="alert">
+          <strong>{apiMessage(createMutation.error)}</strong>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={formsQuery.isFetching}
+            onClick={reviewCreatedForms}
+          >
+            Consultar fichas
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={medicineTypes}
@@ -372,10 +398,12 @@ export function MedicineChildPage() {
             name: child.nombre,
           }))}
           professionalId={professionalId}
-          catalogReady={typesQuery.data?.estados.listo ?? false}
+          catalogReady={!createUncertain && (typesQuery.data?.estados.listo ?? false)}
           busy={createMutation.isPending}
-          error={apiMessage(createMutation.error)}
-          onCreate={(input) => createMutation.mutate(input)}
+          error={createUncertain ? undefined : apiMessage(createMutation.error)}
+          onCreate={(input) => {
+            if (!createUncertain) createMutation.mutate(input);
+          }}
           onCancel={() => setCreating(false)}
         />
       ) : (
@@ -397,7 +425,7 @@ export function MedicineChildPage() {
               : undefined
           }
           discardError={apiMessage(discardMutation.error)}
-          createDisabled={activeChildren.length === 0}
+          createDisabled={createUncertain || (activeChildren.length === 0)}
           createDisabledReason="Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
           hasMore={formsQuery.data?.page.hasMore ?? false}
           onOpen={(form) => setSelectedFormId(form.id)}
