@@ -28,7 +28,7 @@ La persistencia obtiene el área por `formulario_area.tipo → tipo_formulario.c
 | --- | --- |
 | Motor común | Derivar área en la proyección y los filtros. Revisar inserción y copias de cabecera para que dejen de escribir la columna retirada. |
 | Legal y Referencia Legal | Adaptar los repositorios TypeORM y sus filtros y proyecciones a la relación por tipo. Mantener los contratos públicos de fichas y referencias. |
-| Guardería | Adaptar los consumidores del mapeo compartido de cabecera. Conservar el filtro del expediente y la inscripción vigente. |
+| Guardería | El listado de niñez ya paginó correctamente con una selección explícita. Adaptar el listado de fichas y los demás consumidores que hidratan la cabecera completa, incluidos el área por tipo y el reemplazo de `identidad_al_atender`. Conservar el filtro del expediente y la inscripción vigente. |
 | Documentos | Usar expediente y área del documento, según 041. Resolver por tipo el área de los formularios que puedan vincular una firma. La transición de `formularioId` del contrato público queda en D-21. |
 
 El cambio de persistencia debe probarse en conjunto antes de modificar el mapeo compartido. La relación por tipo identifica el área del registro; la autorización de la cuenta sigue requiriendo el contrato de D-17.

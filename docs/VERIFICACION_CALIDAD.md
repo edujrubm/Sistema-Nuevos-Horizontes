@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Frente C — listado de niñez de Guardería en Neon
+
+- El repositorio devolvió los dos niños de un expediente sintético en dos páginas de una fila, con el mismo total y sin repetir identificadores. La transacción fue de solo lectura. El laboratorio no tiene fichas confirmadas de Guardería para completar la consulta de una inscripción real.
+- Comparación de metadatos TypeORM con Neon: las columnas mapeadas de `nino`, `ficha_guarderia` y `guarderia_responsable` existen. La cabecera compartida aún mapea `formulario_area.area_id` e `identidad_al_atender`, retiradas por 042. El listado de niñez usa una selección explícita para comprobar la inscripción y evita esas columnas. El listado de fichas hidrata la cabecera completa y requiere alinear la proyección histórica y el área con los demás consumidores.
+
 ## Frente C — autenticación de fichas y referencias de Legal
 
 La API compiló y arrancó con Neon aislado en solo lectura. Se comprobaron 12 rechazos HTTP 401 en seis operaciones propias de Legal, cada una sin sesión y con token inválido. La suite dirigida de interfaz aprobó 35 pruebas y omitió una prueba que requiere servidor. Quedan pendientes la persistencia de fichas y referencias sobre el esquema vigente, la autorización por expediente y las rutas del motor compartido.
