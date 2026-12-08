@@ -41,14 +41,21 @@ export class GuarderiaPadresRepository {
   listar(beneficiaria: string, nino: string, filtro: ListaDto) {
     return this.data.transaction("REPEATABLE READ", async (m) => {
       await this.contexto(m, beneficiaria, nino);
-      const [datos, total] = await m
-        .getRepository(PadreNinoEntity)
-        .findAndCount({
-          where: { ninoId: nino },
-          order: { id: "ASC" },
-          skip: (filtro.pagina - 1) * filtro.limite,
-          take: filtro.limite,
-        });
+      // El vínculo y la identidad se leen separados. El conteo comparte la instantánea de la página.
+      const datos = await m.query<PadreNinoEntity[]>(
+        `SELECT p.id::text AS id,p.nino_id::text AS "ninoId",p.tipo_vinculo AS "tipoVinculo",
+                i.nombre,i.cui,i.telefono,i.direccion,
+                p.creado_en AS "creadoEn",p.actualizado_en AS "actualizadoEn",p.version
+         FROM new_horizons.padre_nino p
+         JOIN new_horizons.persona_relacionada i ON i.id=p.persona_id
+         WHERE p.nino_id=$1
+         ORDER BY p.id LIMIT $2 OFFSET $3`,
+        [nino, filtro.limite, (filtro.pagina - 1) * filtro.limite],
+      );
+      const [{ total }] = await m.query<{ total: number }[]>(
+        "SELECT count(*)::int AS total FROM new_horizons.padre_nino WHERE nino_id=$1",
+        [nino],
+      );
       return { datos, total, pagina: filtro.pagina, limite: filtro.limite };
     });
   }
