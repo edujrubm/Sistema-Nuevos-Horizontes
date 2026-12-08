@@ -276,6 +276,40 @@ describe("Documentos funcionales", () => {
     expect(mocks.anularDocumento).toHaveBeenCalledTimes(1);
   });
 
+  it("consulta la versión exacta tras una anulación sin respuesta", async () => {
+    mocks.anularDocumento.mockRejectedValueOnce(new ApiError({
+      estado: 0,
+      codigo: "RESPUESTA_NO_RECIBIDA",
+      mensaje: "Sin confirmación",
+      errores: [],
+      idSolicitud: "no-disponible",
+    }));
+    mocks.versionesDocumentos.mockRejectedValueOnce(new Error("Sin conexión"));
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Anular" }));
+    fireEvent.change(screen.getByLabelText("Motivo de anulación"), {
+      target: { value: "Motivo sintético" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar anulación" }));
+    await screen.findByText("Anulación sin confirmación");
+    expect(screen.getByRole("button", { name: "Anular" })).toBeDisabled();
+
+    const consultar = screen.getByRole("button", { name: "Consultar estado de documentos" });
+    fireEvent.click(consultar);
+    await screen.findByText(/comprueba la conexión/i);
+    expect(screen.getByRole("button", { name: "Anular" })).toBeDisabled();
+
+    const anulado = { ...doc, estado: "ANULADO", anuladoEn: "2026-11-11" };
+    mocks.versionesDocumentos.mockResolvedValueOnce({ datos: [anulado], total: 1 });
+    mocks.listarDocumentos.mockResolvedValue({ datos: [anulado], total: 1, pagina: 1, limite: 20 });
+    fireEvent.click(consultar);
+
+    await screen.findByText("El documento ya está anulado.");
+    expect(mocks.versionesDocumentos).toHaveBeenCalledWith(doc.id);
+    expect(mocks.anularDocumento).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Anular" })).not.toBeInTheDocument();
+  });
+
   it("la nueva versión conserva ficha y exige motivo", async () => {
     page();
     fireEvent.click(

@@ -103,7 +103,7 @@ export function DocumentsCase({
   const [archivo, setArchivo] = useState<File>(),
     [progreso, setProgreso] = useState(0),
     [ocupado, setOcupado] = useState(false),
-    [incierto, setIncierto] = useState(false);
+    [incierto, setIncierto] = useState<"carga" | Documento>();
   const [error, setError] = useState(""),
     [exito, setExito] = useState(""),
     [candidato, setCandidato] = useState<Documento>(),
@@ -217,7 +217,7 @@ export function DocumentsCase({
         e instanceof ApiError &&
         e.body.codigo === "RESULTADO_OPERACION_INCIERTO"
       )
-        setIncierto(true);
+        setIncierto("carga");
     } finally {
       escrituraEnCurso.current = false;
       setOcupado(false);
@@ -242,6 +242,7 @@ export function DocumentsCase({
     if (
       !candidato ||
       ocupado ||
+      incierto ||
       escrituraEnCurso.current ||
       !motivoAnular.trim()
     )
@@ -260,6 +261,14 @@ export function DocumentsCase({
       await actualizar();
     } catch (e) {
       setError(mensaje(e));
+      if (
+        e instanceof ApiError &&
+        (e.body.codigo === "RESPUESTA_NO_RECIBIDA" ||
+          e.body.codigo === "RESULTADO_OPERACION_INCIERTO")
+      ) {
+        setIncierto(candidato);
+        setCandidato(undefined);
+      }
     } finally {
       escrituraEnCurso.current = false;
       setOcupado(false);
@@ -335,15 +344,17 @@ export function DocumentsCase({
       )}
       {incierto && (
         <div className="notice">
-          <strong>Carga sin confirmación</strong>
-          <p>
-            Revisa el listado y sus versiones antes de repetirla. Cancelar la
-            conexión no garantiza que el servidor haya cancelado el guardado.
-          </p>
+          <strong>
+            {incierto === "carga" ? "Carga sin confirmación" : "Anulación sin confirmación"}
+          </strong>
+          <p>Consulta el estado de los documentos antes de repetir la operación.</p>
           <button
             className="btn"
-            disabled={lista.isFetching}
+            disabled={ocupado || lista.isFetching}
             onClick={async () => {
+              if (escrituraEnCurso.current) return;
+              escrituraEnCurso.current = true;
+              setOcupado(true);
               const nuevos = {
                 pagina: 1,
                 buscar: "",
@@ -351,18 +362,33 @@ export function DocumentsCase({
                 estado: "",
               };
               try {
+                const documento = incierto === "carga"
+                  ? undefined
+                  : (await versionesDocumentos(incierto.id)).datos.find(
+                      (version) => version.id === incierto.id,
+                    );
+                if (incierto !== "carga" && !documento) {
+                  setError("No se pudo verificar el estado del documento.");
+                  return;
+                }
                 await client.fetchQuery({
                   queryKey: ["documentos", id, "lista", nuevos],
                   queryFn: ({ signal }) => listarDocumentos(id, nuevos, signal),
                   staleTime: 0,
                 });
                 setFiltros(nuevos);
-                setIncierto(false);
-                setError(
-                  "Consulta actualizada. Comprueba si el documento ya aparece antes de volver a cargarlo.",
-                );
+                setIncierto(undefined);
+                setError("");
+                setExito(documento
+                  ? documento.anuladoEn
+                    ? "El documento ya está anulado."
+                    : "El documento sigue vigente."
+                  : "Consulta actualizada. Comprueba si el documento ya aparece antes de volver a cargarlo.");
               } catch (e) {
                 setError(mensaje(e));
+              } finally {
+                escrituraEnCurso.current = false;
+                setOcupado(false);
               }
             }}
           >
@@ -373,7 +399,7 @@ export function DocumentsCase({
       {panel && (
         <form className="notice" onSubmit={guardar}>
           <h2>{anterior ? "Nueva versión" : "Nuevo documento"}</h2>
-          <fieldset disabled={ocupado || incierto}>
+          <fieldset disabled={ocupado || Boolean(incierto)}>
             <div className="grid three">
               <div>
                 <label htmlFor="doc-ficha">Ficha correspondiente</label>
@@ -488,7 +514,7 @@ export function DocumentsCase({
             <button
               className="btn primary"
               disabled={
-                ocupado || incierto || !archivo || !!validarPdf(archivo)
+                ocupado || Boolean(incierto) || !archivo || !!validarPdf(archivo)
               }
             >
               {ocupado ? "Esperando confirmación…" : "Guardar documento"}
@@ -616,7 +642,7 @@ export function DocumentsCase({
                           {c?.capacidades.anular && (
                             <button
                               className="btn"
-                              disabled={ocupado}
+                              disabled={ocupado || Boolean(incierto)}
                               onClick={() => {
                                 setCandidato(d);
                                 setMotivoAnular("");
@@ -748,7 +774,7 @@ export function DocumentsCase({
             </button>
             <button
               className="btn primary"
-              disabled={ocupado || !motivoAnular.trim()}
+              disabled={ocupado || Boolean(incierto) || !motivoAnular.trim()}
               onClick={() => void anular()}
             >
               Confirmar anulación
