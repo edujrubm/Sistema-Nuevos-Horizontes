@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — verificación de contexto en el listado de Guardería
+
+El cliente valida el tipo, el niño inscrito seleccionado y el expediente de todas las fichas que recibe. Se comprobó una respuesta válida y el rechazo de respuestas de otro niño, otro expediente y otra área. Pasaron 59 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor quedó omitida. Los rechazos de la API por rol o expediente siguen pendientes de D-17 y D-23.
+
 ## Frente C — permisos de Ficha Inicial para Guardería
 
 En refactor de pruebas, con una consulta de solo lectura, sólo coordinación tenía habilitados `crear:ficha_inicial` y `confirmar:ficha_inicial`. Ninguno de los tres roles tenía `consultar:ficha_inicial` explícito. Coordinación y personal operativo tenían consulta del perfil compartido. D-23 confirma creación y consulta de todos los campos para los tres roles. La brecha queda registrada para A/B.
