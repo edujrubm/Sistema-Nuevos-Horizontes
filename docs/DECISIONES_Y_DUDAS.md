@@ -387,3 +387,12 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Pregunta para el equipo: ¿cómo debe registrarse un vínculo cuando se desconoce el nombre? Confirmar además cuándo se reutiliza una identidad ya existente y quién puede corregirla si tiene otros vínculos.
 - Impacto: alta y edición de paternidad, auditoría y proyección de datos compartidos. La consulta normalizada y la separación entre paternidad y permiso de recogida se conservan.
 - Resolución: pendiente.
+
+### D-23 — Búsqueda y consulta de madre y niñez en Guardería
+
+- Estado: alcance de consulta indicado por el usuario. Quedan pendientes la proyección de campos y los roles a los que aplica.
+- Evidencia del usuario: «Guarderia solo deberia poder ver la ficha inicial de cualquier madre buscando por nombre o dpi y la informacion de los ninos asignados a esa madre».
+- Interpretación para confirmar: la búsqueda encuentra madres por nombre o DPI/CUI, sin exigir asignación previa de la madre a la cuenta. La consulta se restringe a la ficha inicial y a los niños vinculados a la madre elegida.
+- Discrepancia: la matriz vigente distingue personal operativo, coordinación y digitalización. El personal operativo también tiene consulta de responsables y su CUI. La coordinación tiene operaciones de inscripción, fichas y responsables.
+- Pregunta para el equipo: ¿la restricción se aplica al personal operativo o también a coordinación y digitalización? ¿Qué campos de la ficha inicial y de niñez se muestran? Confirmar si la consulta del representante asignado continúa disponible.
+- Dependencias: A debe publicar una búsqueda compatible con Neon y la proyección aprobada. B debe hacer cumplir el acceso por capacidad y limitar los niños al vínculo con la madre seleccionada. La instrucción no resuelve la transición documental de D-21.
