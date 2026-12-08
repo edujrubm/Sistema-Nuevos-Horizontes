@@ -27,7 +27,7 @@ La persistencia obtiene el área por `formulario_area.tipo → tipo_formulario.c
 | Consumidor | Adaptación de persistencia |
 | --- | --- |
 | Motor común | Derivar área en la proyección y los filtros. Revisar inserción y copias de cabecera para que dejen de escribir la columna retirada. |
-| Legal y Referencia Legal | Ambos listados fallaron en refactor de pruebas por `form.area_id`. Las columnas de detalle coinciden con sus entidades. Adaptar los repositorios TypeORM a la relación por tipo y acordar la proyección histórica de cabecera que utiliza el editor. |
+| Legal y Referencia Legal | Ambos listados fallaron en refactor de pruebas por `form.area_id`. Las columnas de detalle coinciden con sus entidades. Se comprobó la relación por tipo y el cálculo histórico de edad de `v_identidad_formulario`. Adaptar repositorios conservando esa proyección y aplicar el alcance de lectura por caso acordado con B antes de habilitar los listados. |
 | Guardería | El listado de niñez ya paginó correctamente con una selección explícita. Adaptar el listado de fichas y los demás consumidores que hidratan la cabecera completa, incluidos el área por tipo y el reemplazo de `identidad_al_atender`. Conservar el filtro del expediente y la inscripción vigente. |
 | Documentos | Usar expediente y área del documento, según 041. Resolver por tipo el área de los formularios que puedan vincular una firma. La transición de `formularioId` del contrato público queda en D-21. |
 
