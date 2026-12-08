@@ -1,5 +1,9 @@
 # Verificación y calidad
 
+## Frente C — recuperación de paternidad en Guardería
+
+La interfaz conserva la captura si se pierde la respuesta de la escritura y exige consultar la paternidad del niño antes de desbloquear el formulario. La prueba simuló un primer fallo de consulta y luego la aparición del registro ya guardado. Se comprobó que la escritura salió una sola vez. Pasaron 55 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor quedó omitida. El alta real sigue pendiente de D-22.
+
 ## Frente C — recuperación de responsables de Guardería
 
 El panel conserva la captura ante un conflicto o una respuesta perdida. Para reanudar el guardado consulta los responsables y recarga la ficha completa antes de levantar el bloqueo. La prueba simuló una consulta fallida seguida de la lectura del responsable ya guardado y comprobó que la escritura se envió una sola vez. Pasaron 54 pruebas y el chequeo de tipos. Una prueba con servidor quedó omitida.

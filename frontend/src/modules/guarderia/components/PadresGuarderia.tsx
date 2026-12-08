@@ -44,29 +44,28 @@ export function PadresGuarderia({
   onDirty: (dirty: boolean) => void;
 }) {
   const [pagina, setPagina] = useState(1);
-  const consulta = consultaDesdeQuery(
-    useQuery({
-      queryKey: [
-        "guarderia",
-        "beneficiaria",
-        beneficiariaId,
-        "hijo",
-        ninoId,
-        "padres",
-        pagina,
-      ],
-      queryFn: ({ signal }) =>
-        visible
-          ? padresApi.listar(beneficiariaId, ninoId, pagina, signal)
-          : Promise.resolve(null),
-      enabled: Boolean(visible),
-      retry: false,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    }),
-  );
+  const remoteQuery = useQuery({
+    queryKey: [
+      "guarderia",
+      "beneficiaria",
+      beneficiariaId,
+      "hijo",
+      ninoId,
+      "padres",
+      pagina,
+    ],
+    queryFn: ({ signal }) =>
+      visible
+        ? padresApi.listar(beneficiariaId, ninoId, pagina, signal)
+        : Promise.resolve(null),
+    enabled: Boolean(visible),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const consulta = consultaDesdeQuery(remoteQuery);
   const [datos, setDatos] = useState<DatosPadre>({ ...vacio });
   const [registro, setRegistro] = useState<PadreGuarderia>();
   const [motivo, setMotivo] = useState("");
@@ -90,6 +89,20 @@ export function PadresGuarderia({
     setMotivo("");
     setDirty(false);
     setError(undefined);
+  }
+  async function consultarRegistro() {
+    if (lock.current || remoteQuery.isFetching) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const result = await remoteQuery.refetch();
+      if (!result.isSuccess || !result.data) return;
+      cancelar();
+      setMensaje("Consulta actualizada. Revisa los padres registrados antes de guardar de nuevo.");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
   function editar(row: PadreGuarderia) {
     setRegistro(row);
@@ -268,10 +281,15 @@ export function PadresGuarderia({
       />
       <ErrorVista error={errores.length ? undefined : error} />
       {bloqueado && (
-        <p>
-          Conservamos lo escrito. Consulta el registro vigente antes de volver a
-          guardar.
-        </p>
+        <div>
+          <p>
+            Conservamos lo escrito. Consulta el registro vigente antes de volver a
+            guardar.
+          </p>
+          <button type="button" disabled={busy} onClick={consultarRegistro}>
+            Consultar registro vigente
+          </button>
+        </div>
       )}
       {mensaje && <p role="status">{mensaje}</p>}
       {editable && (
@@ -338,7 +356,7 @@ export function PadresGuarderia({
             <button disabled={busy || bloqueado || !dirty} type="submit">
               Guardar datos del padre
             </button>
-            <button disabled={busy} type="button" onClick={cancelar}>
+            <button disabled={busy || bloqueado} type="button" onClick={cancelar}>
               Cancelar captura del padre
             </button>
           </div>
