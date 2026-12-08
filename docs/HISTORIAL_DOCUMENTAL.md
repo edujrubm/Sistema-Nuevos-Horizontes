@@ -34,7 +34,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Destino: proyecto `nuevos-horizontes-validacion-aislada` (`orange-fog-06139695`), rama `validacion`, base nueva `nh_validacion_aislada`. Se verificó que el esquema institucional no existía antes de instalar. El punto de partida recuperable son los dos esquemas base y el plan versionado; no se requirió respaldo previo de datos porque la base estaba vacía.
 - Fuente: `main` en `1e7d05b`, `database/migrations/manifest.json` con SHA-256 `af493238ae6123475d9d20fbcd047cf747b8b3b1fb15363bcae3ca06e7fb5dd1`. Aplicación completa de las 40 migraciones del plan hasta 044, con 025 y 029 sustituidas en instalación limpia.
 - Verificación posterior: matriz aprobada, 22 cuentas sintéticas, cinco expedientes y cinco fichas de prueba. Newman ejecutó 109 solicitudes con 107 resultados esperados y dos incompatibilidades de esquema reproducidas. El login, la revocación y el límite de intentos quedaron comprobados.
-- Publicación: registro local en `main`. El destino eventual es `origin/main` después de la autorización expresa. No hubo cambios en la rama de Neon de referencia.
+- Publicación: registro incluido en `origin/main` hasta `4d12475`, tras autorización expresa en el chat. No hubo cambios en la rama de Neon de referencia.
 
 ### 2026-12-07 — Consolidación de main y autenticación de entrada
 
@@ -42,7 +42,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Decisiones: D-02 y D-15. No se reasignaron capacidades ni se aplicaron migraciones.
 - Verificación: compilación del API, verificación de inventario y solicitudes HTTP sin sesión y con token inválido contra el backend conectado a Neon en solo lectura. El alcance del QA y los bloqueos restantes constan en VERIFICACION_CALIDAD.md.
 - Rama: `main` local, a partir de `origin/main` en `5526d5c`.
-- Publicación: cambio local. El destino eventual es `origin/main`, sujeto a aprobación expresa después de la estabilización.
+- Publicación: `66ff94b` y `1e7d05b` incluidos en `origin/main` hasta `4d12475`, tras autorización expresa en el chat. El dictamen de implementación sigue pendiente de los bloqueos documentados.
 
 ### 2026-12-07 — Roles y semillas de capacitación
 
