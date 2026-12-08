@@ -331,3 +331,14 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Evidencia: consultas de metadatos y conteos del 2026-12-07; `database/migrations/040_expediente_identidad_geografia_consolidada.sql` a `044_catalogos_reportes_administracion.sql`; D-01 y `database/migrations/README.md`.
 - Resolución (2026-12-07, responsable: usuario responsable del proyecto): se eligió la opción 1, conservar sin cambios `nuevos_horizontes_pruebas` y crear `nuevos_horizontes_refactor_pruebas_20261207` como ambiente limpio. La base nueva se construye con los dos esquemas base y el plan versionado de migraciones, sin fixtures ni cuentas sintéticas. No se concilian ni se trasladan automáticamente los datos de la base anterior.
 - Aplicación: la instalación limpia omite `025_area_albergue.sql`, sustituida integralmente por `042_integridad_historia_consolidada.sql`, y `029_autorizaciones_ficha_inicial.sql`, sustituida por `038_ficha_atencion_consolidada.sql`. Los archivos históricos y sus hashes se conservan; el manifiesto define la sustitución y el ejecutor genera el orden aplicable.
+
+### D-17 — Contrato de contexto y correcciones entre frentes
+
+- Estado: pendiente de coordinación técnica. Las reglas de D-02, D-04, D-05 y D-16 siguen vigentes.
+- Responsable de decidir: responsables de A, B y C.
+- Fecha de registro: 2026-12-08.
+- Contexto: las rutas de atención consumen identidad del perfil y de la fotografía histórica. Formularios, documentos y notas requieren autorización por expediente y ámbito. El contrato transversal todavía no está documentado con estos consumidores.
+- Opciones a revisar: una interfaz compartida de resolución de contexto y autorización, o contratos separados de perfil de Admisión y autorización de Seguridad con la misma identidad de expediente. Deben mantener restricciones de campos y una evaluación transaccional para correcciones personales.
+- Pregunta para el equipo: ¿qué interfaz y códigos de permiso publicarán A y B para resolver expediente, contexto vigente, proyección de campos y autorización personal de corrección? Hasta acordarlo, quedan pendientes la activación integral de rutas de atención y la recuperación del resumen Social con datos del caso.
+- Evidencia: inventario del Frente C en `INTEGRACION_MODULOS.md` y pruebas registradas en `VERIFICACION_CALIDAD.md`.
+- Resolución: pendiente.

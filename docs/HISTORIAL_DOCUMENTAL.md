@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-08 — Primeras correcciones del Frente C
+
+- Alcance: consulta interna de Evolución para Social por expediente y área, sesión en Documentos y transporte autenticado de PDF, y actualización de las pruebas de Legal, Guardería y Social. Se registraron los contratos pendientes con A/B.
+- Decisiones: D-02, D-03, D-09 y D-17. Los cambios no incluyeron migraciones ni reasignación de permisos.
+- Verificación: compilaciones API/web, prueba transaccional con rollback en Neon aislado, pruebas de autenticación documental y suites dirigidas. Evidencia y límites en `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Commits de módulo `547fe6e`, `2ef5391`, `f54999c`, `9546e6d`, `31fc758`.
+- Publicación: pendiente de revisión. Destino eventual `origin/refactorizacion/modulos-atencion`. Sin fusión ni push a `main`.
+
 ### 2026-12-07 — Instalación en Neon aislado y primeras pruebas
 
 - Responsable de ejecución: Codex, con autorización del usuario en el chat. Ventana aproximada de 16:28 a 16:44 en `America/Guatemala`.

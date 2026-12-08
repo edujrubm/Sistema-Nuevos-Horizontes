@@ -19,7 +19,7 @@ reparto y pueden intercambiarse sin cambiar las reglas aprobadas.
 | --- | --- | --- | --- |
 | A. Admisión | Usuario y asistente de este chat | Beneficiarias, Ficha Inicial, catálogos, contratos y pantallas de admisión. | Usa el contexto y las políticas de Seguridad; acordar contratos antes de modificar archivos comunes. |
 | B. Seguridad | Compañero | Sesiones, autorización, cuentas y auditoría de seguridad. | Publicar una interfaz compartida para A y los demás módulos; no acoplar a roles por nombre. |
-| C. Módulos de atención | Por asignar tras A/B | Medicina, Psicología, Legal, Social, Guardería, Albergue y evolución. | Pueden inventariarse en paralelo; integrar escrituras y autorización al disponer de A/B. |
+| C. Módulos de atención | Equipo de este chat, nombre del responsable pendiente de confirmación | Medicina, Psicología, Legal, Social, Guardería, Albergue, Documentos y Evolución. | Pueden inventariarse en paralelo; integrar escrituras y autorización al disponer de A/B. |
 | D. Reportes | Por asignar o en paralelo | Consolidado, MINGOB y listado anual de Ficha Inicial. | Contrastar con A y migraciones; D-06/D-14 delimitan indicadores pendientes. |
 | E. Datos y operación | Responsable compartido | Migraciones, semillas, almacenamiento, despliegue, respaldo y restauración. | Coordinar cambios de esquema con todos; D-01, D-03 y D-07. |
 | F. Integración y aceptación | Ambos | Pruebas cruzadas, matrices por rol y recorridos institucionales. | Acompaña todas las entregas y cierra después de A-E. |
@@ -62,6 +62,16 @@ No se asignan fechas ni se considera terminada una tarea por compilar.
 - Cierre: matriz de pruebas con evidencia por operación y caso; documentación de contratos y políticas compartidas.
 
 ### C. Áreas, Guardería, Albergue y documentos
+
+Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c465f`. Responsable operativo: equipo de este chat. La identificación nominal está pendiente de confirmación.
+
+- [x] Ejecutar la línea base anterior al cambio y verificar en solo lectura efectos de 045/046 en Neon de referencia. Evidencia en `VERIFICACION_CALIDAD.md`.
+- [x] Sustituir el vínculo obsoleto de la lectura interna de Evolución para Social. Neon aislado comprueba orden, límite y separación por área/expediente; commit `547fe6e`.
+- [x] Proteger la entrada a Documentos con la sesión existente y adaptar el transporte PDF; commit `2ef5391`. La separación de permisos por operación y expediente sigue pendiente.
+- [x] Validar suites dirigidas de Legal y Guardería con los controles actuales; commits `f54999c` y `9546e6d`.
+- [ ] Recuperar el resumen de riesgo de Social cuando su consulta de expediente y alcance esté validada. La suite conserva la prueba de la regresión; commit de pruebas `31fc758`.
+- Orden de integración: (1) acordar contexto y autorización con A/B; (2) corregir la proyección de identidad y área de formularios; (3) validar las escrituras por módulo; (4) integrar la bitácora, PDF y correcciones por ámbito; (5) comprobar recorridos en navegador por rol. Mientras se acuerdan los contratos pueden continuar pruebas y verificaciones independientes.
+
 
 - [ ] Comparar los mapeos y SQL de cada módulo con el esquema final, incluidos `formulario_area`, `documento_area`, `entrada_evolutiva`, `padre_nino` y estados derivados de Albergue.
 - [ ] Adaptar Medicina, Psicología, Legal y Social por módulo, conservando transacciones, versiones, auditoría, permisos de área y flujos confirmados.

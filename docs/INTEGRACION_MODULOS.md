@@ -16,6 +16,27 @@ en `HISTORIAL_DOCUMENTAL.md` y el cambio efectivo se verifica en Git.
 - [ ] P1. Cotejar los resultados de Legal, Social y Guardería y completar los recorridos de interfaz por rol en Neon aislado.
 - [ ] Cerrar los requisitos institucionales pendientes de D-02, D-03 y D-07 antes de solicitar publicación o despliegue.
 
+## Frente C — dependencias para integrar los módulos
+
+Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/003_matriz_permisos_aprobada.sql`. Las capacidades de pantalla deben provenir del contexto efectivo de Seguridad. Falta validar el contrato operativo por ruta; esta matriz agrupa las superficies revisadas.
+
+| Módulo y pantallas | Rutas y persistencia observadas | Acceso y dependencia | Estado |
+| --- | --- | --- | --- |
+| Medicina, clínica de mujeres y niñez | `/v1/medicina/beneficiarias/:id/fichas`, `/v1/medicina/hijos/:id/fichas` y motor de formularios. Revisar proyecciones directas del CUI y del área retirada en formularios. | Profesional con capacidad de fichas médicas; coordinación con ámbito; perfil de A y caso/niñez de B. | BLOQUEADO POR DEPENDENCIA |
+| Psicología, clínica de mujeres y niñez | Variantes `PSICOLOGIA_MUJER` y `PSICOLOGIA_NINEZ` sobre el motor compartido. Revisar área, cabecera histórica y autoría. | Profesional con capacidad psicológica y coordinación con ámbito. B debe garantizar aislamiento del detalle. | BLOQUEADO POR DEPENDENCIA |
+| Legal, fichas y referencias | `/v1/legal/beneficiarias/:id/fichas`, referencias de Legal y adaptador del motor común. Revisar consultas de CUI, tipo y área declarada en el catálogo. | Abogado y coordinación en ámbito. Gestión de referencias según la matriz y alcance efectivo de B. | BLOQUEADO POR DEPENDENCIA |
+| Social, listado, editor y resumen | `/v1/trabajo-social/beneficiarias/:id/{fichas,resumen}` y motor común. Se corrigió la selección de entradas recientes; la identificación heredada del resumen sigue pendiente. | Capacidad de fichas sociales y ámbito; no inferir riesgo. Resumen de riesgo pendiente de recuperar cuando su consulta esté protegida y sea compatible. | BLOQUEADO POR DEPENDENCIA |
+| Guardería, perfiles, fichas y representantes | `/v1/guarderia/beneficiarias/:id/hijos`, `/v1/guarderia/hijos/:id/fichas` y controladores de padres/responsables. Sustituir campos retirados por el vínculo con `persona_relacionada`. | Coordinación según matriz; trabajadora con lectura del representante asignado y los campos aprobados. Paternidad y autorización de recogida son relaciones independientes. | BLOQUEADO POR DEPENDENCIA |
+| Albergue, estancias y movimientos | `/v1/albergue`: ingresos, salidas, retornos, egreso, nacimientos, historial y catálogos. Estado derivado y nueva asignación reemplazan `estado_albergue_id` y `trabajador_asignado`. | Trabajador con estancia asignada; coordinación con sus operaciones, incluido egreso. La matriz no asigna documentos a Albergue. | NO LISTO |
+| Documentos, listados y PDF | `/v1/beneficiarias/:id/documentos` y `/v1/documentos/:id` con sus subrutas. Sesión exigida; la asociación antigua por `formulario_id` sigue pendiente. | B debe separar consultar, descargar y anular por expediente y área. E debe resolver almacenamiento privado y recuperación con D-03. | BLOQUEADO POR DEPENDENCIA |
+| Hoja evolutiva y correcciones | `/v1/beneficiarias/:id/hoja-evolutiva`, edición y revisiones. La lectura interna Social se alinea con `expediente_id` y `area_id`; las rutas públicas aún usan `formulario_id`. | B debe resolver la autorización dinámica y personal de corrección. Pasar identidad autenticada y registrar auditoría en la transacción. | BLOQUEADO POR DEPENDENCIA |
+
+**Contrato solicitado a A.** Resolver beneficiaria, expediente y niño dentro del mismo contexto autorizado. Publicar una proyección del perfil compartido y un acceso separado a la identidad histórica de atención. Confirmar qué datos quedan visibles en cada módulo y cómo se distinguen borradores, fichas confirmadas y descartadas con 046.
+
+**Contrato solicitado a B.** Evaluar operación y recurso con contexto autenticado, área, expediente, asignación o referencia, autoría, vigencia y estado. Para correcciones, comprobar titular, registro, alcance, vigencia y revocación dentro de la escritura auditada. Resolver la separación de consulta, descarga, impresión y exportación con los códigos aprobados. No exponer campos sensibles a usuarios que solo consulten el perfil compartido.
+
+**P0 pendiente.** Los controladores especializados revisados, salvo Documentos tras esta entrega, no declaran protección de sesión propia en sus rutas. También se debe revisar la composición de guards y los endpoints del motor compartido con B. Un rechazo de autenticación ni un HTTP 500 acredita autorización por expediente.
+
 ## Base común
 
 Los módulos de área comparten el transporte HTTP, contrato de errores,

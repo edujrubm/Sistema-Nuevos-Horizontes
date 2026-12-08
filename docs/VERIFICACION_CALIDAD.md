@@ -1,5 +1,16 @@
 # Verificación y calidad
 
+## Frente C — línea base y primeras correcciones — 2026-12-08
+
+- Línea base en `e5c465f`, anterior a los cambios. Inventario de 44 migraciones válido, cinco pruebas de inventario aprobadas, typecheck web aprobado y backend con 112 aprobadas y ocho omitidas. El frontend repitió las 23 fallas previas: 13 Legal, cinco Social y cinco Guardería, con 248 aprobadas y tres omitidas.
+- Neon de referencia en solo lectura: se observó el índice de correo activo de 045 y, de 046, la tabla de permiso interno y el trigger habilitado de descarte. Son efectos observados, no un registro retrospectivo de ejecución conforme a D-01. No se aplicaron migraciones.
+- Evolución (`547fe6e`): prueba transaccional en `nh_validacion_aislada` con seis entradas de Social de fecha idéntica, otra área y otro expediente. Se devolvieron las cinco esperadas con desempate descendente por ID. El rollback dejó cero entradas de la prueba.
+- Documentos (`2ef5391`): API compilada con 14 respuestas `401 AUTENTICACION_REQUERIDA` para siete rutas, probadas sin token y con token inválido. Pasaron 21 pruebas de frontend, incluida la sesión en carga y descarga de PDF. Descargar como usuario autorizado y denegar por expediente ajeno siguen **NO VERIFICADO**.
+- Suites dirigidas: Legal 18/18 y Guardería 15/15. Se ajustaron las interacciones a los controles actuales. Se mantuvieron verificaciones de guardado, versión, confirmación, descarte y ausencia de acciones sin capacidades. Social 11/12: el listado actual no presenta el resumen de riesgo pendiente de catálogo que tenía antes de `031baa7`. La prueba conserva esa expectativa mientras se resuelve el contrato de consulta con A/B.
+- Control integral posterior: typecheck web e inventario aprobados; backend 112 aprobadas y ocho omitidas; frontend 271 aprobadas, una fallida (resumen Social) y tres omitidas. El control se detuvo antes de compilar.
+- Compilaciones de API y frontend ejecutadas por separado y aprobadas. Los recorridos de React a Neon por rol, las escrituras de formularios y la autorización por expediente siguen pendientes.
+
+
 ## Descarte físico de Ficha Inicial — 2026-12-07
 
 - PostgreSQL 16 desechable: instalación limpia de dos esquemas base y 42 migraciones, incluidas 045 y 046. Se cargaron cinco fichas sintéticas con la semilla 001.
