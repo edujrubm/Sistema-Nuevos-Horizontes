@@ -1,5 +1,12 @@
 # Verificación y calidad
 
+## Frente C — contraste con Neon refactor de pruebas
+
+- Base de referencia `nuevos_horizontes_refactor_pruebas_20261207`, esquema `new_horizons`. La sesión se confirmó en solo lectura. El catálogo repitió las incompatibilidades del laboratorio para `beneficiaria.cui`, la cabecera compartida de formularios, los contadores de Psicología y las referencias antiguas de Documentos, Evolución y Paternidad. Los vínculos normalizados de esos módulos están presentes.
+- Se observaron el índice parcial de correo activo de 045, la tabla de permiso interno de 046 y su trigger de purga habilitado. No apareció una tabla de historial de migraciones en los esquemas visibles a la cuenta. Los objetos observados acreditan efectos de esquema; falta conciliar nombres y hashes aplicados según D-01.
+- `pnpm run check:migrations` aprobó el inventario de 44 migraciones y las cinco pruebas. El verificador registró `NO_VERIFICADO` para la BD porque se ejecutó sin un registro de aplicación.
+- En el laboratorio aislado, la prueba reversible previa de responsables de Guardería aprobó edición, conflicto por versión anterior, motivo de auditoría y reversión. Las consultas de esta ronda en refactor no escribieron datos.
+
 ## Frente C — escritura de paternidad en Guardería
 
 En una transacción reversible de Neon aislado, el alta por el repositorio devolvió `42703` al escribir `padre_nino.nombre`. La lectura normalizada posterior mantuvo el mismo total. Pasaron ocho pruebas del componente React con API simulada, incluida una que envía un vínculo sin nombre. D-22 registra la diferencia entre D-11 y los requisitos de la identidad normalizada, así como el alcance de una corrección de datos compartidos.
