@@ -6,6 +6,7 @@ import { ListaDto } from "../../../../common/dto/pagina.dto";
 import { ExpedienteEntity } from "../../../beneficiarias";
 import { FormularioAreaEntity } from "../../shared/entities/formulario-area.entity";
 import { AreaFormularioEntity } from "../../shared/entities/formulario-catalogos.entity";
+import { TipoFormularioEntity } from "../../shared/entities/tipo-formulario.entity";
 import { GuarderiaResponsable } from "../entities/guarderia-responsable.entity";
 import { GuardarResponsableGuarderiaDto } from "../dto/responsable-guarderia.dto";
 
@@ -28,13 +29,17 @@ export class GuarderiaResponsablesRepository {
     if (!expediente) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
     const ficha = await manager.getRepository(FormularioAreaEntity).findOne({
       where: { id, expedienteId: expediente.id, tipo: "GUARDERIA" },
+      select: { ninoId: true, tipo: true, estadoCodigo: true, version: true },
       ...(bloquear ? { lock: { mode: "pessimistic_write" as const } } : {}),
     });
     if (!ficha?.ninoId) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    const area = await manager
-      .getRepository(AreaFormularioEntity)
-      .findOneBy({ id: ficha.areaId });
-    if (area?.nombre !== process.env.AREA_TEST_NOMBRE)
+    const tipo = await manager
+      .getRepository(TipoFormularioEntity)
+      .findOneBy({ codigo: ficha.tipo });
+    const area = tipo
+      ? await manager.getRepository(AreaFormularioEntity).findOneBy({ id: tipo.areaId })
+      : null;
+    if (!area || area.nombre !== process.env.AREA_TEST_NOMBRE)
       throw new ErrorApi("AREA_NO_AUTORIZADA");
     return { ficha, expediente };
   }
@@ -108,7 +113,7 @@ export class GuarderiaResponsablesRepository {
       // El trigger existente versiona la cabecera y audita en esta misma transacción.
       const actual = await manager
         .getRepository(FormularioAreaEntity)
-        .findOneByOrFail({ id });
+        .findOneOrFail({ where: { id }, select: { version: true } });
       return {
         responsable: await repo.findOneByOrFail({
           id: responsable.id,
