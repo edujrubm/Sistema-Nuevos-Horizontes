@@ -131,9 +131,14 @@ function MedicineChildEditor({
     ["VERSION_CONFLICT", "VERSION_DESACTUALIZADA"].includes(
       operationError.body.codigo,
     );
+  const uncertain =
+    operationError instanceof ApiError &&
+    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(
+      operationError.body.codigo,
+    );
   const state: AreaFormEditorState = formQuery.isLoading
     ? "loading"
-    : conflict
+    : conflict || uncertain
       ? "conflict"
       : operationError || formQuery.error
         ? "error"
@@ -151,6 +156,7 @@ function MedicineChildEditor({
   );
 
   function changeValue(nextValue: FormVariantValue) {
+    if (conflict || uncertain) return;
     setValue(nextValue);
     setDirty(true);
     setSaved(false);
@@ -172,6 +178,19 @@ function MedicineChildEditor({
     confirmMutation.mutate(reason);
   }
 
+  async function reload() {
+    if (formQuery.isFetching) return;
+    const result = await formQuery.refetch();
+    const vigente = result.data?.data;
+    if (!result.isSuccess || !vigente) return;
+    setValue({ detail: vigente.detalle, mentalExam: null });
+    setDirty(false);
+    setSaved(false);
+    updateMutation.reset();
+    confirmMutation.reset();
+    setValidationErrors([]);
+  }
+
   const summaryErrors = fieldErrors.map((error) => ({
     fieldId: error.field.replace("detalle.", "detail."),
     label: error.field,
@@ -183,6 +202,19 @@ function MedicineChildEditor({
 
   return (
     <>
+      {uncertain && (
+        <div className="alert warning" role="alert">
+          <strong>{apiMessage(operationError)}</strong>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={formQuery.isFetching}
+            onClick={reload}
+          >
+            Recargar versión
+          </button>
+        </div>
+      )}
       <FormErrorSummary errors={summaryErrors} />
       <AreaFormShell
         form={form}
@@ -193,18 +225,8 @@ function MedicineChildEditor({
         canConfirm={canConfirm}
         onSave={(reason) => updateMutation.mutate(reason)}
         onConfirm={confirm}
-        onReload={async () => {
-          if (formQuery.isFetching) return;
-          const result = await formQuery.refetch();
-          const vigente = result.data?.data;
-          if (!result.isSuccess || !vigente) return;
-          setValue({ detail: vigente.detalle, mentalExam: null });
-          setDirty(false);
-          setSaved(false);
-          updateMutation.reset();
-          confirmMutation.reset();
-          setValidationErrors([]);
-        }}
+        showFeedback={!uncertain}
+        onReload={reload}
         onCancel={onClose}
       >
         {form ? (
