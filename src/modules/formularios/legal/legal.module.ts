@@ -1,3 +1,4 @@
+import { SeguridadModule } from "../../seguridad/seguridad.module";
 import { Module, OnModuleInit } from "@nestjs/common";
 import { LegalController } from "./legal.controller";
 import { TypeOrmModule } from "@nestjs/typeorm";
@@ -20,6 +21,7 @@ import { validarReferenciaCompleta } from "./validation/validar-referencia";
 
 @Module({
   imports: [
+    SeguridadModule,
     FormularioExtensionesModule,
     TypeOrmModule.forFeature([
       FormularioAreaEntity,

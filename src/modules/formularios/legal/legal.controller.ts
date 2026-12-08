@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  UseGuards,
   Get,
   Param,
   Patch,
@@ -16,7 +17,10 @@ import {
 import { ListaDto } from "../../../common/dto/pagina.dto";
 import { TransicionDto } from "../../../common/dto/version.dto";
 
+import { JwtAuthGuard } from "../../seguridad/guards/jwt-auth.guard";
+
 @Controller("v1")
+@UseGuards(JwtAuthGuard)
 export class LegalController {
   constructor(private readonly legalService: LegalService) {}
   @Get("legal/beneficiarias/:id/fichas") legal(
