@@ -1,10 +1,12 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 
 import { ParseBigIntIdPipe } from '../../../common/pipes/parse-bigint-id.pipe';
+import { JwtAuthGuard } from '../../seguridad/guards/jwt-auth.guard';
 import { ListarFichasMedicinaDto } from './dto/listar-fichas-medicina.dto';
 import { MedicinaService } from './medicina.service';
 
 /** Expone consultas de fichas médicas para beneficiarias e hijos. */
+@UseGuards(JwtAuthGuard)
 @Controller('v1/medicina')
 export class MedicinaController {
   constructor(private readonly medicinaService: MedicinaService) {}
