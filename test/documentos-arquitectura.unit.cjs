@@ -70,3 +70,38 @@ test('Documentos: la descarga verifica el formulario de los metadatos que utiliz
     fs.rmSync(dir, { recursive: true });
   }
 });
+
+test('Documentos: los PDF y directorios nuevos se crean con acceso exclusivo del propietario', {
+  skip: process.platform === 'win32',
+}, async () => {
+  const { tmpdir } = require('node:os');
+  const { CargaPdfService } = require('../dist/modules/documentos/carga-pdf.service');
+  const root = fs.mkdtempSync(path.join(tmpdir(), 'nh-pdf-permisos-'));
+  const directory = path.join(root, 'privado');
+  const previous = process.env.DOCUMENTOS_DIR;
+  const pdf = fs.readFileSync('test/fixtures/documento.pdf');
+  let registered;
+  const service = new CargaPdfService({
+    async registrar(_beneficiaria, _dto, metadata) {
+      registered = metadata;
+    },
+  }, { area: () => 'Legal' });
+  try {
+    process.env.DOCUMENTOS_DIR = directory;
+    await service.cargar('1', { formularioId: '2', categoria: 'Prueba' }, {
+      buffer: pdf,
+      originalname: 'documento.pdf',
+      mimetype: 'application/pdf',
+      size: pdf.length,
+    });
+
+    const file = path.join(directory, registered.key);
+    assert.equal(fs.statSync(directory).mode & 0o077, 0);
+    assert.equal(fs.statSync(file).mode & 0o077, 0);
+    assert.deepEqual(fs.readFileSync(file), pdf);
+  } finally {
+    if (previous === undefined) delete process.env.DOCUMENTOS_DIR;
+    else process.env.DOCUMENTOS_DIR = previous;
+    fs.rmSync(root, { recursive: true });
+  }
+});
