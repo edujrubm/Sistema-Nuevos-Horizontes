@@ -196,11 +196,17 @@ function PsychologyFormEditor({
         canConfirm={canConfirm}
         onSave={(reason) => updateMutation.mutate(reason)}
         onConfirm={confirm}
-        onReload={() => {
+        onReload={async () => {
+          if (formQuery.isFetching) return;
+          const result = await formQuery.refetch();
+          const vigente = result.data?.data;
+          if (!result.isSuccess || !vigente) return;
+          setValue({ detail: vigente.detalle, mentalExam: vigente.examenMental });
+          setDirty(false);
+          setSaved(false);
           updateMutation.reset();
           confirmMutation.reset();
           setValidationErrors([]);
-          void formQuery.refetch();
         }}
         onCancel={onClose}
       >

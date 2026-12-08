@@ -1,3 +1,4 @@
+import { ApiError } from "@/shared/api/api-error";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -158,6 +159,37 @@ describe("PsychologyBeneficiaryPage", () => {
         }),
       ),
     );
+  });
+
+  it("conserva el borrador del editor si falla la recarga tras un conflicto", async () => {
+    apiMocks.updateAreaForm.mockRejectedValueOnce(new ApiError({
+      estado: 409,
+      codigo: "VERSION_DESACTUALIZADA",
+      mensaje: "Conflicto",
+      errores: [],
+      idSolicitud: "no-disponible",
+    }));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Continuar" }));
+    fireEvent.click(await screen.findByRole("button", { name: /motivo e historia/i }));
+    const campo = () => screen.getByRole("textbox", { name: "Motivo de consulta" });
+    fireEvent.change(campo(), { target: { value: "Borrador local sintético" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    const recargar = await screen.findByRole("button", { name: "Recargar versión" });
+
+    apiMocks.getAreaForm.mockRejectedValueOnce(new Error("Sin conexión"));
+    fireEvent.click(recargar);
+    await waitFor(() => expect(apiMocks.getAreaForm).toHaveBeenCalledTimes(2));
+    expect(campo()).toHaveValue("Borrador local sintético");
+    expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+    apiMocks.getAreaForm.mockResolvedValueOnce({
+      data: { ...areaForm, version: 3, detalle: { motivoConsulta: "Versión vigente" } },
+    });
+    fireEvent.click(recargar);
+    await waitFor(() => expect(campo()).toHaveValue("Versión vigente"));
+    expect(screen.queryByRole("button", { name: "Recargar versión" })).not.toBeInTheDocument();
+    expect(apiMocks.updateAreaForm).toHaveBeenCalledTimes(1);
   });
 
   it("descarta lógicamente un borrador con motivo", async () => {

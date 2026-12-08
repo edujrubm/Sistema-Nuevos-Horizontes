@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Frente C — recarga de Psicología y control integrado
+
+- Los editores de Psicología de mujeres y niñez mantienen el bloqueo de guardado hasta recuperar la versión vigente. La regresión de mujeres comprobó que el primer fallo de consulta conserva la captura y que la segunda lectura muestra la versión vigente sin repetir la escritura. Pasaron las 14 pruebas dirigidas y el chequeo de tipos.
+- Control integrado antes de esta prueba nueva: inventario de 44 migraciones y cinco pruebas aprobadas, backend 112 aprobadas y ocho omitidas, frontend 284 aprobadas, tres omitidas y una falla conocida del resumen de riesgo de Social (D-17). La compilación se ejecutó por separado y aprobó para API y web.
+
 ## Frente C — estados del editor de Guardería
 
 El editor exige los códigos exactos `BORRADOR` para escritura de ficha y `CONFIRMADO` para el enlace de PDF. Dos pruebas comprobaron que estados desconocidos con esos sufijos conservan la lectura de ficha sin ofrecer esas operaciones. Pasaron 53 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor se omitió.
