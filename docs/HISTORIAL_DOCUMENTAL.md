@@ -28,6 +28,16 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-08 — Publicación del avance del Frente C
+
+- Alcance: correcciones de compatibilidad, validación de fichas y recuperación ante respuestas inciertas en módulos de atención, Guardería, Albergue y Documentos. Incluye ajustes de autenticación en rutas del Frente C y evidencia de las pruebas de Hoja Evolutiva.
+- Decisiones: D-19 para Medicina y D-23 para Guardería. El alcance de Ficha Inicial de Guardería está documentado y su integración sigue pendiente.
+- Verificación: en el último cambio de Albergue pasaron 19 pruebas de React en seis archivos y `pnpm run typecheck:web`. Las pruebas previas y los límites de verificación en Neon constan en `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: destino previsto `origin/refactorizacion/modulos-atencion`. Último commit funcional de la entrega `e4609f7`.
+- Pendientes: autorización efectiva con Seguridad, integración de Ficha Inicial con Admisión y Seguridad y decisiones de negocio y almacenamiento abiertas registradas en `DECISIONES_Y_DUDAS.md`.
+
+
 ### 2026-12-08 — Actualización del laboratorio y validación del Frente C
 
 - Alcance: adaptación de transiciones de Albergue, lectura de paternidad y resumen Social; ajuste parcial de Medicina. Sin cambios a las migraciones versionadas ni en la base de referencia.
