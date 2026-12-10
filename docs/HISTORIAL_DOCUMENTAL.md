@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-10 — Verificación integrada de Frente C
+
+- Alcance: se ejecutó el control integrado en `refactorizacion/modulos-atencion` tras integrar los cambios remotos.
+- Decisiones: ninguna nueva; D-25 y las demás dependencias institucionales permanecen abiertas.
+- Verificación: `pnpm run check` aprobó inventario (55 migraciones, 5 pruebas), typecheck, backend (43 suites/216 pruebas), frontend (49 archivos/324 pruebas) y builds API/web. BD `NO_VERIFICADO`; no se ejecutaron escrituras.
+- Rama: `refactorizacion/modulos-atencion`. Push: la rama ya está publicada; este registro queda como cambio local pendiente de publicación en `origin/refactorizacion/modulos-atencion`.
+- Pendientes: E2E con datos sintéticos en Docker, permisos efectivos y compatibilidad persistida por módulo.
+
 ### 2026-12-10 — Sincronización previa al push de Frente C
 
 - Alcance: se incorporaron los commits remotos `f81726a` y `608612d` en la rama local mediante el merge `ce89edf`; se resolvió el conflicto de `INTEGRACION_MODULOS.md` preservando los contratos y pendientes de ambos lados.

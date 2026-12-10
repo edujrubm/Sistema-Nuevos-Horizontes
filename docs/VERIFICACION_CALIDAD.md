@@ -1,5 +1,11 @@
 # Verificación y calidad
 
+## Control integrado tras sincronizar la rama — 2026-12-10
+
+- `pnpm run check` aprobó después de integrar los cambios remotos de Frente C: inventario de 55 migraciones válido y cinco pruebas de inventario aprobadas; el estado de BD permaneció `NO_VERIFICADO`.
+- Typecheck web aprobado. Backend: 43 suites aprobadas, 3 omitidas; 216 pruebas aprobadas, 8 omitidas. Frontend: 49 archivos aprobados, 3 omitidos; 324 pruebas aprobadas, 3 omitidas. Compilaciones API y web aprobadas.
+- El control no ejecuta los recorridos PostgreSQL ni demuestra autorización por rol. El `.env` local continúa apuntando a Neon; por seguridad no se iniciaron pruebas de escritura con esa configuración. El Docker local de Frente C no tiene expedientes sintéticos cargados.
+
 ## Control integrado de la rama — 2026-12-09
 
 - `pnpm check` finalizó correctamente: manifiesto de 55 migraciones válido y cinco pruebas de inventario aprobadas. El propio control declara el estado de la BD como NO_VERIFICADO.

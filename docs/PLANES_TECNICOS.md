@@ -344,6 +344,8 @@ Compatibilidad de cabecera (2026-12-09): la entidad TypeORM y las lecturas ORM d
 - [ ] Resolver y volver a ejecutar las pruebas fallidas de Legal, Social y Guardería; probar cada módulo con roles permitidos y denegados.
 - Cierre: cada área tiene recorrido propio persistido y auditado, contratos actualizados y pruebas con su matriz de acceso.
 
+Control integrado actualizado (2026-12-10): `pnpm run check` pasó tras la sincronización remota; ver `VERIFICACION_CALIDAD.md`. Esto confirma tipos, pruebas automatizadas y builds, pero no completa C.1 ni verifica persistencia PostgreSQL porque no se ejecutaron recorridos de escritura.
+
 #### Tarea C.1 — Recorridos funcionales de Atención antes de ampliar B.1
 
 **Base del plan.** Revisión de `refactorizacion/modulos-atencion` en `f81726a`. El control integrado del merge aprobó compilación, tipos y suites. Las pruebas de integración contra Neon de Medicina, responsables de Guardería y Albergue quedaron omitidas en ese control. En el laboratorio local, el MCP aprobó 72 comprobaciones de listado y detalle D-24 en cinco áreas. Esa evidencia acredita el historial confirmado. Las escrituras de área se verifican con fichas creadas durante sus recorridos. [Evidencia por ambiente y capa](VERIFICACION_CALIDAD.md).
