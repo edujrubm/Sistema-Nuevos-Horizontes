@@ -328,6 +328,9 @@ Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c46
 - [x] Alinear los listados propios de Medicina al esquema con el contrato aprobado en D-27. Consultas de solo lectura en refactor y tres variantes verificadas en laboratorio reversible. Sigue pendiente la autorización efectiva (D-25).
 - Criterio de avisos: **60 %** al comprobar la compatibilidad en Neon de los flujos propios sin dependencias, **80 %** al verificar los contratos con A/B y los accesos por rol y expediente, **100 %** al aprobar los recorridos completos, la auditoría y el control integrado. Ninguno de esos hitos se acredita todavía.
 
+
+Compatibilidad de cabecera (2026-12-09): la entidad TypeORM y las lecturas ORM de Legal, Social y Guardería usan `tipo_formulario.area_id`; las altas ya no escriben columnas retiradas por 042 ni derivan la fotografía desde el perfil. Fixtures sintéticas de los tres recorridos se alinearon con el manifiesto consolidado. Commit `3c44876`; evidencia en `VERIFICACION_CALIDAD.md` e historial. Esta corrección parcial no marca completa la auditoría de esquema ni los flujos de escritura: D-33 permanece pendiente y la validación autenticada está bloqueada por D-25/D-32.
+
 - Orden de integración: (1) acordar contexto y autorización con A/B; (2) corregir la proyección de identidad y área de formularios; (3) validar las escrituras por módulo; (4) integrar la bitácora, PDF y correcciones por ámbito; (5) comprobar recorridos en navegador por rol. Mientras se acuerdan los contratos pueden continuar pruebas y verificaciones independientes.
 
 

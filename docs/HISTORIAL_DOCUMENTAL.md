@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-09 — Actualización del tablero del Frente C
+
+- Alcance: se vinculó en `PLANES_TECNICOS.md` la corrección parcial de cabeceras ORM con el commit `3c44876` y la evidencia existente; las tareas integrales permanecen abiertas.
+- Decisiones: D-25, D-32 y D-33 continúan pendientes; no se modifica esquema ni contrato compartido.
+- Verificación: `git diff --check` aprobado.
+- Rama: `refactorizacion/modulos-atencion`. Push: no realizado. Destino eventual `origin/refactorizacion/modulos-atencion`.
+- Pendientes: el detalle está en el tablero y `VERIFICACION_CALIDAD.md`.
+
 ### 2026-12-09 — Compatibilidad ORM y fixtures del Frente C
 
 - Alcance: la entidad y lecturas TypeORM de Legal, Social y Guardería derivan el área desde `tipo_formulario`; se alinean sus altas con las columnas vigentes y no se copia identidad del perfil mientras D-33 siga pendiente. Se actualizan fixtures locales de Legal, Social y registros de área para las migraciones consolidadas.
