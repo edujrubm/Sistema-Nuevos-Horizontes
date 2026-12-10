@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Egreso concurrente de Albergue en Docker — 2026-12-09
+
+- Personal operativo con asignación recibió 403 al solicitar el egreso. Dos solicitudes concurrentes de Coordinación para la misma estancia sintética devolvieron 201 y 409 ESTANCIA_FINALIZADA. La consulta de detalle confirmó el cierre y PostgreSQL registró un solo evento de egreso con la cuenta y el motivo.
+- Esta prueba cubre concurrencia por HTTP en Docker. Quedan pendientes el rechazo con una salida temporal abierta y el caso de Coordinación sin asignación vigente en este ambiente.
+
 ## Confirmación de ficha de Guardería en Docker — 2026-12-09
 
 - Coordinación creó una ficha con datos sintéticos en un expediente referido y asignado. Sin responsable identificado, la confirmación devolvió 400 con el campo `responsables`; PostgreSQL conservó el borrador, su versión y la firma vacía.
