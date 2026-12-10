@@ -298,3 +298,10 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
 - Verificación: suite `DocumentsPage.test.tsx`, 20 pruebas aprobadas; `git diff --check` limpio.
 - Commit: `ac6e8e1`.
 - Rama y destino: `refactorizacion/modulos-atencion`; cambio local para revisión, sin push ni fusión.
+
+## 2026-12-09 — Prueba UI de descarga documental
+
+- Alcance: se verifica la transformación del PDF a `Blob` y la descarga por enlace del navegador. No se presenta como recorrido E2E de Chrome ni como prueba de almacenamiento institucional.
+- Verificación: `pnpm --dir frontend run check`; TypeScript y build correctos, 324 pruebas aprobadas, 3 omitidas; suite de Documentos 21 aprobadas.
+- Commit: `8f5130b`.
+- Rama y destino: `refactorizacion/modulos-atencion`; cambio local para revisión, sin push ni fusión.

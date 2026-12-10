@@ -1075,3 +1075,9 @@ Límite: estas pruebas no acreditan el estado de Neon/producción ni protegen
 consumidores externos no presentes en el repositorio. El responsable debe cotejar
 su historial y respaldar antes de aplicar 024. No se promete disponibilidad
 productiva de permisos/almacenamiento pendientes ni se fusiona automáticamente.
+
+## Descarga PDF desde React — 2026-12-09
+
+- La prueba documental confirma que la versión vigente se descarga mediante un `Blob` y que la interfaz dispara el enlace de descarga con el identificador correspondiente. No realiza una descarga real en Chrome ni valida el bucket institucional.
+- `pnpm --dir frontend run check` pasó después de agregar los casos de nueva versión y descarga: TypeScript, 49 archivos de pruebas aprobados y 3 omitidos; 324 pruebas aprobadas y 3 omitidas; compilación de Vite correcta. El backend/inventario ya habían pasado en `pnpm check` anterior al cambio de pruebas.
+- Commit de la prueba: `8f5130b`.
