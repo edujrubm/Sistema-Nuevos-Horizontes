@@ -103,6 +103,11 @@ Las pantallas de beneficiarias y niñez requieren consultar el listado tras perd
 
 Los editores de beneficiarias y niñez mantienen la captura y bloquean el reenvío si falta la confirmación de guardado o la API informa un resultado incierto. La regresión en el editor de beneficiarias simuló ambos códigos y una recarga fallida antes de recuperar la versión vigente. Se comprobó que salió una sola escritura. Pasaron 13 pruebas dirigidas y el chequeo de tipos. La prueba de interfaz usó una API simulada.
 
+## Historiales de Medicina en Docker — 2026-12-09
+
+- `test/medicina-neon.integration.cjs` admite `NH_MEDICINA_DOCKER_TEST_URL_FILE` con una URL privada limitada a `127.0.0.1:5434/nh_frente_c_demo`. Usa SYN-FI-002 confirmado con niñez vinculada. Se conserva el modo aislado de Neon y la omisión sin configuración.
+- Dos ejecuciones aprobaron cursor, separación de la variante infantil, edad e identidad históricas, detalle clínico y capturista para las variantes de mujer, adolescente y niñez. Después de revertir cada transacción, PostgreSQL no conservó sus cabeceras ni detalles. La cobertura pasa por servicio y repositorio.
+
 ## Frente C — listados de Medicina compatibles con Neon
 
 - Regresión reproducible en `test/medicina-neon.integration.cjs`. En Neon aislado verificó paginación por cursor a través del servicio, separación de la ficha infantil, edad histórica, detalle clínico y capturista para las tres variantes, y ausencia de cabeceras y detalles de prueba tras el rollback. Para repetirla, compilar la API y ejecutar `node --test test/medicina-neon.integration.cjs` con `NH_MEDICINA_TEST_URL_FILE` apuntando al archivo privado del laboratorio con SYN-FI-004 confirmado, un niño vinculado y la cuenta sintética de coordinación médica.
