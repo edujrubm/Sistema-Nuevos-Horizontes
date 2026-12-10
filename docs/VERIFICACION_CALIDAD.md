@@ -1,5 +1,11 @@
 # Verificación y calidad
 
+## Correcciones personales de Legal y Trabajo Social en Docker — 2026-12-09
+
+- A través del proxy de Vite se comprobó la solicitud de Social y se reutilizó la solicitud pendiente sembrada de Legal. En ambos casos, la coordinación ajena recibió 403 al aprobar y la coordinación del área aprobó con 201.
+- El autor recibió 403 al editar antes de aprobar, 200 al guardar una corrección autorizada y 403 al volver a editar después de la revocación. PostgreSQL conservó la cuenta firmante, incrementó una vez la versión y registró ambas autorizaciones como REVOCADA.
+- Quedan pendientes la expiración efectiva por tiempo, la comprobación de los eventos de auditoría y el recorrido desde la interfaz. Los cambios se limitaron a Docker local con datos sintéticos.
+
 ## Confirmación de Psicología en Docker — 2026-12-09
 
 - Se intentó confirmar un borrador sintético de mujeres y otro de niñez con su autor y con una cuenta de coordinación ajena a la captura. Las cuatro solicitudes devolvieron HTTP 403. Ambos registros conservaron el estado BORRADOR, la versión 4 y la firma vacía.
