@@ -81,6 +81,15 @@ El merge de `origin/main` en `27b6450` incorpora cambios de Admisión y Segurida
 | E · Operación | Definir y probar almacenamiento privado, enlaces temporales y recuperación de PDF (D-03). Conciliar el historial de 045/046 y sostener los escenarios sintéticos de integración en Neon. |
 | F · Integración | Completar el control integrado después de incorporar A/B, con recorridos desde React hasta Neon y una matriz comprobada de accesos efectivos. |
 
+
+
+#### Campos de confirmación de Psicología
+
+- D-04 remite al documento aprobado de campos. Referencia, antecedentes, historia familiar, criterios diagnósticos, evaluación multiaxial, plan y observaciones se mapean al detalle de ambas variantes. El examen mental tiene doce campos en su entidad propia. Niñez añade el detalle prenatal, psicomotriz, esfínteres, lenguaje, sueño y personalidad. Los seguimientos dependientes de una respuesta se validan sólo cuando la pregunta aplica.
+- La identidad histórica aporta nombre, documento, nacimiento y edad calculada. La vista familiar infantil aporta vínculo e identidad de madre y padre, pero no su edad u ocupación. Queda por acordar la fuente de los datos generales restantes y el alcance de la convivencia declarada.
+- La 041 retiró ambos contadores de hijos de `psicologia_mujer`. La API aún los acepta. D-28 mantiene pendiente el consumo de la fotografía histórica y el tratamiento de su ausencia.
+- Las notas evolutivas no tienen columna en el detalle de Psicología. Acordar con Evolución si la confirmación depende de una nota existente; la firma ya corresponde a la cuenta que confirma. La confirmación permanece cerrada hasta completar este mapeo.
+
 La salida sin persona asignada y el destino del catálogo heredado de Albergue (D-26) requieren una decisión institucional específica.
 
 ## Base común
