@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Consulta y descarga documental en Docker — 2026-12-09
+
+- Se probaron 24 solicitudes HTTP a listado, metadatos, versiones y descarga del PDF sintético. Medicina y Dirección obtuvieron una fila, metadatos, una versión y el PDF con cabecera válida y `Cache-Control: no-store`. Coordinación de Medicina, Legal y Secretaría obtuvieron listados filtrados sin el documento y 403 en las tres rutas por ID. Sin sesión, las cuatro rutas devolvieron 401.
+- Estas cuentas no cubren un caso positivo de metadatos con descarga denegada. Quedan pendientes ese contraste, la auditoría de descarga y las pruebas de carga y versionado desde el navegador. D-03 mantiene pendiente el almacenamiento institucional.
+
 ## Correcciones personales de Legal y Trabajo Social en Docker — 2026-12-09
 
 - A través del proxy de Vite se comprobó la solicitud de Social y se reutilizó la solicitud pendiente sembrada de Legal. En ambos casos, la coordinación ajena recibió 403 al aprobar y la coordinación del área aprobó con 201.
