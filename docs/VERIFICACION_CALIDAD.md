@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Confirmación de ficha de Guardería en Docker — 2026-12-09
+
+- Coordinación creó una ficha con datos sintéticos en un expediente referido y asignado. Sin responsable identificado, la confirmación devolvió 400 con el campo `responsables`; PostgreSQL conservó el borrador, su versión y la firma vacía.
+- Tras registrar al responsable con nombre, DPI sintético, parentesco y teléfono, la confirmación devolvió 201. PostgreSQL registró el estado CONFIRMADO, la firma de la cuenta de Coordinación, la fecha y el evento de cambio de estado. Este ensayo usó HTTP y corresponde a la ficha de Guardería. D-31 regula por separado la Ficha Inicial.
+
 ## Escritura de paternidad con identidad conocida en Docker — 2026-12-09
 
 - Coordinación creó un vínculo legal sintético con HTTP 201 y editó el teléfono con 200. PostgreSQL confirmó el vínculo con el niño seleccionado y el incremento de versión. La versión anterior fue rechazada con 409.
