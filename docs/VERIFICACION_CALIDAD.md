@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Responsables y paternidad de Guardería en Docker — 2026-12-09
+
+- En el expediente sintético asignado, Coordinación obtuvo 200 para responsables y paternidad. El personal operativo obtuvo 200 para responsables con exactamente nombre, CUI y parentesco, 403 para paternidad y 403 al intentar dar de alta un responsable. PostgreSQL conservó la versión de la ficha después del rechazo.
+- Coordinación obtuvo 404 al usar el identificador del niño o la ficha bajo otro expediente. Secretaría y Digitalización recibieron 403 en las lecturas del caso sintético correcto. D-31 sobre creación y consulta completa de Ficha Inicial conserva su verificación independiente.
+
 ## Guardería y Hoja Evolutiva en Docker — 2026-12-09
 
 - El ensayo desechable de Admisión aprobó sus cuatro pruebas. React aprobó 138 pruebas de Guardería, Legal, Social y Admisión. Tres pruebas de servidor quedaron omitidas.
