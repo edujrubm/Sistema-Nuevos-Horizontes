@@ -1,6 +1,7 @@
 # Verificación y calidad
 
 ## Proyección de área en Legal y lectura ORM de C — 2026-12-10
+- La consulta compartida autorizada de Psicología se ejecutó en el mismo Docker local con la cuenta sintética de coordinación: devolvió 2 fichas `PSICOLOGIA_MUJER`, ambas con `areaId` derivado. No ocurrió `42703`; la prueba fue de repositorio/SQL, no de React o HTTP.
 
 - La respuesta del listado y detalle de referencias de `LegalRepository` ya deriva `areaId` desde `tipo_formulario` y no expone la relación interna. En Docker `nh_frente_c_demo`, lecturas TypeORM devolvieron 5 fichas Legal y 3 referencias, y el detalle de referencia conservó `areaId`. Social devolvió 5 fichas con área derivada. No se escribieron datos.
 - `pnpm run build:api` aprobó. `pnpm test` aprobó: 43 suites/216 pruebas; 3 suites y 8 pruebas omitidas.

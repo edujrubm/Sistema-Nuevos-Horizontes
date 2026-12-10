@@ -324,7 +324,8 @@ Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c46
 - [x] Exigir sesión en los controladores propios de Guardería y comprobar 16 rechazos en ocho operaciones. Quedan pendientes los permisos efectivos y las rutas del motor común.
 - [x] Consultar paternidad de Guardería mediante `persona_relacionada`; se verificaron identidad, paginación y cruce de expediente rechazado en Neon aislado. Faltan escrituras y permisos efectivos.
 - [x] Recuperar en backend el resumen de Social con CUI enmascarado. Aún falta habilitar la consulta desde el listado con alcance de expediente confirmado.
-- [ ] Psicología: corregir con los frentes consumidores el listado compartido que falla con `42703` en `formulario_area.area_id` y resolver la proyección de la fotografía histórica en D-28.
+- [x] Psicología: la consulta compartida ya deriva el área desde `tipo_formulario`; repositorio/SQL devolvió dos fichas sintéticas en Docker local sin `42703` (evidencia en `VERIFICACION_CALIDAD.md`, 2026-12-10). La integración React y HTTP por rol sigue pendiente.
+- [ ] Psicología: resolver con A/B la proyección de la fotografía histórica de hijas e hijos en D-28.
 - [x] Alinear los listados propios de Medicina al esquema con el contrato aprobado en D-27. Consultas de solo lectura en refactor y tres variantes verificadas en laboratorio reversible. Sigue pendiente la autorización efectiva (D-25).
 - Criterio de avisos: **60 %** al comprobar la compatibilidad en Neon de los flujos propios sin dependencias, **80 %** al verificar los contratos con A/B y los accesos por rol y expediente, **100 %** al aprobar los recorridos completos, la auditoría y el control integrado. Ninguno de esos hitos se acredita todavía.
 

@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-10 — Verificación del listado compartido de Psicología
+
+- Alcance: se verificó la consulta SQL autorizada de `PSICOLOGIA_MUJER` con dos registros sintéticos y área derivada del tipo; se separó el pendiente de D-28 del problema de columna retirada.
+- Decisiones: D-28 y D-25 siguen pendientes para fotografía histórica e integración de interfaz/permisos.
+- Verificación: lectura de repositorio en `nh_frente_c_demo`, Docker local, sin escritura ni `42703`; ver `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Push: pendiente a `origin/refactorizacion/modulos-atencion`.
+- Pendientes: recorrido React/HTTP por rol y resolución D-28.
+
 ### 2026-12-10 — Proyección vigente de áreas en Legal
 
 - Alcance: listados y detalle de referencias Legal derivan `areaId` desde el catálogo vigente; la suite ORM registra `TipoFormularioEntity` y se documenta el bloqueo de autenticación de su montaje HTTP.
