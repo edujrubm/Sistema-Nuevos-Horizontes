@@ -3,7 +3,7 @@
 ## Egreso concurrente de Albergue en Docker — 2026-12-09
 
 - Personal operativo con asignación recibió 403 al solicitar el egreso. Dos solicitudes concurrentes de Coordinación para la misma estancia sintética devolvieron 201 y 409 ESTANCIA_FINALIZADA. La consulta de detalle confirmó el cierre y PostgreSQL registró un solo evento de egreso con la cuenta y el motivo.
-- Esta prueba cubre concurrencia por HTTP en Docker. Quedan pendientes el rechazo con una salida temporal abierta y el caso de Coordinación sin asignación vigente en este ambiente.
+- Se comprobó además que la estancia infantil vinculada quedó egresada. En una prueba separada de repositorio y transacción reversible en Docker, Coordinación sin asignación vigente recibió 403 y, al tener asignación con salida temporal abierta, recibió SALIDA_TEMPORAL_EXISTENTE. La estancia siguió abierta, sin evento de egreso, y el rollback retiró la estancia sintética.
 
 ## Confirmación de ficha de Guardería en Docker — 2026-12-09
 
