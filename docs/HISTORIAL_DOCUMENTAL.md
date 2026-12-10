@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-09 — Compatibilidad ORM y fixtures del Frente C
+
+- Alcance: la entidad y lecturas TypeORM de Legal, Social y Guardería derivan el área desde `tipo_formulario`; se alinean sus altas con las columnas vigentes y no se copia identidad del perfil mientras D-33 siga pendiente. Se actualizan fixtures locales de Legal, Social y registros de área para las migraciones consolidadas.
+- Decisiones: D-25 y D-33 quedan pendientes; no se cambió el contrato público de Evolución ni se inventó la fuente de identidad.
+- Verificación: `pnpm check` aprobado (55 migraciones inventariadas, 5 pruebas de migración, 43 suites/216 pruebas API, 49 archivos/324 pruebas web, compilaciones API/web). PostgreSQL 16 Docker efímero cargó las fixtures de Legal (1 formulario), Social (9 entradas) y registros de área; lecturas ORM de Legal/Social/Guardería se comprobaron sólo en lectura. La suite HTTP de áreas aún devuelve 401 porque sus pruebas no aportan sesión tras integrar Seguridad; no se declara E2E aprobada.
+- Rama: `refactorizacion/modulos-atencion`. Push: no realizado. Destino eventual `origin/refactorizacion/modulos-atencion`.
+- Pendientes: contrato y autorización de Evolución con A/B; fotografía histórica de identidad con A; catálogo clínico D-32 con B; no se modificó Neon.
+
 ### 2026-12-09 — Integración de main en módulos de atención
 
 - Alcance: fusión de `origin/main` en `27b6450`. Incorpora Admisión y Seguridad y concilia 21 archivos en conflicto. Conserva la identidad histórica de Medicina, la recuperación ante respuestas inciertas y la validación de contexto infantil de Guardería. Integra paginación, firma por cuenta y autorización y auditoría de `main`.

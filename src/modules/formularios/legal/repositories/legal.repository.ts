@@ -195,31 +195,13 @@ async changeReference(
         },
   ]);
 }
-        // PostgreSQL define la edad civil a la fecha de atención en Guatemala.
-        const identity = await manager
-          .getRepository(BeneficiariaEntity)
-          .createQueryBuilder("beneficiary")
-          .select("beneficiary.nombre", "nombre")
-          .addSelect("beneficiary.cui", "cui")
-          .addSelect("beneficiary.fechaNacimiento", "fecha_nac")
-          .addSelect(
-            "CAST(extract(year FROM age(CAST(CAST(:attentionDate AS timestamptz) AT TIME ZONE 'America/Guatemala' AS date), beneficiary.fechaNacimiento)) AS integer)",
-            "edad_a_la_atencion",
-          )
-          .where("beneficiary.id = :id", {
-            id: beneficiaryId,
-            attentionDate: input.fechaAtencion,
-          })
-          .getRawOne();
         const header = await manager.getRepository(FormularioAreaEntity).save({
           expedienteId: record.id,
-          areaId: type.areaId,
           tipo: "REFERENCIA_LEGAL",
           estadoCodigo: draftState,
           fechaAtencion: new Date(input.fechaAtencion),
           profesionalId: input.profesionalId,
           capturadoPor: actor,
-          identidadAlAtender: identity,
         });
         // Persiste únicamente los campos propios de la referencia.
         await manager.getRepository(ReferenciaLegal).save({

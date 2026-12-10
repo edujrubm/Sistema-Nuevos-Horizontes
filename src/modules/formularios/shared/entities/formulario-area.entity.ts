@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { TipoFormularioEntity } from "./tipo-formulario.entity";
 
 /** Cabecera compartida existente: mapeo de lectura, sin cambios de esquema. */
 @Entity({ schema: "new_horizons", name: "formulario_area" })
@@ -11,8 +12,10 @@ export class FormularioAreaEntity {
   @Column({ name: "expediente_id", type: "bigint" }) expedienteId!: string;
   @Column({ name: "nino_id", type: "bigint", nullable: true }) ninoId!:
     string | null;
-  @Column({ name: "area_id", type: "bigint" }) areaId!: string;
   @Column({ type: "text" }) tipo!: string;
+  @ManyToOne(() => TipoFormularioEntity, { nullable: false })
+  @JoinColumn({ name: "tipo", referencedColumnName: "codigo" })
+  tipoFormulario!: TipoFormularioEntity;
   @Column({ name: "estado_codigo", type: "text" }) estadoCodigo!: string;
   @Column({ name: "fecha_atencion", type: "timestamptz" }) fechaAtencion!: Date;
   @Column({ name: "profesional_id", type: "bigint" }) profesionalId!: string;
@@ -22,8 +25,14 @@ export class FormularioAreaEntity {
   @Column({ type: "integer" }) version!: number;
   @Column({ name: "motivo_cambio", type: "text", nullable: true })
   motivoCambio!: string | null;
-  @Column({ name: "identidad_al_atender", type: "jsonb" })
-  identidadAlAtender!: Record<string, unknown>;
+  @Column({ name: "nombre_atencion", type: "text", nullable: true })
+  nombreAtencion!: string | null;
+  @Column({ name: "documento_identificacion_atencion", type: "text", nullable: true })
+  documentoIdentificacionAtencion!: string | null;
+  @Column({ name: "fecha_nacimiento_atencion", type: "date", nullable: true })
+  fechaNacimientoAtencion!: string | null;
+  @Column({ name: "tipo_documento_atencion", type: "varchar", length: 20, nullable: true })
+  tipoDocumentoAtencion!: string | null;
   @Column({ name: "firmado_por_usuario_id", type: "bigint", nullable: true })
   firmadoPorUsuarioId!: string | null;
   @Column({ name: "firmado_en", type: "timestamptz", nullable: true })

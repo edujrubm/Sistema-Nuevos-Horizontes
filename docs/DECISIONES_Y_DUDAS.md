@@ -481,9 +481,9 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 #### Contrato público de Hoja Evolutiva
 
 - Fecha de registro: 2026-12-09. Responsables: A, B y C.
-- La persistencia vigente se identifica por expediente, área y, si corresponde, niño. La ruta pública y React aún permiten filtrar por ficha y exigen una ficha al registrar. La lectura interna de Social ya usa el esquema vigente.
+- La persistencia vigente se identifica por expediente, área y, si corresponde, niño. La migración 040 (bloque 067) retiró `entrada_evolutiva.formulario_id`; la 042 retiró `formulario_area.area_id`. La vista `v_hoja_evolutiva` mantiene `formulario_id` sólo como `NULL` de compatibilidad. El servicio público aún consulta ambas columnas retiradas, filtra por ficha y exige una ficha al registrar. La lectura interna de Social ya usa el esquema vigente.
 - Pregunta: ¿se retira el filtro por ficha y se resuelve el contexto mediante expediente, área y sujeto, o debe conservarse un vínculo explícito con una ficha confirmada? Confirmar también el alcance de creación, corrección y consulta de revisiones con Seguridad.
-- Impacto: lectura, creación y corrección públicas. No se debe interpretar `origen_id` como identificador de formulario sin un contrato que lo garantice.
+- Impacto: lectura, creación y corrección públicas; el código puede fallar con 42703 antes de completar esos recorridos. No se debe interpretar `origen_id` como identificador de formulario sin un contrato que lo garantice. La corrección depende del contrato A/B/C y de los permisos de Seguridad.
 
 #### Estancias de Albergue — lectura de Coordinación confirmada
 
@@ -556,3 +556,11 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Opciones: (a) lectura de metadatos sólo con sesión autenticada; (b) permiso explícito por recurso/área y respuesta limitada a las variantes autorizadas. La opción elegida debe cubrir también las demás áreas consumidoras del endpoint.
 - Pregunta al responsable de B: ¿qué política debe usar este endpoint y debe filtrar tipos por las capacidades efectivas de cada cuenta?
 - Impacto: sin esa política, el catálogo devuelve 403 y las nuevas fichas clínicas no pueden iniciarse. C no agregará permisos, no abrirá la ruta ni usará catálogos locales para ocultar el rechazo.
+
+### D-33 — Fotografía de identidad en formularios de área
+
+- Estado: pendiente de confirmación con Admisión (Frente A) y responsables de las áreas.
+- Fecha de registro: 2026-12-09.
+- Evidencia: la migración 042 retiró `formulario_area.area_id` y `identidad_al_atender` JSONB. El área se deriva de `tipo_formulario.area_id`; la fotografía pasó a columnas individuales (`nombre_atencion`, `documento_identificacion_atencion`, `tipo_documento_atencion`, `fecha_nacimiento_atencion`). La entidad y las lecturas ORM de Legal, Social y Guardería ya mapean el tipo/área del esquema vigente. Sus altas dejan la fotografía sin poblar; llenarla queda bloqueado hasta acordar su fuente.
+- Pregunta: ¿la fotografía del borrador debe copiar nombre, tipo/número de documento priorizado y fecha de nacimiento desde la identidad vigente al iniciar la ficha, o esos datos deben capturarse explícitamente en la atención? Confirmar también qué hacer cuando algún dato no existe.
+- Impacto: la decisión determina qué datos personales se persisten como fotografía histórica y si existe captura explícita en el contrato. No se tomará identidad del perfil actual ni se asignará tipo documental por inferencia hasta resolverlo; las fichas que exigen identidad no se pueden dar por listas para confirmar.

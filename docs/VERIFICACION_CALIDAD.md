@@ -4,13 +4,27 @@
 
 - `pnpm check` finalizó correctamente: manifiesto de 55 migraciones válido y cinco pruebas de inventario aprobadas. El propio control declara el estado de la BD como NO_VERIFICADO.
 - TypeScript web y compilaciones de API y web finalizaron sin errores.
-- Backend: 43 suites aprobadas, tres omitidas; 216 pruebas aprobadas y ocho omitidas. Frontend: 49 archivos aprobados, tres omitidos; 318 pruebas aprobadas y tres omitidas.
+- Backend: 43 suites aprobadas, tres omitidas; 216 pruebas aprobadas y ocho omitidas. Frontend: 49 archivos aprobados, tres omitidos; 324 pruebas aprobadas y tres omitidas.
 - Esta verificación cubre código y contratos automatizados; no acredita Neon ni cambia las dependencias institucionales abiertas de A, B y E.
 
 ## Nueva versión documental desde React — 2026-12-09
 
 - La suite de `DocumentsPage` ahora envía una segunda versión con PDF sintético y verifica el multipart: conserva la ficha y el identificador del documento anterior, incluye el motivo del cambio y el archivo. La suite dirigida aprobó 20 pruebas.
 - Alcance: prueba de interfaz React con API simulada. El recorrido real en Chrome del versionamiento, descarga desde navegador y almacenamiento institucional privado siguen pendientes; no se consideran verificados por esta prueba.
+
+## Compatibilidad ORM de la cabecera de formularios — 2026-12-09
+
+- PostgreSQL Docker confirmó que `formulario_area` no contiene `area_id` ni `identidad_al_atender`. La entidad ORM estaba modelando ambas columnas. Se ajustó la resolución del área a `tipo_formulario.area_id`; la identidad se mapea a las columnas individuales vigentes, pendiente de resolver en D-33 qué fuente debe llenarlas.
+- Consulta TypeORM de sólo lectura sobre datos sintéticos del Docker: se cargó la relación tipo/área y se recuperaron 5 fichas Legal, 5 Social y 4 Guardería; todos los resultados tenían `areaId` y área. No se escribió ni migró la base.
+- Jest API: 43 suites aprobadas, 216 pruebas aprobadas y 8 omitidas. Las pruebas unitarias no cubren la fotografía de identidad ni escrituras contra PostgreSQL; esas altas siguen pendientes de D-33.
+
+## Compatibilidad de Hoja Evolutiva y fixtures — 2026-12-09
+
+- La inspección de la 040 confirmó que el bloque 067 elimina `entrada_evolutiva.formulario_id` y convierte la identidad de la bitácora a expediente, área y niño. La 042 también elimina `formulario_area.area_id`. Las rutas públicas y altas de Evolución siguen usando ambas relaciones antiguas; la resolución del contrato queda pendiente en D-25 y puede producir 42703.
+- La preparación del laboratorio PostgreSQL 16 Docker llegó a aplicar el manifiesto y cargar `test/fixtures/registros-area.sql` sin modificar Neon ni las otras bases Docker. El intento directo de crear una entrada con `formulario_id` falló con 42703, conforme al esquema vigente.
+- `test/registros-area.integration.cjs` no constituye una E2E válida después de integrar Seguridad: ejecuta solicitudes sin credenciales y todas reciben 401. No se cambió Seguridad para hacer pasar esa suite. La autorización y adaptación del test dependen de B y del contrato D-25.
+- Las fixtures posteriores a la migración 042 de Legal, Social y `registros-area` se ajustaron para no insertar `formulario_area.area_id`, ni columnas `cui`/`consulta_medica.tipo` retiradas; incluyen las precondiciones sintéticas de ficha inicial y responsable. Legal cargó una ficha; Social cargó nueve entradas por expediente/área. Falta repetir la suite HTTP una vez resueltas autenticación y contrato público.
+- La fixture de Social se ejecutó hasta el final contra el esquema limpio completo en Docker 16: cargó 9 entradas directas, 8 de Trabajo Social y 1 de Legal. No se conectó a Neon.
 
 ## Catálogo de formularios clínicos — 2026-12-09
 

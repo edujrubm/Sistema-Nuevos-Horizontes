@@ -6,6 +6,12 @@ BEGIN;
 
 SET LOCAL new_horizons.actor_id = '1';
 SET LOCAL new_horizons.motivo = 'Preparación sintética de Legal';
+-- El ensayo parte de una Ficha Inicial histórica confirmada.
+SET LOCAL session_replication_role='replica';
+UPDATE new_horizons.ficha_atencion SET estado='CONFIRMADA'
+WHERE expediente_id=(SELECT id_expediente FROM new_horizons.expediente WHERE beneficiaria_id=100)
+  AND tipo='INICIAL';
+SET LOCAL session_replication_role='origin';
 
 INSERT INTO new_horizons.empleado (id_empleado, nombre, rol_id)
 VALUES (67, 'Profesional sintético de Legal', 1)
@@ -27,7 +33,6 @@ ON CONFLICT (codigo) DO NOTHING;
 DO $$
 DECLARE
   expediente_prueba bigint;
-  area_legal bigint;
   formulario_prueba bigint;
 BEGIN
   SELECT id_expediente
@@ -40,19 +45,8 @@ BEGIN
       'Falta el expediente sintético de la beneficiaria 100';
   END IF;
 
-  SELECT area_id
-  INTO area_legal
-  FROM new_horizons.tipo_formulario
-  WHERE codigo = 'LEGAL';
-
-  IF area_legal IS NULL THEN
-    RAISE EXCEPTION
-      'Falta el tipo de formulario LEGAL';
-  END IF;
-
   INSERT INTO new_horizons.formulario_area (
     expediente_id,
-    area_id,
     tipo,
     estado_codigo,
     fecha_atencion,
@@ -61,7 +55,6 @@ BEGIN
   )
   VALUES (
     expediente_prueba,
-    area_legal,
     'LEGAL',
     'CONFIRMADO',
     '2026-10-26T09:00:00-06:00',
