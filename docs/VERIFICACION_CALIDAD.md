@@ -55,7 +55,7 @@
 ## Captura de ficha Legal desde Chrome — 2026-12-09
 
 - La cuenta de abogacía tenía `gestionar:fichas_legales` en la API, pero React mostraba el editor en solo lectura. El listado y editor de ficha Legal consumen ahora esa capacidad de sesión para las acciones de captura. El ámbito sigue comprobándose en el servidor.
-- En Chrome se completaron las cuatro páginas y se comprobó el borrador sintético persistido en Docker. Los nuevos intentos de iniciar sesión para reabrirlo y confirmarlo recibieron 429 por el límite normal de autenticación. Quedan pendientes esos dos pasos por interfaz.
+- En Chrome se completaron las cuatro páginas y se comprobó el borrador sintético persistido en Docker. Tras expirar el límite normal de autenticación, una sesión nueva reabrió el borrador y conservó su contenido tras recargar. La confirmación en Chrome devolvió 201 y PostgreSQL registró CONFIRMADO con la firma de la cuenta autora.
 - Pasaron 39 pruebas dirigidas de React, una quedó omitida y pasó el chequeo de tipos web.
 
 ## Captura y confirmación de Legal y Trabajo Social en Docker — 2026-12-09
