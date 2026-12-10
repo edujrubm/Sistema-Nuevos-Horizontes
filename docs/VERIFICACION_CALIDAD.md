@@ -2,6 +2,8 @@
 
 ## Responsables y paternidad de Guardería en Docker — 2026-12-09
 
+- Control integrado de la rama: inventario válido y cinco pruebas de migraciones aprobadas, tipos web correctos, 216 pruebas de API y 316 de React aprobadas, ocho y tres omitidas respectivamente. Compilaron API y web.
+
 - En el expediente sintético asignado, Coordinación obtuvo 200 para responsables y paternidad. El personal operativo obtuvo 200 para responsables con exactamente nombre, CUI y parentesco, 403 para paternidad y 403 al intentar dar de alta un responsable. PostgreSQL conservó la versión de la ficha después del rechazo.
 - Coordinación obtuvo 404 al usar el identificador del niño o la ficha bajo otro expediente. Secretaría y Digitalización recibieron 403 en las lecturas del caso sintético correcto. D-31 sobre creación y consulta completa de Ficha Inicial conserva su verificación independiente.
 
