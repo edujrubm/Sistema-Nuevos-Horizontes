@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-10 — Proyección vigente de áreas en Legal
+
+- Alcance: listados y detalle de referencias Legal derivan `areaId` desde el catálogo vigente; la suite ORM registra `TipoFormularioEntity` y se documenta el bloqueo de autenticación de su montaje HTTP.
+- Decisiones: ninguna nueva; D-25 y la política de sesión de B permanecen vigentes.
+- Verificación: `pnpm run build:api` y `pnpm test` aprobados (43 suites, 216 pruebas; 3 suites y 8 pruebas omitidas). Lecturas TypeORM sin escritura en Docker: Legal 5 fichas/3 referencias, Social 5 fichas. La suite Legal HTTP recibe 401 sin sesión y no acredita los casos funcionales.
+- Rama: `refactorizacion/modulos-atencion`. Push: pendiente a `origin/refactorizacion/modulos-atencion`.
+- Pendientes: integrar una sesión válida de prueba con B y repetir el recorrido de Legal.
+
 ### 2026-12-10 — Verificación integrada de Frente C
 
 - Alcance: se ejecutó el control integrado en `refactorizacion/modulos-atencion` tras integrar los cambios remotos.

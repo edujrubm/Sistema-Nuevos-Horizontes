@@ -222,7 +222,10 @@ async changeReference(
   private async readReference(manager: EntityManager, id: string) {
     const header = await manager
       .getRepository(FormularioAreaEntity)
-      .findOne({ where: { id, tipo: "REFERENCIA_LEGAL" } });
+      .findOne({
+        where: { id, tipo: "REFERENCIA_LEGAL" },
+        relations: { tipoFormulario: true },
+      });
     if (!header) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
     const detail = await manager
       .getRepository(ReferenciaLegal)
@@ -232,7 +235,13 @@ async changeReference(
       .findOne({ where: { id: header.expedienteId } });
     if (!detail || !record) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
     const { formularioId: _id, ...detalle } = detail;
-    return { ...header, beneficiariaId: record.beneficiariaId, detalle };
+    const { tipoFormulario, ...cabecera } = header;
+    return {
+      ...cabecera,
+      areaId: tipoFormulario.areaId,
+      beneficiariaId: record.beneficiariaId,
+      detalle,
+    };
   }
 
   /** La consulta individual excluye cualquier otro tipo de ficha. */
@@ -261,6 +270,12 @@ async changeReference(
         .getRepository(FormularioAreaEntity)
         .createQueryBuilder("form")
         .innerJoinAndMapOne(
+          "form.tipoFormulario",
+          TipoFormularioEntity,
+          "tipoFormulario",
+          "tipoFormulario.codigo = form.tipo",
+        )
+        .innerJoinAndMapOne(
           "form.detalle",
           detailEntity,
           "detail",
@@ -278,11 +293,12 @@ async changeReference(
       const [rows, total] = await forms.getManyAndCount();
       return {
         datos: rows.map((row) => {
-          const { detalle, ...header } = row as FormularioAreaEntity & {
+          const { detalle, tipoFormulario, ...header } = row as FormularioAreaEntity & {
             detalle: FichaLegal | ReferenciaLegal;
+            tipoFormulario: TipoFormularioEntity;
           };
           const { formularioId: _id, ...detail } = detalle;
-          return { ...header, detalle: detail };
+          return { ...header, areaId: tipoFormulario.areaId, detalle: detail };
         }),
         pagina: page,
         limite: limit,

@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { DataSource } = require("typeorm");
 const { LegalRepository } = require("../src/modules/formularios/legal/repositories/legal.repository");
 const { FormularioAreaEntity } = require("../src/modules/formularios/shared/entities/formulario-area.entity");
+const { TipoFormularioEntity } = require("../src/modules/formularios/shared/entities/tipo-formulario.entity");
 const { FichaLegal } = require("../src/modules/formularios/legal/entities/ficha-legal.entity");
 const { ReferenciaLegal } = require("../src/modules/formularios/legal/entities/referencia-legal.entity");
 const { ExpedienteEntity } = require("../src/modules/beneficiarias/entities/expediente.entity");
@@ -24,7 +25,7 @@ before(async () => {
     database: process.env.LEGAL_TEST_DATABASE,
     username: process.env.LEGAL_TEST_USER,
     password: process.env.LEGAL_TEST_PASSWORD,
-    entities: [FormularioAreaEntity, FichaLegal, ReferenciaLegal, ExpedienteEntity],
+    entities: [FormularioAreaEntity, TipoFormularioEntity, FichaLegal, ReferenciaLegal, ExpedienteEntity],
     synchronize: false,
     migrationsRun: false,
     logging: ["query"],

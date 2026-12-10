@@ -1,5 +1,12 @@
 # Verificación y calidad
 
+## Proyección de área en Legal y lectura ORM de C — 2026-12-10
+
+- La respuesta del listado y detalle de referencias de `LegalRepository` ya deriva `areaId` desde `tipo_formulario` y no expone la relación interna. En Docker `nh_frente_c_demo`, lecturas TypeORM devolvieron 5 fichas Legal y 3 referencias, y el detalle de referencia conservó `areaId`. Social devolvió 5 fichas con área derivada. No se escribieron datos.
+- `pnpm run build:api` aprobó. `pnpm test` aprobó: 43 suites/216 pruebas; 3 suites y 8 pruebas omitidas.
+- La suite `test/legal-orm.integration.cjs` sigue bloqueada en su preparación HTTP: intenta crear la referencia sin iniciar sesión y recibe 401; por ello sus casos dependientes del hook fallan antes de ejecutarse. Se agregó `TipoFormularioEntity` a su DataSource para completar el metadato ORM, pero no se eliminó ni sorteó la autenticación. La adaptación de esa suite requiere una sesión de prueba válida conforme al contrato de B.
+- Las verificaciones usaron exclusivamente el Docker local; el `.env` sigue apuntando a Neon y no se usó para escrituras.
+
 ## Control integrado tras sincronizar la rama — 2026-12-10
 
 - `pnpm run check` aprobó después de integrar los cambios remotos de Frente C: inventario de 55 migraciones válido y cinco pruebas de inventario aprobadas; el estado de BD permaneció `NO_VERIFICADO`.
