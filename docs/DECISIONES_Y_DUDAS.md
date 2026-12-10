@@ -478,6 +478,13 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Evidencia: inventario del Frente C en `INTEGRACION_MODULOS.md` y pruebas registradas en `VERIFICACION_CALIDAD.md`.
 - Resolución: pendiente.
 
+#### Contrato público de Hoja Evolutiva
+
+- Fecha de registro: 2026-12-09. Responsables: A, B y C.
+- La persistencia vigente se identifica por expediente, área y, si corresponde, niño. La ruta pública y React aún permiten filtrar por ficha y exigen una ficha al registrar. La lectura interna de Social ya usa el esquema vigente.
+- Pregunta: ¿se retira el filtro por ficha y se resuelve el contexto mediante expediente, área y sujeto, o debe conservarse un vínculo explícito con una ficha confirmada? Confirmar también el alcance de creación, corrección y consulta de revisiones con Seguridad.
+- Impacto: lectura, creación y corrección públicas. No se debe interpretar `origen_id` como identificador de formulario sin un contrato que lo garantice.
+
 #### Estancias de Albergue — lectura de Coordinación confirmada
 
 - Fecha y responsable: 2026-12-09, usuario responsable del proyecto.

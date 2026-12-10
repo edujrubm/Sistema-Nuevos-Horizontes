@@ -4,6 +4,7 @@
 
 - El ensayo desechable de Admisión aprobó sus cuatro pruebas. React aprobó 138 pruebas de Guardería, Legal, Social y Admisión. Tres pruebas de servidor quedaron omitidas.
 - Con cuentas sintéticas, Coordinación de Guardería pudo buscar por nombre, listar sus borradores y consultar la niñez de dos expedientes. Personal operativo pudo buscar por nombre, recibió 403 en borradores y 404 en ambos listados infantiles. Digitalización recibió 403 en búsqueda y borradores y 404 en ambos listados infantiles. D-31 sigue pendiente: esta ronda no probó alta ni confirmación.
+- La lectura interna de Social se revalidó mediante su repositorio con siete entradas sintéticas y una entrada de Legal ya sembrada. Devolvió las cinco más recientes del primer expediente y una del segundo, separó el área y el rollback eliminó las entradas de prueba.
 - El endpoint público de Hoja Evolutiva devolvió 403 con Trabajo Social operativo y su coordinación. En Docker se confirmó que la tabla vigente vincula la entrada por expediente, área y niño. El servicio público lee y escribe mediante el vínculo retirado `entrada_evolutiva.formulario_id` y todavía usa un ámbito local. Antes de habilitarlo se requiere adaptar persistencia y autorización de sesión de acuerdo con D-25.
 
 ## Consulta y descarga documental en Docker — 2026-12-09
