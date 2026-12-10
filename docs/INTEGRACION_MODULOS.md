@@ -18,7 +18,25 @@ en `HISTORIAL_DOCUMENTAL.md` y el cambio efectivo se verifica en Git.
 
 ## Frente C — dependencias para integrar los módulos
 
-El ingreso de Albergue consume la búsqueda de coincidencias de Admisión antes de habilitar la selección de beneficiaria. En Neon aislado, el mapeo de Admisión aún selecciona `beneficiaria.cui` y devuelve HTTP 500. Frente A debe adaptar esa proyección y conservar el identificador y la presentación enmascarada del contrato que consume React. El recorrido de ingreso por pantalla se verificará cuando ese endpoint vuelva a responder.
+### Continuidad en `refactorizacion/modulos-atencion`
+
+El merge `fe883eb` integró `origin/main` en `27b6450` sobre el trabajo de Atención en `05b16cd`. Para continuar en la rama, usa estos contratos y los límites de verificación indicados abajo.
+
+| Área | Qué se adaptó a Admisión y Seguridad | Qué se mantuvo de Atención |
+| --- | --- | --- |
+| Autorización y formularios | Los guardias globales exigen sesión y deniegan rutas sin política. Las operaciones habilitadas pueden usar `@SoloSesion()` cuando el servicio o repositorio aplica su política de acceso, o `@RequierePermiso()` para exigir una capacidad explícita. Los listados autorizados aplican el filtro antes de contar y paginar. D-24 permite a Coordinación consultar fichas confirmadas de su área, incluidas las de otros autores o de expedientes sin asignación personal. La firma de confirmación se registra por cuenta según 051. | Los adaptadores y validadores de cada área siguen registrados en el motor común. Se conservan el control por versión, la revisión antes de confirmar y la recuperación del borrador si falla la recarga. |
+| Medicina y Psicología | Los historiales React usan paginación incremental con `useInfiniteQuery`. El historial específico de Medicina incorpora `firmadoPorUsuarioId` y `firmadoEn` como metadatos de firma. | Medicina lee la identidad al atender de `v_identidad_formulario` y el detalle de `consulta_medica`. D-27 retira `datosGenerales` y `familiaresDeclarados`. Las pantallas de ambos módulos conservan la captura y bloquean un nuevo envío mientras se comprueba una escritura de resultado incierto. |
+| Legal y Trabajo Social | Los listados de fichas de Legal, referencias y Social delegan en `FormularioSharedService.listarPagina` con el identificador de la cuenta autenticada. El detalle de referencia usa `consultarPorTipo`. Legal incorpora la derivación interna con área de destino conforme a 050. | Se conservan los editores y validadores de cada área, así como sus flujos de guardado, revisión y descarte. El resumen Social conserva su lectura interna de Evolución por expediente y área. La ruta pública del resumen sigue pendiente de autorización. |
+| Guardería | El selector distingue el acceso al historial de la posibilidad de inscribir mediante `puedeInscribir`. El listado de fichas usa `listarHistorialGuarderia`. Padres y responsables reciben identidad autenticada y el repositorio aplica el ámbito correspondiente. La confirmación incorpora la validación de responsables y excepciones de 052 y 053. | El cliente coteja el niño inscrito, el expediente y el tipo `GUARDERIA` al listar fichas. La paternidad se lee con `persona_relacionada`. La recuperación de padres y responsables consulta el registro vigente antes de repetir una escritura incierta. El guardado de responsables conserva auditoría y versión de ficha. |
+| Albergue | El egreso exige `confirmar_egreso:estancias_albergue` y asignación vigente al expediente en el ámbito de Albergue. En la transacción se verifica el estado de la estancia, se cierran las estancias infantiles abiertas y se registra el evento con la cuenta autenticada. | Se conserva el bloqueo del egreso con una salida temporal pendiente y la distinción entre ingreso, salida temporal, retorno y egreso. Tras un egreso sin respuesta, React vuelve a consultar la estancia antes de permitir otra confirmación. |
+| Documentos | `formularioId` identifica el contexto autorizado de carga. El PDF y sus versiones se guardan por expediente y área. La descarga autoriza el documento persistido y usa `apiRequest` para enviar la sesión y validar el tipo de contenido. La carga multipart sigue usando XMLHttpRequest para informar el progreso. | Se conservan la comprobación de tamaño e integridad del archivo, los permisos privados de archivos nuevos y la consulta documental ante una carga o anulación sin respuesta. Un 401 de una solicitud anterior conserva una sesión renovada. |
+
+#### Puntos de entrada para continuar
+
+- **Autorización de área.** Revisar `FormularioSharedService`, `FormularioSharedRepository` y los guardias de Seguridad antes de cambiar un listado, detalle o escritura. Probar con una cuenta del ámbito autorizado y otra fuera de ámbito. Para D-24, comparar confirmadas de distintas autorías con borradores y revisar los totales de la página.
+- **Identidad y búsqueda.** Resolver el área desde el tipo persistido y conservar los identificadores como cadenas. La búsqueda de coincidencias de Admisión ya consulta `documento_identificacion_beneficiaria` para el DPI/CUI y exige `consultar:perfil_compartido`. Queda por verificar el recorrido de ingreso a Albergue desde React con la cuenta y el esquema de destino. El HTTP 500 observado antes del merge corresponde al mapeo anterior de `beneficiaria.cui`.
+- **Rutas pendientes.** Los historiales específicos de Medicina, el resumen de Social y las rutas públicas de Evolución siguen sujetos a la política de denegación por defecto donde falte autorización. Consultar D-25 para contexto y correcciones, D-28 para la proyección familiar de Psicología, D-29 para el contrato de Documentos y D-30/D-31 para paternidad e integración de Guardería con Admisión.
+- **Datos y pruebas.** Las migraciones 047–057 llegaron con `main` y mantienen su contenido. Verificar el manifiesto y el estado del ambiente conforme a D-01. El control integrado, las pruebas de PDF y los ensayos desechables de Admisión, Guardería y DPI aprobaron. Los ensayos de Albergue, responsables de Guardería e historiales de Medicina en Neon quedaron omitidos. Consultar [el registro de verificación del merge](VERIFICACION_CALIDAD.md#integración-local-de-main-en-módulos-de-atención--2026-12-09).
 
 ### Área del formulario tras 042
 
@@ -34,7 +52,7 @@ La persistencia obtiene el área por `formulario_area.tipo → tipo_formulario.c
 El cambio de persistencia debe probarse en conjunto antes de modificar el mapeo compartido. La relación por tipo identifica el área del registro; la autorización de la cuenta sigue requiriendo el contrato de D-25.
 
 
-Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/003_matriz_permisos_aprobada.sql`. Las capacidades de pantalla deben provenir del contexto efectivo de Seguridad. Falta validar el contrato operativo por ruta; esta matriz agrupa las superficies revisadas.
+Inventario inicial del 2026-12-08, previo al merge. La tabla de continuidad anterior describe qué cambió desde este inventario. La matriz aprobada está en `database/seeds/003_matriz_permisos_aprobada.sql`. Las capacidades de pantalla deben provenir del contexto efectivo de Seguridad.
 
 | Módulo y pantallas | Rutas y persistencia observadas | Acceso y dependencia | Estado |
 | --- | --- | --- | --- |
@@ -51,7 +69,7 @@ Inventario inicial del 2026-12-08. La matriz aprobada está en `database/seeds/0
 
 **Contrato solicitado a B.** Evaluar operación y recurso con contexto autenticado, área, expediente, asignación o referencia, autoría, vigencia y estado. Para correcciones, comprobar titular, registro, alcance, vigencia y revocación dentro de la escritura auditada. Resolver la separación de consulta, descarga, impresión y exportación con los códigos aprobados. No exponer campos sensibles a usuarios que solo consulten el perfil compartido.
 
-**P0 pendiente.** Documentos, Albergue, Medicina y Social ya exigen sesión en sus controladores. Falta revisar la protección de entrada de las demás rutas y la autorización dinámica de todos los módulos. También se debe revisar la composición de guards y los endpoints del motor compartido con B. Un rechazo de autenticación ni un HTTP 500 acredita autorización por expediente.
+**P0 pendiente.** Verificar qué cuenta puede operar sobre cada expediente y área en las rutas habilitadas. Incluir accesos por URL directa, listados con datos de otros ámbitos, cambios de estado y correcciones con autorización vigente.
 
 ### Fuentes vigentes de datos generales para Medicina
 
@@ -67,13 +85,11 @@ La carga de Social y Guardería conserva `formularioId` como contexto autorizado
 
 D-31 confirma búsqueda de madre por nombre o DPI/CUI, alta y consulta de Ficha Inicial completa para coordinación, personal operativo y digitalización de Guardería. A debe ofrecer la búsqueda y lectura de Admisión en Neon. B debe conciliar la matriz de creación y consulta y proteger la relación entre la madre y los niños devueltos. En Guardería sólo coordinación puede confirmar. El recorrido de aceptación debe verificar alta y lectura completa para las tres cuentas de prueba, confirmación admitida para coordinación y rechazada para las otras dos, y consulta infantil restringida a la madre seleccionada.
 
-El merge de `origin/main` en `27b6450` incorpora cambios de Admisión y Seguridad. Queda por verificar la autorización efectiva por ruta y los recorridos pendientes del Frente C.
-
 **Punto de integración con B.** `BeneficiariaAmbitoGuard` lee `params.id` como beneficiaria y `AmbitoGuard` requiere un parámetro de expediente y un área explícita. Ambos cotejan asignación vigente. Refactor de pruebas contiene las columnas de `asignacion_expediente` que ambos consultan. En las rutas que reciben ficha, documento, entrada evolutiva o estancia, B y C necesitan acordar la resolución del expediente y área desde el registro. Para correcciones existe `autorizacion_modificacion_ficha` con solicitante, formulario, vencimiento y revocación. Sigue pendiente integrar esa verificación en la misma escritura auditada y comprobar el alcance por rol.
 
 | Dependencia | Trabajo pendiente |
 | --- | --- |
-| A · Admisión | Restablecer `buscar-coincidencias` para completar el ingreso de Albergue. Publicar el contexto de beneficiaria, expediente, niñez e identidad histórica. Validar la inscripción de Guardería con ese contexto y acordar la captura de paternidad sin nombre y la corrección de una identidad compartida (D-30). |
+| A · Admisión | Verificar `buscar-coincidencias` en el recorrido de ingreso de Albergue. Publicar el contexto de beneficiaria, expediente, niñez e identidad histórica. Validar la inscripción de Guardería con ese contexto y acordar la captura de paternidad sin nombre y la corrección de una identidad compartida (D-30). |
 | A y C · Modelo clínico | Acordar la proyección de la fotografía histórica de hijas e hijos para Psicología de mujeres (D-28). |
 | B · Seguridad | Verificar permisos reales por operación, área, expediente, asignación, campos y vigencia. Incluye estancia asignada en Albergue, datos clínicos de Medicina y Psicología, representantes de Guardería, consulta y descarga independientes de PDF, y revisiones de Evolución. Completar las pruebas por rol y URL directa una vez publicado el contrato D-25. |
 | A, B y C · Contratos | Recuperar el resumen de Social con alcance efectivo. Acordar la transición de `formularioId` y el alcance de Guardería para Documentos (D-29). Alinear las rutas públicas de Evolución con el origen por expediente y área, el actor autenticado y la acción vigente. Coordinar el mapeo compartido de formularios para conservar los contratos de Legal, Guardería y las demás áreas. |
