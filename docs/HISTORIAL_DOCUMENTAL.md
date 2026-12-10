@@ -47,6 +47,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 ### 2026-12-09 — Integración de main en módulos de atención
 
 - Alcance: fusión de `origin/main` en `27b6450`. Incorpora Admisión y Seguridad y concilia 21 archivos en conflicto. Conserva la identidad histórica de Medicina, la recuperación ante respuestas inciertas y la validación de contexto infantil de Guardería. Integra paginación, firma por cuenta y autorización y auditoría de `main`.
+- Continuidad: [contratos, protecciones y pendientes por módulo](INTEGRACION_MODULOS.md#continuidad-en-refactorizacionmodulos-atencion).
 - Decisiones: D-02, D-24 y D-27. Se renumeran a D-25–D-31 las siete entradas del Frente C que colisionaban con D-17–D-23 de Admisión.
 - Verificación: control integrado y ensayos locales de Admisión, Guardería, DPI y transporte documental. Véase `VERIFICACION_CALIDAD.md`.
 - Rama: `refactorizacion/modulos-atencion`. Push: sin publicación. Destino eventual `origin/refactorizacion/modulos-atencion`.
