@@ -13,7 +13,8 @@ import { socialApi } from "./api/social-api";
 import { SocialEditorPage } from "./pages/SocialEditorPage";
 import { SocialListPage } from "./pages/SocialListPage";
 import { AppLayout } from "@/app/layouts/AppLayout";
-import { AuthProvider } from "@/modules/auth/AuthContext";
+import * as auth from "@/modules/auth/AuthContext";
+const { AuthProvider } = auth;
 
 const caps = Object.fromEntries(
   Object.keys(soloLectura).map((key) => [key, true]),
@@ -62,6 +63,15 @@ function mount(
   return router;
 }
 describe("Social: páginas propias", () => {
+
+  it("habilita la captura con la capacidad efectiva de gestionar fichas sociales", () => {
+    vi.spyOn(auth, "useCan").mockImplementation(
+      (accion, recurso) => accion === "gestionar" && recurso === "fichas_sociales",
+    );
+    mount("/beneficiarias/100/social/nueva", false, soloLectura);
+    expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeInTheDocument();
+  });
+
   it("la navegación de Social no muestra acciones de ficha inicial", () => {
     const router = createMemoryRouter(
       [

@@ -47,6 +47,11 @@
 - Coordinación de Medicina, con una asignación sintética de cinco minutos, anuló la segunda versión con 201. El profesional sin capacidad recibió 403 y una versión de registro incorrecta recibió 409. El archivo anulado devolvió 409, el anterior conservó su descarga con 200 y el historial conservó ambas versiones.
 - Quedan pendientes la auditoría de descarga y el recorrido de carga y versionado desde la interfaz. D-03 mantiene pendiente el almacenamiento institucional.
 
+## Capacidad de captura de Trabajo Social en React — 2026-12-09
+
+- El listado y el editor de Trabajo Social consumen la capacidad efectiva `gestionar:fichas_sociales` devuelta por sesión para mostrar captura, edición y confirmación. La autorización de ámbito y caso sigue en la API.
+- Pasaron 25 pruebas dirigidas de React, incluida la regresión del editor en un contexto de sólo lectura con la capacidad efectiva. Una prueba quedó omitida. Pasó el chequeo de tipos web. Falta repetir el recorrido de captura desde Chrome.
+
 ## Captura de ficha Legal desde Chrome — 2026-12-09
 
 - La cuenta de abogacía tenía `gestionar:fichas_legales` en la API, pero React mostraba el editor en solo lectura. El listado y editor de ficha Legal consumen ahora esa capacidad de sesión para las acciones de captura. El ámbito sigue comprobándose en el servidor.

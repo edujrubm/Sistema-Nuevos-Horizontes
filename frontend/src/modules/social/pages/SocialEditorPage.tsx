@@ -3,6 +3,7 @@ import { ApiError } from "@/shared/api/api-error";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { useCan } from "@/modules/auth/AuthContext";
 import { useCapacidades } from "@/app/capacidades";
 import {
   useAreaFicha,
@@ -34,9 +35,11 @@ export function SocialEditorPage() {
     return () => setArea("");
   }, [setArea]);
   const caps = useCapacidades();
+  const puedeGestionarFicha = useCan("gestionar", "fichas_sociales");
   const [page, setPage] = useState(0);
   const canEdit =
-    editor.draft && (editor.record ? caps.editarFicha : caps.crearFicha);
+    editor.draft &&
+    (puedeGestionarFicha || (editor.record ? caps.editarFicha : caps.crearFicha));
   const editable =
     canEdit && !editor.busy && !editor.conflict && !editor.uncertain;
   const errors =
@@ -96,7 +99,7 @@ export function SocialEditorPage() {
       back={`/beneficiarias/${beneficiariaId}/social`}
       editable={editable}
       canSave={canEdit}
-      canConfirm={caps.confirmarFicha}
+      canConfirm={caps.confirmarFicha || puedeGestionarFicha}
     >
       <FormErrorSummary
         errors={[...grouped].map(([field, messages]) => ({
