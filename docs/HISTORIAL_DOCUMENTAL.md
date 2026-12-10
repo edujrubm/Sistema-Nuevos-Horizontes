@@ -284,3 +284,10 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
   pruebas de rutas y reportes aprobadas.
 - Rama y publicación: `feat/reportes-institucionales`; trabajo local, sin
   commit ni push solicitado.
+
+## 2026-12-09 — Contexto profesional y error del catálogo clínico
+
+- Alcance: Medicina y Psicología toman `employeeId` de la sesión autenticada; ante error en el catálogo, muestran el motivo/reintento y bloquean el alta sin afectar la consulta de fichas existentes. No se cambió API, guard, permiso ni matriz institucional. La política de `GET /tipos-formulario` queda pendiente en D-32.
+- Verificación: `pnpm check` completo; manifiesto 55 válido y 5 pruebas de inventario aprobadas; API 43 suites/216 aprobadas y 8 omitidas; web 49 archivos/322 aprobadas y 3 omitidas; compilaciones API y web aprobadas. Las 4 suites clínicas dirigidas pasaron 25 pruebas.
+- Commits: código `c36630f`; documentación de evidencia y dependencia registrada en el commit que acompaña este cambio.
+- Rama y destino: `refactorizacion/modulos-atencion`; commits locales para revisión del Frente C, sin push ni fusión.

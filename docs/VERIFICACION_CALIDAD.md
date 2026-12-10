@@ -7,6 +7,12 @@
 - Backend: 43 suites aprobadas, tres omitidas; 216 pruebas aprobadas y ocho omitidas. Frontend: 49 archivos aprobados, tres omitidos; 318 pruebas aprobadas y tres omitidas.
 - Esta verificación cubre código y contratos automatizados; no acredita Neon ni cambia las dependencias institucionales abiertas de A, B y E.
 
+## Catálogo de formularios clínicos — 2026-12-09
+
+- Durante el login real de la cuenta sintética `qa.medico` en Docker, el contexto de sesión incluyó el identificador profesional. Sin embargo, `GET /api/v1/tipos-formulario` respondió 403; los logs locales confirman la ruta. El endpoint compartido no declara política de sesión ni permiso y el guard de Seguridad rechaza la ruta. No se modificó backend, permiso ni guard.
+- Medicina y Psicología ahora muestran el error del catálogo con acción de reintento. El alta no se abre ante error ni cuando no hay variantes disponibles; el panel mantiene su bloqueo de `Crear borrador` si los estados no están listos. Las fichas existentes siguen disponibles para consulta.
+- Resultado dirigido: cuatro suites de páginas de Medicina y Psicología aprobadas, 25 pruebas, cero fallos. Esto valida estados de interfaz bajo mocks; el flujo de captura real permanece bloqueado por la definición pendiente D-32 con Seguridad (Frente B).
+
 ## Recorrido reversible de Albergue en Docker — 2026-12-09
 
 - `test/albergue-neon.integration.cjs` admite `NH_ALBERGUE_DOCKER_TEST_URL_FILE`, limitado al PostgreSQL local de Frente C. Usa SYN-FI-003 como borrador rechazado y SYN-FI-002 como ficha confirmada por la semilla. Se conserva el modo de Neon aislado.

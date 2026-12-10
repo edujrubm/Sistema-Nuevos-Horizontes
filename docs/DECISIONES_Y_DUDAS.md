@@ -547,3 +547,12 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Confirmación (2026-12-08, usuario responsable): dentro de Guardería, la confirmación de Ficha Inicial queda reservada a coordinación. Personal operativo y digitalización pueden crear el borrador y consultar la ficha completa.
 - Pendientes: precisar los campos infantiles y resolver la consulta de responsables en el nuevo recorrido.
 - Dependencias: A debe publicar una búsqueda compatible con Neon y la proyección aprobada. B debe hacer cumplir el acceso por capacidad y limitar los niños al vínculo con la madre seleccionada. La instrucción no resuelve la transición documental de D-29.
+
+### D-32 — Autorización del catálogo de tipos de formularios de área
+
+- Estado: pendiente de definición con Seguridad (Frente B).
+- Fecha de registro: 2026-12-09.
+- Evidencia: en Docker local, la cuenta sintética `qa.medico` tiene `consultar:fichas_medicas`, pero `GET /api/v1/tipos-formulario` devolvió 403. El controlador no declara `@SoloSesion` ni `@RequierePermiso`, y `PermisosGuard` rechaza rutas protegidas sin política. Medicina y Psicología necesitan el catálogo para elegir variantes y confirmar si los estados permiten crear.
+- Opciones: (a) lectura de metadatos sólo con sesión autenticada; (b) permiso explícito por recurso/área y respuesta limitada a las variantes autorizadas. La opción elegida debe cubrir también las demás áreas consumidoras del endpoint.
+- Pregunta al responsable de B: ¿qué política debe usar este endpoint y debe filtrar tipos por las capacidades efectivas de cada cuenta?
+- Impacto: sin esa política, el catálogo devuelve 403 y las nuevas fichas clínicas no pueden iniciarse. C no agregará permisos, no abrirá la ruta ni usará catálogos locales para ocultar el rechazo.
