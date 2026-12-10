@@ -196,6 +196,37 @@ describe("Documentos funcionales", () => {
       ),
     );
   });
+
+  it("descarga la versión vigente como PDF sin exponer una URL permanente", async () => {
+    const objectUrl = vi.fn(() => "blob:documento-sintetico");
+    const revokeObjectUrl = vi.fn();
+    const originalUrl = globalThis.URL;
+    vi.stubGlobal("URL", {
+      ...originalUrl,
+      createObjectURL: objectUrl,
+      revokeObjectURL: revokeObjectUrl,
+    });
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    const pdf = new Blob(["%PDF-sintetico"], { type: "application/pdf" });
+    mocks.descargarDocumento.mockResolvedValueOnce(pdf);
+
+    try {
+      page();
+      await screen.findByText(doc.nombreDocumento);
+      fireEvent.click(screen.getByRole("button", { name: "Consultar" }));
+
+      await waitFor(() => expect(mocks.descargarDocumento).toHaveBeenCalledWith(doc.id));
+      expect(objectUrl).toHaveBeenCalledWith(pdf);
+      expect(anchorClick).toHaveBeenCalledOnce();
+      expect(revokeObjectUrl).not.toHaveBeenCalled();
+    } finally {
+      anchorClick.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("envía multipart y espera confirmación; no fuerza Content-Type JSON", async () => {
     await preparar();
     fireEvent.click(screen.getByRole("button", { name: "Guardar documento" }));
