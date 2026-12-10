@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Lecturas de coordinación por expediente en Docker — 2026-12-09
+
+- Sobre `e99774b`, cuatro cuentas sintéticas de coordinación iniciaron sesión a través del proxy de Vite. Medicina y Psicología consultaron el listado compartido con los tipos `MEDICINA_MUJER` y `PSICOLOGIA_MUJER`; Legal y Trabajo Social usaron sus listados propios.
+- Ocho solicitudes devolvieron HTTP 200. Cada coordinación recibió dos fichas en SYN-FI-001 y cero en SYN-FI-002. La prueba cubrió esos listados mediante HTTP. Quedan por verificar otras variantes, persistencia, confirmación y correcciones.
+
 ## Laboratorio Docker local del Frente C — 2026-12-09
 
 - PostgreSQL 16 en `nh-postgres-frente-c`, puerto local 5434. En `nh_frente_c_demo` se aplicaron los dos esquemas base y las 53 migraciones del plan oficial con detención ante errores. Se omitieron 025 y 029 conforme al manifiesto. La semilla oficial dejó 27 cuentas y cinco fichas de atención sintéticas antes del arranque.
