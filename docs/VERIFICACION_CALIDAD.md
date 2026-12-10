@@ -47,6 +47,11 @@
 - Coordinación de Medicina, con una asignación sintética de cinco minutos, anuló la segunda versión con 201. El profesional sin capacidad recibió 403 y una versión de registro incorrecta recibió 409. El archivo anulado devolvió 409, el anterior conservó su descarga con 200 y el historial conservó ambas versiones.
 - Quedan pendientes la auditoría de descarga y el recorrido de carga y versionado desde la interfaz. D-03 mantiene pendiente el almacenamiento institucional.
 
+## Captura y confirmación de Legal y Trabajo Social en Docker — 2026-12-09
+
+- Las cuentas profesionales asignadas crearon sus borradores (201). La confirmación incompleta devolvió 400 y la cuenta de la otra área recibió 403. Tras guardar el detalle sintético (200), ambas confirmaciones devolvieron 201.
+- PostgreSQL confirmó la firma de la cuenta profesional, la fecha de firma y exactamente un evento de transición de BORRADOR a CONFIRMADO por formulario. Las fichas sintéticas quedan en el laboratorio. Falta repetir el recorrido desde la interfaz de React.
+
 ## Correcciones personales de Legal y Trabajo Social en Docker — 2026-12-09
 
 - A través del proxy de Vite se comprobó la solicitud de Social y se reutilizó la solicitud pendiente sembrada de Legal. En ambos casos, la coordinación ajena recibió 403 al aprobar y la coordinación del área aprobó con 201.
