@@ -336,6 +336,38 @@ describe("Documentos funcionales", () => {
     expect(screen.getByLabelText("Ficha correspondiente")).toBeDisabled();
     expect(screen.getByLabelText("Motivo del cambio")).toBeRequired();
   });
+
+  it("envía una nueva versión con archivo, ficha y motivo de cambio", async () => {
+    const uploaded = new File(["%PDF-version-2"], "actualizacion.pdf", {
+      type: "application/pdf",
+    });
+    mocks.cargarDocumento.mockResolvedValueOnce({
+      ...doc,
+      id: "9007199254740994",
+      versionDocumento: 2,
+    });
+    page();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva versión" }));
+    fireEvent.change(screen.getByLabelText("Fecha del documento"), {
+      target: { value: "2026-12-09" },
+    });
+    fireEvent.change(screen.getByLabelText("Motivo del cambio"), {
+      target: { value: "Se adjunta copia legible" },
+    });
+    await userEvent.upload(screen.getByLabelText("Archivo PDF"), uploaded);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar documento" }));
+
+    await screen.findByText("Documento guardado correctamente.");
+    const [beneficiaryId, form] = mocks.cargarDocumento.mock.calls[0];
+    expect(beneficiaryId).toBe("100");
+    expect(form.get("documentoAnteriorId")).toBe(doc.id);
+    expect(form.get("formularioId")).toBe(doc.formularioId);
+    expect(form.get("motivoCambio")).toBe("Se adjunta copia legible");
+    expect(form.get("archivo")).toBeInstanceOf(File);
+    expect((form.get("archivo") as File).name).toBe("actualizacion.pdf");
+  });
+
   it("filtra en servidor y reinicia página", async () => {
     page();
     await screen.findByText(doc.nombreDocumento);
