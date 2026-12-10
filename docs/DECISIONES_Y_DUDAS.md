@@ -482,6 +482,7 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 
 - Fecha y responsable: 2026-12-09, usuario responsable del proyecto.
 - Resolución: Coordinación puede consultar todas las estancias de Albergue sin asignación individual. Listado, búsqueda, detalle e historial usan la capacidad existente `gestionar:estancias_albergue`.
+- Ampliación confirmada el 2026-12-09 por el usuario responsable: Coordinación consulta resumen general, movimientos y salidas pendientes de todas las estancias. Se aplican las capacidades vigentes de gestión de estancias y movimientos.
 - Pendiente: para el personal operativo, confirmar qué vínculo acredita la asignación y qué rutas y campos cubre `consultar:estancias_asignadas`.
 - Implementación: `src/modules/albergue/albergue.controller.ts`. El permiso de egreso conserva su política propia.
 

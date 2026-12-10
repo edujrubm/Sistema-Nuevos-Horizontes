@@ -11,9 +11,6 @@ const RUTAS = {
     "POST /api/v1/albergue/estancias/{id}/salidas-temporales",
     "POST /api/v1/albergue/estancias/{id}/retornos",
     "POST /api/v1/albergue/estancias/{id}/nacimientos",
-    "GET /api/v1/albergue/resumen",
-    "GET /api/v1/albergue/salidas-temporales/pendientes",
-    "GET /api/v1/albergue/movimientos",
     "GET /api/v1/albergue/estados",
   ],
   beneficiarias: [

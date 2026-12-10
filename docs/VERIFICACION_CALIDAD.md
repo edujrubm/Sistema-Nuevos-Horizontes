@@ -6,6 +6,8 @@
 - Sobre `19ae027`, la API compiló y arrancó. A través del proxy de React, la ruta de login respondió 200 y Secretaría recibió HTTP 200 al iniciar sesión y consultar Beneficiarias, países y borradores. Estas comprobaciones HTTP no cubren captura ni reapertura desde navegador.
 - Coordinación de Albergue inició sesión con HTTP 200 y recibió HTTP 403 en estancias e historial. Falta verificar la política por operación y estancia con Seguridad antes de habilitar esas lecturas.
 - Tras confirmar D-25, la API devolvió 200 para listado, detalle e historial, y 201 para búsqueda con Coordinación. Respondió 403 al trabajador en listado y a Secretaría en detalle, y 401 sin sesión en historial.
+- Con el frontend actualizado en 5176 y su proxy a la API de 3003, Coordinación recibió 200 en login, estancias e historial. Resumen, movimientos y salidas pendientes devolvieron 403. Pasaron 19 pruebas de React de Albergue en seis archivos.
+- Tras la ampliación confirmada, el proxy de Vite devolvió 200 a Coordinación en resumen, movimientos, salidas pendientes, estancias e historial. Para las mismas cinco rutas devolvió 403 al trabajador y 401 sin sesión. La compilación API y las tres pruebas del inventario aprobaron.
 - La ejecución y los datos de prueba se limitaron a Docker local.
 
 ## Integración local de main en módulos de atención — 2026-12-09
@@ -535,9 +537,9 @@ Cotejo de Swagger local del 2026-12-09. La tabla contiene 101 combinaciones úni
 | POST `/v1/albergue/estancias/:id/retornos` | AlbergueController.registrarRetorno | Denegada por defecto | **Cierre.** Intentar registrar el retorno de una estancia con salida temporal. |
 | POST `/v1/albergue/estancias/:id/egreso` | AlbergueController.registrarEgreso | confirmar_egreso:estancias_albergue, asignación vigente y estancia abierta sin salida temporal | **201.** Coordinación asignada egresa una estancia abierta sin salida pendiente. Repetir con personal asignado, coordinación sin asignación vigente y estancia con salida pendiente. Comprobar actor y evento único. |
 | POST `/v1/albergue/estancias/:id/nacimientos` | AlbergueController.registrarNacimiento | Denegada por defecto | **Cierre.** Intentar registrar un nacimiento en una estancia de prueba. |
-| GET `/v1/albergue/resumen` | AlbergueController.obtenerResumen | Denegada por defecto | **Cierre.** Consultar el resumen con datos sintéticos de distintos estados. |
-| GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | Denegada por defecto | **Cierre.** Consultar salidas pendientes con una salida abierta. |
-| GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | Denegada por defecto | **Cierre.** Consultar movimientos con una estancia que tenga eventos. |
+| GET `/v1/albergue/resumen` | AlbergueController.obtenerResumen | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
+| GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | gestionar:movimientos_albergue | **200** con Coordinación en Docker local. |
+| GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | gestionar:movimientos_albergue | **200** con Coordinación en Docker local. |
 | GET `/v1/albergue/estados` | AlbergueController.listarEstados | Denegada por defecto | **Cierre.** Consultar el catálogo de estados. |
 | GET `/v1/albergue/historial` | AlbergueController.historial | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
 | GET `/v1/beneficiarias` | BeneficiariasController.listar | consultar:perfil_compartido | **200.** Con capacidad de perfil compartido, paginar y comparar total y proyección básica. Sin sesión, 401 ya comprobado mediante `denegacion_por_defecto`. |

@@ -105,16 +105,19 @@ export class AlbergueController {
     return this.albergueService.registrarNacimiento(id, dto);
   }
   @Get("resumen")
+  @RequierePermiso("gestionar", "estancias_albergue")
   async obtenerResumen() {
     return this.albergueService.obtenerResumen();
   }
 
   @Get("salidas-temporales/pendientes")
+  @RequierePermiso("gestionar", "movimientos_albergue")
   async listarSalidasPendientes() {
     return this.albergueService.listarSalidasPendientes();
   }
 
   @Get("movimientos")
+  @RequierePermiso("gestionar", "movimientos_albergue")
   async listarMovimientos(
     @Query("pagina") pagina = "1",
     @Query("limite") limite = "20",
