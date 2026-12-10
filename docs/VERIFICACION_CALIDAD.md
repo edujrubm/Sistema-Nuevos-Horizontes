@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Confirmación de Psicología en Docker — 2026-12-09
+
+- Se intentó confirmar un borrador sintético de mujeres y otro de niñez con su autor y con una cuenta de coordinación ajena a la captura. Las cuatro solicitudes devolvieron HTTP 403. Ambos registros conservaron el estado BORRADOR, la versión 4 y la firma vacía.
+- El repositorio exige autoría y tiene validaciones de confirmación para Guardería, Legal, Social y Medicina. Psicología queda detrás de la denegación de variantes sin validación de contenido clínico. El plan mantiene esta confirmación pendiente. Falta acordar en D-04 la validación de cada variante antes de habilitarla.
+
 ## Guardado por autor y control de versiones en Docker — 2026-12-09
 
 - La cuenta sintética autora abrió y guardó un borrador de Psicología de mujeres y otro de niñez con HTTP 200. El guardado cambió la fecha, incrementó una vez la versión y conservó la autoría en PostgreSQL. La API devolvió 404 a otra área y 409 ante la versión anterior.
