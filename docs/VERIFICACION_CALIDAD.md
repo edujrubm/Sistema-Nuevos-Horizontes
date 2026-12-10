@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Escritura de paternidad con identidad conocida en Docker — 2026-12-09
+
+- Coordinación creó un vínculo legal sintético con HTTP 201 y editó el teléfono con 200. PostgreSQL confirmó el vínculo con el niño seleccionado y el incremento de versión. La versión anterior fue rechazada con 409.
+- El personal operativo recibió 403, el cruce de otro expediente 404 y el alta sin nombre 400. Este último caso y la reutilización o edición de identidades compartidas siguen pendientes de D-30.
+
 ## Responsables y paternidad de Guardería en Docker — 2026-12-09
 
 - Control integrado de la rama: inventario válido y cinco pruebas de migraciones aprobadas, tipos web correctos, 216 pruebas de API y 316 de React aprobadas, ocho y tres omitidas respectivamente. Compilaron API y web.
