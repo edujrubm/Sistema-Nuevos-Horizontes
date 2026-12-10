@@ -291,3 +291,10 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
 - Verificación: `pnpm check` completo; manifiesto 55 válido y 5 pruebas de inventario aprobadas; API 43 suites/216 aprobadas y 8 omitidas; web 49 archivos/322 aprobadas y 3 omitidas; compilaciones API y web aprobadas. Las 4 suites clínicas dirigidas pasaron 25 pruebas.
 - Commits: código `c36630f`; documentación de evidencia y dependencia registrada en el commit que acompaña este cambio.
 - Rama y destino: `refactorizacion/modulos-atencion`; commits locales para revisión del Frente C, sin push ni fusión.
+
+## 2026-12-09 — Prueba UI de nueva versión documental
+
+- Alcance: prueba de React que verifica el multipart de una segunda versión, con archivo, motivo, ficha y documento anterior. No sustituye la prueba real de Chrome ni decide almacenamiento institucional.
+- Verificación: suite `DocumentsPage.test.tsx`, 20 pruebas aprobadas; `git diff --check` limpio.
+- Commit: `ac6e8e1`.
+- Rama y destino: `refactorizacion/modulos-atencion`; cambio local para revisión, sin push ni fusión.

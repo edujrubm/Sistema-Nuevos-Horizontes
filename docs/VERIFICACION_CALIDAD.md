@@ -7,6 +7,11 @@
 - Backend: 43 suites aprobadas, tres omitidas; 216 pruebas aprobadas y ocho omitidas. Frontend: 49 archivos aprobados, tres omitidos; 318 pruebas aprobadas y tres omitidas.
 - Esta verificación cubre código y contratos automatizados; no acredita Neon ni cambia las dependencias institucionales abiertas de A, B y E.
 
+## Nueva versión documental desde React — 2026-12-09
+
+- La suite de `DocumentsPage` ahora envía una segunda versión con PDF sintético y verifica el multipart: conserva la ficha y el identificador del documento anterior, incluye el motivo del cambio y el archivo. La suite dirigida aprobó 20 pruebas.
+- Alcance: prueba de interfaz React con API simulada. El recorrido real en Chrome del versionamiento, descarga desde navegador y almacenamiento institucional privado siguen pendientes; no se consideran verificados por esta prueba.
+
 ## Catálogo de formularios clínicos — 2026-12-09
 
 - Durante el login real de la cuenta sintética `qa.medico` en Docker, el contexto de sesión incluyó el identificador profesional. Sin embargo, `GET /api/v1/tipos-formulario` respondió 403; los logs locales confirman la ruta. El endpoint compartido no declara política de sesión ni permiso y el guard de Seguridad rechaza la ruta. No se modificó backend, permiso ni guard.
