@@ -1,5 +1,11 @@
 # Verificación y calidad
 
+## Regresión PostgreSQL local del Frente C — 2026-12-10
+
+- `node --test test/admision-consolidada.integration.cjs` aprobó 4/4 escenarios en un contenedor PostgreSQL 16 efímero, instalado con el manifiesto y semillas sintéticas y eliminado al terminar. El bloque B.1 verificó el aislamiento del historial confirmado por área y la denegación de expedientes ajenos; no ejecutó escrituras autenticadas de Legal ni completa sus recorridos.
+- En `nh_frente_c_demo` (Docker local, puerto 5434), `test/medicina-neon.integration.cjs`, `test/albergue-neon.integration.cjs` y `test/guarderia-responsables-neon.integration.cjs` aprobaron 3/3. Cubrieron historial/cursor de Medicina, movimientos y egreso auditado de Albergue, y responsables versionados/auditados de Guardería. Las suites ejecutan sus cambios dentro de transacciones reversibles.
+- Ambas corridas usaron URLs temporales protegidas y datos ficticios; no consultaron ni escribieron en Neon. Estos resultados no verifican React, el control de acceso por todos los roles, documentos privados ni la integración de autenticación de `test/legal-orm.integration.cjs`.
+
 ## Proyección de área en Legal y lectura ORM de C — 2026-12-10
 - La consulta compartida autorizada de Psicología se ejecutó en el mismo Docker local con la cuenta sintética de coordinación: devolvió 2 fichas `PSICOLOGIA_MUJER`, ambas con `areaId` derivado. No ocurrió `42703`; la prueba fue de repositorio/SQL, no de React o HTTP.
 

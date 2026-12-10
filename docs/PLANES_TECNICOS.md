@@ -327,6 +327,7 @@ Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c46
 - [x] Psicología: la consulta compartida ya deriva el área desde `tipo_formulario`; repositorio/SQL devolvió dos fichas sintéticas en Docker local sin `42703` (evidencia en `VERIFICACION_CALIDAD.md`, 2026-12-10). La integración React y HTTP por rol sigue pendiente.
 - [ ] Psicología: resolver con A/B la proyección de la fotografía histórica de hijas e hijos en D-28.
 - [x] Alinear los listados propios de Medicina al esquema con el contrato aprobado en D-27. Consultas de solo lectura en refactor y tres variantes verificadas en laboratorio reversible. Sigue pendiente la autorización efectiva (D-25).
+- Regresión local 2026-12-10: el arnés efímero consolidado aprobó 4/4 escenarios; tres suites PostgreSQL reversibles en `nh_frente_c_demo` aprobaron Medicina, Albergue y responsables de Guardería (3/3). La cobertura y los límites se detallan en `VERIFICACION_CALIDAD.md`; no acredita recorridos HTTP de escritura de Legal ni integración completa React/API.
 - Criterio de avisos: **60 %** al comprobar la compatibilidad en Neon de los flujos propios sin dependencias, **80 %** al verificar los contratos con A/B y los accesos por rol y expediente, **100 %** al aprobar los recorridos completos, la auditoría y el control integrado. Ninguno de esos hitos se acredita todavía.
 
 

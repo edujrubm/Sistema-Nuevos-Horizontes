@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-10 — Regresión PostgreSQL local de Frente C
+
+- Alcance: se registró la regresión del arnés de esquema consolidado y las suites locales de Medicina, Albergue y responsables de Guardería.
+- Decisiones: ninguna nueva; no se aplicaron cambios de esquema ni se modificó Neon.
+- Verificación: `node --test test/admision-consolidada.integration.cjs` (4/4); pruebas PostgreSQL reversibles de Medicina, Albergue y responsables de Guardería en `nh_frente_c_demo` (3/3). Ver `VERIFICACION_CALIDAD.md` para cobertura y límites.
+- Rama: `refactorizacion/modulos-atencion`. Push previsto: `origin/refactorizacion/modulos-atencion`.
+- Pendientes: HTTP de escritura autenticado de Legal, recorrido integrado React/API y autorización completa por rol.
+
 ### 2026-12-10 — Verificación del listado compartido de Psicología
 
 - Alcance: se verificó la consulta SQL autorizada de `PSICOLOGIA_MUJER` con dos registros sintéticos y área derivada del tipo; se separó el pendiente de D-28 del problema de columna retirada.
