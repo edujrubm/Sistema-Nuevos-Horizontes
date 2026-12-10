@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  UseGuards,
   Get,
   Param,
   Patch,
@@ -16,9 +17,10 @@ import {
 } from "./dto/padre-guarderia.dto";
 import { GuarderiaPadresService } from "./guarderia-padres.service";
 import { RequierePermiso } from "../../seguridad/decorators/requiere-permiso.decorator";
-import { RequestAutenticado } from "../../seguridad/guards/jwt-auth.guard";
+import { JwtAuthGuard, RequestAutenticado } from "../../seguridad/guards/jwt-auth.guard";
 
 @Controller("v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres")
+@UseGuards(JwtAuthGuard)
 export class GuarderiaPadresController {
   constructor(private readonly service: GuarderiaPadresService) {}
   @Get()

@@ -8,15 +8,6 @@ import {
   TipoFichaMedica,
 } from '../views/medicina.responses';
 
-interface FichaMedicaRow extends Omit<
-  FichaMedica,
-  'datosGenerales' | 'familiaresDeclarados' | 'detalle'
-> {
-  datosGenerales: Record<string, unknown> | null;
-  familiaresDeclarados: Record<string, unknown>[];
-  detalle: Record<string, unknown>;
-}
-
 const CAMPOS_COMUNES = [
   'motivoConsulta',
   'historiaEnfermedadActual',
@@ -76,7 +67,9 @@ export class MedicinaRepository {
           b.id_beneficiaria::text AS "id",
           e.id_expediente::text AS "expedienteId",
           b.nombre,
-          b.cui,
+          (SELECT d.numero FROM new_horizons.documento_identificacion_beneficiaria d
+           WHERE d.beneficiaria_id=b.id_beneficiaria AND d.tipo_documento='DPI_CUI'
+           ORDER BY d.id LIMIT 1) AS cui,
           b.fecha_nac::text AS "fechaNacimiento"
         FROM new_horizons.beneficiaria b
         INNER JOIN new_horizons.expediente e
@@ -160,7 +153,7 @@ export class MedicinaRepository {
     filtroSujeto: string,
     parametros: [string, string | null, number],
   ): Promise<FichaMedica[]> {
-    const rows = await this.dataSource.query<FichaMedicaRow[]>(
+    const rows = await this.dataSource.query<FichaMedica[]>(
       `
         SELECT
           fa.id::text AS "id",
@@ -169,7 +162,11 @@ export class MedicinaRepository {
           fa.fecha_atencion AS "fechaAtencion",
           identidad.edad_a_la_atencion AS "edadAlAtender",
           fa.version,
-          fa.identidad_al_atender AS "identidadAlAtender",
+          jsonb_strip_nulls(jsonb_build_object(
+            'nombre', identidad.nombre,
+            'cui', CASE WHEN identidad.tipo_documento = 'DPI_CUI' THEN identidad.documento END,
+            'fecha_nacimiento', identidad.fecha_nac
+          )) AS "identidadAlAtender",
           fa.firmado_por_usuario_id::text AS "firmadoPorUsuarioId", fa.firmado_en AS "firmadoEn",
           jsonb_build_object(
             'id', profesional.id_empleado::text,
@@ -181,28 +178,18 @@ export class MedicinaRepository {
           ) AS "capturadoPor",
           fa.creado_en AS "creadoEn",
           fa.actualizado_en AS "actualizadoEn",
-          to_jsonb(dga) - 'formulario_id' AS "datosGenerales",
-          COALESCE(
-            (
-              SELECT jsonb_agg(to_jsonb(fd) - 'formulario_id' ORDER BY fd.id)
-              FROM new_horizons.familiar_declarado fd
-              WHERE fd.formulario_id = fa.id
-            ),
-            '[]'::jsonb
-          ) AS "familiaresDeclarados",
-          to_jsonb(cm) - 'formulario_id' - 'tipo' AS detalle
+          to_jsonb(cm) - 'formulario_id' AS detalle
         FROM new_horizons.formulario_area fa
         INNER JOIN new_horizons.consulta_medica cm
           ON cm.formulario_id = fa.id
-          AND cm.tipo = fa.tipo
         INNER JOIN new_horizons.v_identidad_formulario identidad
           ON identidad.formulario_id = fa.id
-        LEFT JOIN new_horizons.datos_generales_atencion dga
-          ON dga.formulario_id = fa.id
         INNER JOIN new_horizons.empleado profesional
           ON profesional.id_empleado = fa.profesional_id
+        INNER JOIN new_horizons.usuario cuenta_capturista
+          ON cuenta_capturista.id_usuario = fa.capturado_por
         INNER JOIN new_horizons.empleado capturista
-          ON capturista.id_empleado = fa.capturado_por
+          ON capturista.id_empleado = cuenta_capturista.id_empleado
         ${filtroSujeto}
         ORDER BY fa.id DESC
         LIMIT $3
@@ -213,16 +200,10 @@ export class MedicinaRepository {
     return rows.map((row) => this.presentarFicha(row));
   }
 
-  private presentarFicha(row: FichaMedicaRow): FichaMedica {
+  private presentarFicha(row: FichaMedica): FichaMedica {
     return {
       ...row,
       identidadAlAtender: this.toCamelCaseDeep(row.identidadAlAtender),
-      datosGenerales: row.datosGenerales
-        ? this.toCamelCaseDeep(row.datosGenerales)
-        : null,
-      familiaresDeclarados: this.toCamelCaseDeep(
-        row.familiaresDeclarados,
-      ) as Record<string, unknown>[],
       detalle: this.presentarDetalle(row.tipo, row.detalle),
     };
   }

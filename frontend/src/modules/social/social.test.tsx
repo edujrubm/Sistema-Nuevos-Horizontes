@@ -120,8 +120,9 @@ describe("Social: páginas propias", () => {
       .spyOn(socialApi, "save")
       .mockResolvedValue({ ...draft, version: 4 });
     mount();
-    await screen.findByLabelText("Composición familiar");
-    fireEvent.change(screen.getByLabelText("Composición familiar"), { target: { value: "Texto actualizado" } });
+    fireEvent.change(await screen.findByLabelText("Composición familiar"), {
+      target: { value: "Composición sintética modificada" },
+    });
     await userEvent.click(
       screen.getByRole("button", { name: "Guardar borrador" }),
     );
@@ -129,7 +130,7 @@ describe("Social: páginas propias", () => {
       expect(save).toHaveBeenCalledWith(
         "20",
         3,
-        expect.objectContaining({ dependenciaEconomica: null, composicionFamiliar: "Texto actualizado" }),
+        expect.objectContaining({ dependenciaEconomica: null, composicionFamiliar: "Composición sintética modificada" }),
         "2026-11-13T15:00:00.000Z",
         "1",
       ),
@@ -169,12 +170,19 @@ describe("Social: páginas propias", () => {
     mount();
     await screen.findByLabelText("Composición familiar");
     await userEvent.click(screen.getByRole("button", { name: "5 Cierre" }));
-    await userEvent.click(screen.getByRole("button", { name: "Revisar y confirmar" }));
     expect(confirm).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Confirmar definitivamente" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Revisar y confirmar" }),
+    );
+    expect(confirm).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirmar definitivamente" }),
+    );
     await waitFor(() => expect(confirm).toHaveBeenCalledWith("20", 3));
     expect(
-      await screen.findByText("Ficha confirmada"),
+      await screen.findByText(
+        "La información se muestra en modo de solo lectura.",
+      ),
     ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Adjuntar documento" }),
@@ -223,7 +231,7 @@ describe("Social: páginas propias", () => {
     );
   });
   it("un conflicto bloquea otro guardado y conserva el borrador local", async () => {
-    vi.spyOn(socialApi, "get").mockResolvedValue(draft);
+    const get = vi.spyOn(socialApi, "get").mockResolvedValue(draft);
     const save = vi.spyOn(socialApi, "save").mockRejectedValue(
       new ApiError({
         estado: 409,
@@ -245,6 +253,23 @@ describe("Social: páginas propias", () => {
       screen.getByRole("button", { name: "Guardar borrador" }),
     ).toBeDisabled();
     expect(save).toHaveBeenCalledTimes(1);
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      get.mockRejectedValueOnce(new Error("Sin conexión"));
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText("Texto sin perder")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+      get.mockResolvedValueOnce({ ...draft, version: 4, detalle: { composicionFamiliar: "Versión vigente" } });
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(screen.getByLabelText("Composición familiar")).toHaveValue("Versión vigente"));
+      expect(screen.queryByRole("button", { name: "Volver a intentar" })).not.toBeInTheDocument();
+      expect(save).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+    }
   });
   it("solo lectura no permite guardar", async () => {
     vi.spyOn(socialApi, "get").mockResolvedValue(draft);
@@ -262,8 +287,14 @@ describe("Social: páginas propias", () => {
       total: 1,
     });
     const router = mount("/beneficiarias/100/social", true);
-    await userEvent.click(await screen.findByRole("button", { name: "Continuar" }));
-    expect(router.state.location.pathname).toBe("/beneficiarias/100/social/20");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Continuar" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        "/beneficiarias/100/social/20",
+      ),
+    );
   });
   it("descarte exige motivo y envía la versión vigente", async () => {
     vi.spyOn(socialApi, "list").mockResolvedValue({
@@ -314,7 +345,9 @@ it("Social señala fecha y profesional inválidos sin enviar cambios", async () 
   fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
     target: { value: "0" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Guardar borrador" }),
+  );
   await waitFor(() =>
     expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute(
       "aria-invalid",

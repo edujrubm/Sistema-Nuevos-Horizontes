@@ -24,13 +24,11 @@ export class MovimientoAlbergue {
   })
   entrada!: Date | null;
 
-  @Column({
-    name: 'trabajador_asignado',
-    type: 'varchar',
-    length: 200,
-    nullable: true,
-  })
-  trabajadorAsignado!: string | null;
+  @Column({ name: 'usuario_asignado_id', type: 'bigint', nullable: true })
+  usuarioAsignadoId!: string | null;
+
+  @Column({ name: 'persona_externa_nombre', type: 'text', nullable: true })
+  personaExternaNombre!: string | null;
 
   @Column({
     name: 'destino',

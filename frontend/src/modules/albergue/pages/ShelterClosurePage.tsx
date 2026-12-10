@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import {
   closeShelterStay,
+  getShelterStay,
   listAllActiveStays,
   registerShelterBirth,
 } from "../api/albergue-api";
@@ -48,14 +49,48 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
     () => (staysQuery.data?.datos ?? []).filter((stay) => !stay.fechaEgreso),
     [staysQuery.data],
   );
+  const selectedStay = activeStays.find((stay) => stay.id === stayId);
   const egressMutation = useMutation({
     retry: false,
-    mutationFn: () => closeShelterStay(stayId, reason.trim()),
+    mutationFn: ({ id, motivo }: { id: string; motivo: string }) =>
+      closeShelterStay(id, motivo),
     onSuccess: async () => {
       setEgressConfirmation(false);
       setReason("");
       setStayId("");
       await queryClient.invalidateQueries({ queryKey: ["shelter"] });
+    },
+  });
+  const [egressStatus, setEgressStatus] = useState("");
+  const [egressCheckError, setEgressCheckError] = useState("");
+  const egressError = egressMutation.error;
+  const uncertainEgress =
+    egressError instanceof ApiError &&
+    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(
+      egressError.body.codigo,
+    );
+  const reviewEgress = useMutation({
+    retry: false,
+    mutationFn: getShelterStay,
+    onSuccess: async (estancia, id) => {
+      if (estancia.id !== id || (estancia.fechaEgreso !== null && !estancia.fechaEgreso)) {
+        setEgressCheckError("No se pudo verificar el estado de la estancia.");
+        return;
+      }
+      setEgressCheckError("");
+      setEgressConfirmation(false);
+      if (estancia.fechaEgreso) {
+        setStayId("");
+        setReason("");
+        setEgressStatus("La estancia ya está egresada.");
+      } else {
+        setEgressStatus("La estancia sigue activa. Revisa los datos antes de confirmar.");
+      }
+      await queryClient.invalidateQueries({ queryKey: ["shelter"] });
+      egressMutation.reset();
+    },
+    onError: (error) => {
+      setEgressCheckError(apiMessage(error) ?? "No se pudo consultar la estancia.");
     },
   });
   const birthMutation = useMutation({
@@ -87,7 +122,7 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
       ? "El DPI/CUI debe tener 13 dígitos."
       : undefined;
   const canRegisterBirth = Boolean(
-    stayId && name.trim() && birthDate && !birthDateError && !cuiError,
+    selectedStay && name.trim() && birthDate && !birthDateError && !cuiError,
   );
 
   return (
@@ -111,10 +146,28 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
           <span>{apiMessage(staysQuery.error) ?? "Inténtalo nuevamente."}</span>
         </div>
       ) : null}
+      {mode === "egreso" && uncertainEgress && (
+        <div className="alert warning" role="alert">
+          <strong>No se recibió confirmación del egreso.</strong>
+          {egressCheckError && <span>{egressCheckError}</span>}
+          <button
+            className="button secondary"
+            type="button"
+            disabled={reviewEgress.isPending}
+            onClick={() => {
+              const id = egressMutation.variables?.id;
+              if (id && !reviewEgress.isPending) reviewEgress.mutate(id);
+            }}
+          >
+            Consultar estado de la estancia
+          </button>
+        </div>
+      )}
+      {mode === "egreso" && egressStatus && <p role="status">{egressStatus}</p>}
       <section className="panel form-panel">
         <fieldset
           className="shelter-operation"
-          disabled={egressMutation.isPending || birthMutation.isPending}
+          disabled={egressMutation.isPending || birthMutation.isPending || (mode === "egreso" && uncertainEgress)}
         >
           {mode === "egreso" ? (
             <>
@@ -131,7 +184,9 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
                   value={stayId}
                   onChange={(event) => {
                     setStayId(event.target.value);
+                    setReason("");
                     setEgressConfirmation(false);
+                    egressMutation.reset();
                   }}
                   required
                 >
@@ -182,11 +237,15 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
                     className="button danger"
                     type="button"
                     disabled={
+                      !selectedStay ||
                       !reason.trim() ||
                       !egressConfirmation ||
                       egressMutation.isPending
                     }
-                    onClick={() => egressMutation.mutate()}
+                    onClick={() => {
+                      setEgressStatus("");
+                      egressMutation.mutate({ id: stayId, motivo: reason.trim() });
+                    }}
                   >
                     {egressMutation.isPending
                       ? "Finalizando…"
@@ -199,7 +258,7 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
                   <strong>Egreso registrado correctamente.</strong>
                 </div>
               ) : null}
-              {egressMutation.error ? (
+              {egressMutation.error && !uncertainEgress ? (
                 <div className="alert error" role="alert">
                   <strong>No fue posible registrar el egreso.</strong>
                   <span>
@@ -224,7 +283,13 @@ export function ShelterClosurePage({ mode = "egreso" }: { mode?: Panel }) {
                   value={stayId}
                   onChange={(event) => {
                     setStayId(event.target.value);
+                    setName("");
+                    setBirthDate("");
+                    setCui("");
+                    setGender("");
+                    setRecognized(false);
                     setBirthConfirmation(false);
+                    birthMutation.reset();
                   }}
                   required
                 >

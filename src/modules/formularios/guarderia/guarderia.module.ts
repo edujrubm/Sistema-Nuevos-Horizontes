@@ -1,3 +1,4 @@
+import { SeguridadModule } from "../../seguridad/seguridad.module";
 import { PadreNinoEntity } from "./entities/padre-nino.entity";
 import { GuarderiaPadresController } from "./guarderia-padres.controller";
 import { GuarderiaPadresService } from "./guarderia-padres.service";
@@ -31,6 +32,7 @@ import { GuarderiaService } from "./guarderia.service";
 import { GuarderiaRepository } from "./repositories/guarderia.repository";
 @Module({
   imports: [
+    SeguridadModule,
     FormularioExtensionesModule,
     FormularioSharedModule,
     TypeOrmModule.forFeature([

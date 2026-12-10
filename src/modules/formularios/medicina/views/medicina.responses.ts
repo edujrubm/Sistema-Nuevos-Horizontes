@@ -45,8 +45,6 @@ export interface FichaMedica {
   };
   creadoEn: string;
   actualizadoEn: string;
-  datosGenerales: Record<string, unknown> | null;
-  familiaresDeclarados: Record<string, unknown>[];
   detalle: Record<string, unknown>;
 }
 

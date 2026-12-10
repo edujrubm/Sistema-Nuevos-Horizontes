@@ -46,7 +46,18 @@ export const guarderiaApi = {
     );
     const child = children.datos.find((n) => n.ninoId === childId);
     if (!child?.inscrito) throw noEncontrado();
-    return { ...(await records.infantiles(childId, page, signal)), child };
+    const fichas = await records.infantiles(childId, page, signal);
+    if (
+      fichas.datos.some(
+        (ficha) =>
+          ficha.tipo !== "GUARDERIA" ||
+          ficha.ninoId !== child.ninoId ||
+          !("expedienteId" in ficha) ||
+          ficha.expedienteId !== child.expedienteId,
+      )
+    )
+      throw noEncontrado();
+    return { ...fichas, child };
   },
   get: async (id: string, beneficiaryId: string, signal?: AbortSignal) => {
     const [result, person] = await Promise.all([

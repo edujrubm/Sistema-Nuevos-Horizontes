@@ -68,6 +68,28 @@ it("no consulta fichas si el niño no está inscrito en la página autorizada de
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  { tipo: "GUARDERIA", ninoId: "101", expedienteId: "1", valido: true },
+  { tipo: "GUARDERIA", ninoId: "102", expedienteId: "1", valido: false },
+  { tipo: "GUARDERIA", ninoId: "101", expedienteId: "2", valido: false },
+  { tipo: "LEGAL", ninoId: "101", expedienteId: "1", valido: false },
+])("valida niño, expediente y tipo antes de mostrar el listado: %o", async ({ valido, ...ficha }) => {
+  const pagina = { total: 1, pagina: 1, limite: 25 };
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({
+      ...pagina,
+      datos: [{ ninoId: "101", inscrito: true, expedienteId: "1" }],
+    }))
+    .mockResolvedValueOnce(Response.json({ ...pagina, datos: [{ id: "20", ...ficha }] }));
+
+  const listado = guarderiaApi.list("100", "101", 1, 1);
+  if (valido) {
+    await expect(listado).resolves.toMatchObject({ ...pagina, datos: [{ id: "20" }] });
+  } else {
+    await expect(listado).rejects.toMatchObject({ codigo: "REGISTRO_NO_ENCONTRADO" });
+  }
+});
+
 it("consulta las rutas de catálogo existentes y no escribe datos", async () => {
   const requests = vi
     .spyOn(globalThis, "fetch")

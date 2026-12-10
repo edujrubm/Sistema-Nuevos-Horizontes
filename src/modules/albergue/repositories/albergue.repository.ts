@@ -5,8 +5,6 @@ import { MovimientoNino } from "../entities/movimiento-nino.entity";
 import { EventoAlbergue } from "../entities/evento-albergue.entity";
 import { BeneficiariaEntity, ExpedienteEntity } from "../../beneficiarias";
 import { NinoEntity } from "../../ninos";
-import { EstadoAlbergue } from "../entities/estado-albergue.entity";
-import { ILike } from "typeorm";
 import { ErrorApi } from "../../../common/errors/error-api";
 import {
   Injectable,
@@ -91,6 +89,7 @@ export class AlbergueRepository {
         const beneficiaria = await manager
           .getRepository(BeneficiariaEntity)
           .findOne({
+            select: { id: true },
             where: { id: dto.beneficiariaId },
             lock: { mode: "pessimistic_write" },
           });
@@ -107,6 +106,16 @@ export class AlbergueRepository {
           throw new ConflictException(
             "La beneficiaria requiere un expediente activo",
           );
+        const [inicial] = await manager.query<{ id: string }[]>(
+          `SELECT id_ficha_atencion::text AS id
+           FROM new_horizons.ficha_atencion
+           WHERE expediente_id=$1 AND tipo='INICIAL' AND estado='CONFIRMADA'
+           FOR SHARE`,
+          [expediente.id],
+        );
+        if (!inicial)
+          throw new ConflictException("El ingreso requiere una ficha inicial confirmada");
+
         // 2. Verificar que no tenga una estancia activa
         const estanciaActiva = await manager.findOne(ActivoAlbergue, {
           where: {
@@ -119,20 +128,7 @@ export class AlbergueRepository {
           throw new ErrorApi("ESTANCIA_ACTIVA_EXISTENTE");
         }
 
-        // 3. Consultar el estado Activo
-        const estados = await manager.getRepository(EstadoAlbergue).find({
-          where: { nombre: ILike("activo") },
-          order: { id: "ASC" },
-          take: 1,
-        });
-
-        if (estados.length === 0) {
-          throw new InternalServerErrorException(
-            "No existe el estado Activo en el catálogo de Albergue",
-          );
-        }
-
-        // 4. Obtener la fecha actual de Guatemala
+        // El ingreso se abre por fecha; el esquema deriva el estado de las fechas y movimientos.
         const fechaActual = await manager.query(
           `
         SELECT
@@ -146,12 +142,11 @@ export class AlbergueRepository {
           beneficiariaId: dto.beneficiariaId,
           fechaIngreso: fechaActual[0].fecha,
           fechaEgreso: null,
-          estadoAlbergueId: String(estados[0].id),
         });
 
         // 6. Guardar y devolver el registro
-        const guardada = await manager.save(estancia);
         const actor = await this.actor(manager);
+        const guardada = await manager.save(estancia);
         for (const ninoId of dto.ninoIds || []) {
           const [n] = await manager.query(
             `SELECT n.nino_id FROM new_horizons.nino n JOIN new_horizons.expediente e ON e.id_expediente=n.expediente_id WHERE n.nino_id=$1 AND e.beneficiaria_id=$2 AND n.activo=true FOR UPDATE OF n`,
@@ -198,13 +193,35 @@ export class AlbergueRepository {
     }
   }
 
+  /** Obtiene el nombre de presentación sin convertir texto libre en una cuenta interna. */
+  private async nombrePersonaAsignada(
+    manager: EntityManager,
+    usuarioId: string | null,
+    personaExterna: string | null,
+    exigirCuentaActiva = true,
+  ): Promise<string | null> {
+    if (personaExterna !== null) return personaExterna;
+    const [asignada] = await manager.query<{ nombre: string }[]>(
+      `SELECT e.nombre
+       FROM new_horizons.usuario u JOIN new_horizons.empleado e ON e.id_empleado=u.id_empleado
+       WHERE u.id_usuario=$1 AND (NOT $2::boolean OR u.activo)`,
+      [usuarioId, exigirCuentaActiva],
+    );
+    return asignada?.nombre ?? null;
+  }
+
   async registrarSalidaTemporal(
     estanciaId: string,
     dto: CrearSalidaTemporalDto,
-  ): Promise<MovimientoAlbergue> {
+  ) {
     if (!/^[1-9]\d*$/.test(estanciaId)) {
       throw new BadRequestException("El ID de la estancia no es válido");
     }
+
+    const personaExternaNombre = dto.personaExternaNombre?.trim() || null;
+    const usuarioAsignadoId = dto.usuarioAsignadoId || null;
+    if (Boolean(personaExternaNombre) === Boolean(usuarioAsignadoId))
+      throw new BadRequestException("Identifica a una persona interna o externa para la salida");
 
     return this.dataSource.transaction(async (manager) => {
       // 1. Bloquear la estancia para evitar operaciones simultáneas
@@ -236,6 +253,15 @@ export class AlbergueRepository {
         throw new ErrorApi("SALIDA_TEMPORAL_EXISTENTE");
       }
 
+      const trabajadorAsignado = await this.nombrePersonaAsignada(
+        manager,
+        usuarioAsignadoId,
+        personaExternaNombre,
+      );
+      if (!trabajadorAsignado)
+        throw new BadRequestException("La cuenta asignada no existe o no está activa");
+      await this.actor(manager);
+
       // 4. Registrar la salida con fecha y hora del servidor
       const insercion = await manager
         .getRepository(MovimientoAlbergue)
@@ -246,7 +272,8 @@ export class AlbergueRepository {
           salida: () => "CURRENT_TIMESTAMP",
           entrada: null,
           destino: dto.destino,
-          trabajadorAsignado: dto.trabajadorAsignado ?? null,
+          usuarioAsignadoId,
+          personaExternaNombre,
         })
         .returning("*")
         .execute();
@@ -258,7 +285,7 @@ export class AlbergueRepository {
           salida: row.salida,
           entrada: row.entrada,
           destino: row.destino,
-          trabajadorAsignado: row.trabajador_asignado,
+          trabajadorAsignado,
         },
       ];
 
@@ -283,7 +310,7 @@ export class AlbergueRepository {
             estanciaNinoId: estanciaNino.id,
             tipo: "SALIDA_TEMPORAL",
             destino: dto.destino,
-            responsable: dto.trabajadorAsignado,
+            responsable: trabajadorAsignado,
             registradoPor: await this.actor(manager),
           });
       }
@@ -295,11 +322,11 @@ export class AlbergueRepository {
         dto.destino,
         resultado[0].id,
       );
-      return resultado[0] as MovimientoAlbergue;
+      return resultado[0];
     });
   }
 
-  async registrarRetorno(estanciaId: string): Promise<MovimientoAlbergue> {
+  async registrarRetorno(estanciaId: string) {
     if (!/^[1-9]\d*$/.test(estanciaId)) {
       throw new BadRequestException("El ID de la estancia no es válido");
     }
@@ -337,6 +364,13 @@ export class AlbergueRepository {
         throw new ErrorApi("SALIDA_TEMPORAL_NO_EXISTENTE");
       }
 
+      const trabajadorAsignado = await this.nombrePersonaAsignada(
+        manager,
+        salidaPendiente.usuarioAsignadoId,
+        salidaPendiente.personaExternaNombre,
+        false,
+      );
+      await this.actor(manager);
       // 4. Registrar el retorno con la fecha y hora de PostgreSQL
       const actualizacion = await manager
         .getRepository(MovimientoAlbergue)
@@ -353,7 +387,7 @@ export class AlbergueRepository {
           salida: row.salida,
           entrada: row.entrada,
           destino: row.destino,
-          trabajadorAsignado: row.trabajador_asignado,
+          trabajadorAsignado,
         }),
       );
 
@@ -379,7 +413,7 @@ export class AlbergueRepository {
         "Retorno de beneficiaria",
         filas[0].id,
       );
-      return filas[0] as MovimientoAlbergue;
+      return filas[0];
     });
   }
 

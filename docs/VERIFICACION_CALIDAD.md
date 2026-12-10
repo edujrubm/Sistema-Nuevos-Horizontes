@@ -1,5 +1,227 @@
 # Verificación y calidad
 
+## Integración local de main en módulos de atención — 2026-12-09
+
+- `pnpm run check`: inventario de 55 migraciones, cinco pruebas de inventario, chequeo de tipos web, 216 pruebas del backend y 316 del frontend aprobadas y compilación de API y web. Se omitieron ocho pruebas del backend y tres del frontend que requieren configuración de integración.
+- Las pruebas adicionales de arquitectura, manejo de PDF, Admisión, Guardería y DPI registraron 14 aprobadas, con PostgreSQL 16 desechable para Admisión, Guardería y DPI. Los tres ensayos específicos de Neon (Albergue, responsables de Guardería e historiales de Medicina) quedaron omitidos.
+- Se verificó en React la autorización del transporte PDF, la conservación de una sesión renovada ante un 401 de una solicitud anterior y la recuperación ante respuestas inciertas. No se ejecutaron escrituras ni migraciones en ambientes compartidos.
+
+## Frente C — verificación de contexto en el listado de Guardería
+
+El cliente valida el tipo, el niño inscrito seleccionado y el expediente de todas las fichas que recibe. Se comprobó una respuesta válida y el rechazo de respuestas de otro niño, otro expediente y otra área. Pasaron 59 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor quedó omitida. Los rechazos de la API por rol o expediente siguen pendientes de D-25 y D-31.
+
+## Frente C — permisos de Ficha Inicial para Guardería
+
+En refactor de pruebas, con una consulta de solo lectura, sólo coordinación tenía habilitados `crear:ficha_inicial` y `confirmar:ficha_inicial`. Ninguno de los tres roles tenía `consultar:ficha_inicial` explícito. Coordinación y personal operativo tenían consulta del perfil compartido. D-31 confirma creación y consulta de todos los campos para los tres roles. La brecha queda registrada para A/B.
+
+## Frente C — alta incierta en Medicina
+
+Las pantallas de beneficiarias y niñez requieren consultar el listado tras perder la respuesta de un alta. La regresión de niñez comprobó que un fallo de consulta y el cierre del panel mantienen bloqueada una segunda creación. La consulta exitosa reabrió el acceso al listado sin repetir la escritura. Pasaron 14 pruebas dirigidas y el chequeo de tipos web con API simulada.
+
+## Frente C — guardado incierto en Medicina
+
+Los editores de beneficiarias y niñez mantienen la captura y bloquean el reenvío si falta la confirmación de guardado o la API informa un resultado incierto. La regresión en el editor de beneficiarias simuló ambos códigos y una recarga fallida antes de recuperar la versión vigente. Se comprobó que salió una sola escritura. Pasaron 13 pruebas dirigidas y el chequeo de tipos. La prueba de interfaz usó una API simulada.
+
+## Frente C — listados de Medicina compatibles con Neon
+
+- Regresión reproducible en `test/medicina-neon.integration.cjs`. En Neon aislado verificó paginación por cursor a través del servicio, separación de la ficha infantil, edad histórica, detalle clínico y capturista para las tres variantes, y ausencia de cabeceras y detalles de prueba tras el rollback. Para repetirla, compilar la API y ejecutar `node --test test/medicina-neon.integration.cjs` con `NH_MEDICINA_TEST_URL_FILE` apuntando al archivo privado del laboratorio con SYN-FI-004 confirmado, un niño vinculado y la cuenta sintética de coordinación médica.
+- Refactor de pruebas: las dos consultas de historial con cursor se ejecutaron en una transacción de solo lectura con un identificador vacío.
+
+Tras retirar los dos bloques de D-27, aprobaron las dos consultas de historial en refactor de pruebas en solo lectura. En Neon aislado, mujer, adolescente y niñez devolvieron la identidad histórica y el detalle clínico sintéticos y se comprobó la reversión. La API compiló y pasaron cinco pruebas de Medicina. La validación se hizo en repositorio. La autorización efectiva de los endpoints sigue pendiente de D-25.
+
+## Frente C — recarga e historiales de Medicina
+
+- Los editores de Medicina de beneficiarias y niñez mantienen el bloqueo hasta recuperar la versión vigente. La regresión de beneficiarias verificó que una consulta fallida conserva el borrador y una posterior lectura correcta lo reemplaza sin repetir la escritura. Pasaron 11 pruebas dirigidas y el chequeo de tipos web.
+- En refactor de pruebas, una transacción de solo lectura y un identificador sin registros confirmaron que las dos consultas mínimas de paciente se ejecutan. Los dos historiales fallaron con `42P01` por `new_horizons.datos_generales_atencion`. El reemplazo de ese bloque y el de familiares sigue pendiente de D-27.
+
+## Frente C — recuperación de paternidad en Guardería
+
+La interfaz conserva la captura si se pierde la respuesta de la escritura y exige consultar la paternidad del niño antes de desbloquear el formulario. La prueba simuló un primer fallo de consulta y luego la aparición del registro ya guardado. Se comprobó que la escritura salió una sola vez. Pasaron 55 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor quedó omitida. El alta real sigue pendiente de D-30.
+
+## Frente C — recuperación de responsables de Guardería
+
+El panel conserva la captura ante un conflicto o una respuesta perdida. Para reanudar el guardado consulta los responsables y recarga la ficha completa antes de levantar el bloqueo. La prueba simuló una consulta fallida seguida de la lectura del responsable ya guardado y comprobó que la escritura se envió una sola vez. Pasaron 54 pruebas y el chequeo de tipos. Una prueba con servidor quedó omitida.
+
+## Frente C — prueba reproducible de responsables de Guardería
+
+Aprobó `test/guarderia-responsables-neon.integration.cjs` con Neon aislado. Comprueba alta, edición, incremento de versión, rechazo de versión anterior, auditoría con motivo, expediente sintético ajeno y ámbito local ajeno. La reversión confirmó ausencia de ficha, responsable y auditoría de la prueba. Para reproducirla, compilar la API y ejecutar `node --test test/guarderia-responsables-neon.integration.cjs` con `NH_GUARDERIA_TEST_URL_FILE` apuntando al archivo privado de conexión del laboratorio. Requiere la cuenta de coordinación y los casos sintéticos SYN-FI-003 y SYN-FI-004, este último confirmado y vinculado a un niño. No acredita permisos de una sesión ni la integración React.
+
+## Frente C — alta incierta de fichas de Psicología
+
+Las variantes de mujeres y niñez bloquean otra creación cuando se pierde la respuesta del alta. La regresión de niñez comprobó el bloqueo tras un fallo al consultar el listado y al cerrar el panel. Una lectura exitosa volvió a mostrar el listado y no se reenvió el alta. Pasaron 16 pruebas dirigidas y el chequeo de tipos. La prueba usó una API simulada.
+
+## Frente C — respuesta de guardado incierta en Psicología
+
+Los editores de mujeres y niñez conservan la captura y bloquean nuevas escrituras si un guardado o una confirmación queda sin respuesta. La prueba dirigida del editor de mujeres simuló una respuesta perdida y una recarga fallida, seguida de la lectura exitosa de la ficha vigente sin otro guardado. Pasaron 15 pruebas de Psicología y el chequeo de tipos. Las pruebas usan una API simulada.
+
+## Frente C — recarga de Psicología y control integrado
+
+- Los editores de Psicología de mujeres y niñez mantienen el bloqueo de guardado hasta recuperar la versión vigente. La regresión de mujeres comprobó que el primer fallo de consulta conserva la captura y que la segunda lectura muestra la versión vigente sin repetir la escritura. Pasaron las 14 pruebas dirigidas y el chequeo de tipos.
+- Control integrado antes de esta prueba nueva: inventario de 44 migraciones y cinco pruebas aprobadas, backend 112 aprobadas y ocho omitidas, frontend 284 aprobadas, tres omitidas y una falla conocida del resumen de riesgo de Social (D-25). La compilación se ejecutó por separado y aprobó para API y web.
+
+## Frente C — estados del editor de Guardería
+
+El editor exige los códigos exactos `BORRADOR` para escritura de ficha y `CONFIRMADO` para el enlace de PDF. Dos pruebas comprobaron que estados desconocidos con esos sufijos conservan la lectura de ficha sin ofrecer esas operaciones. Pasaron 53 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor se omitió.
+
+## Frente C — recuperación del borrador de Guardería
+
+El botón de recuperación permanece operativo tras un conflicto de versión. La prueba simuló una lectura fallida que conservó el borrador y el bloqueo, y luego una lectura válida que mostró la ficha vigente sin otra escritura. El editor mantiene montadas las capturas auxiliares durante la consulta de una ficha ya abierta. Pasaron 51 pruebas de Guardería y el chequeo de tipos. Una prueba con servidor quedó omitida.
+
+## Frente C — recuperación del borrador de Legal
+
+Tras un conflicto, el botón de recarga permanece operativo fuera del formulario bloqueado. La prueba simuló una recarga fallida que conservó el texto y el bloqueo, seguida de una lectura exitosa de la versión vigente sin repetir el guardado. Pasaron 38 pruebas de Legal y el chequeo de tipos. Una prueba con servidor quedó omitida.
+
+## Frente C — recuperación del borrador de Trabajo Social
+
+La prueba de React verificó que al fallar la recarga después de un conflicto se conserva el texto local y el guardado sigue bloqueado. Una segunda recarga exitosa reemplazó el borrador con la versión vigente después de la confirmación de la usuaria. La suite de Social registró 23 aprobadas, una omitida y una falla conocida en el resumen de riesgo pendiente de D-25. Aprobó el chequeo de tipos.
+
+## Frente C — estados del editor de Legal
+
+El editor usa los códigos exactos `BORRADOR` y `CONFIRMADO` del catálogo verificado en refactor de pruebas. Las pruebas con códigos desconocidos que comparten esos sufijos comprobaron que el editor conserva la lectura y no ofrece acciones de escritura. Pasaron 38 pruebas de Legal, una se omitió por requerir servidor, y aprobó el chequeo de tipos. La prueba de permisos efectivos y persistencia en Neon sigue pendiente.
+
+## Frente C — estado de ficha en las cargas dirigidas de Documentos
+
+La consulta de solo lectura en refactor de pruebas confirmó los códigos `BORRADOR`, `CONFIRMADO` y `DESCARTADO`, y que la API usa `CONFIRMADO`. React exige ahora el código exacto. Las pruebas para Social y Guardería comprobaron que un valor de prueba con ese sufijo no habilita una carga dirigida. Pasaron 25 pruebas de Documentos y el chequeo de tipos. La persistencia de la carga sigue pendiente de D-29.
+
+## Frente C — recuperación de una anulación sin respuesta
+
+React bloquea nuevas escrituras documentales al perder la confirmación de una anulación. La comprobación consulta la versión exacta y actualiza el listado antes de levantar el bloqueo. La prueba simuló la pérdida de respuesta, un primer fallo de consulta y una segunda consulta que confirmó la anulación ya aplicada, sin repetir la escritura. Pasaron 23 pruebas de Documentos y el chequeo de tipos web. D-25 y D-29 siguen pendientes para verificar con Neon.
+
+## Frente C — doble confirmación de anulación documental
+
+Una prueba de React confirmó dos veces en el mismo ciclo y registró una sola solicitud de anulación al cliente simulado. Pasaron las 22 pruebas dirigidas de Documentos y el chequeo de tipos web. La comprobación del flujo de anulación con persistencia real permanece pendiente de D-25 y D-29.
+
+## Frente C — permisos locales de archivos PDF
+
+La API compiló y aprobó seis pruebas de Documentos. Se verificó con un PDF sintético que la carga conserva los bytes y crea el directorio y el archivo sin acceso para grupo u otros usuarios. La prueba usó almacenamiento temporal y un repositorio simulado. La medida se aplica al crear recursos nuevos. La conciliación del almacenamiento existente y la solución institucional siguen en el alcance de D-03.
+
+## Frente C — corrección de referencias legales en React
+
+La interfaz impide enviar una corrección de una referencia confirmada si elimina el destino o el motivo de la referencia, en concordancia con la validación existente del backend. La prueba de regresión ejercitó el botón y el envío del formulario con un destino compuesto por espacios. Pasaron 36 pruebas de Legal, una que requiere servidor quedó omitida y el chequeo de tipos web aprobó. Los permisos y la persistencia de las correcciones siguen sujetos a D-25.
+
+## Frente C — listados reales de Legal en refactor de pruebas
+
+- La base de refactor resolvió un área por cada tipo (`LEGAL` y `REFERENCIA_LEGAL`) y no tenía fichas de esos tipos para comprobar la edad histórica. En Neon aislado se probaron ambas variantes con borradores sintéticos: la vista `v_identidad_formulario` devolvió edad 25 para una atención inmediatamente anterior al cumpleaños en Guatemala y el área se resolvió por tipo. La reversión comprobó ausencia de los dos borradores.
+
+Se ejecutó `LegalRepository.list` para `LEGAL` y `REFERENCIA_LEGAL` en `nuevos_horizontes_refactor_pruebas_20261207`, en una transacción de solo lectura. Las dos variantes devolvieron `42703` por `form.area_id`. El cotejo de metadatos confirmó que los mapeos de detalle `ficha_legal` y `referencia_legal` no tienen columnas ausentes. La adaptación pendiente está en la cabecera de formulario, incluida la proyección histórica que consume el editor.
+
+## Frente C — contraste con Neon refactor de pruebas
+
+- Base de referencia `nuevos_horizontes_refactor_pruebas_20261207`, esquema `new_horizons`. La sesión se confirmó en solo lectura. El catálogo repitió las incompatibilidades del laboratorio para `beneficiaria.cui`, la cabecera compartida de formularios, los contadores de Psicología y las referencias antiguas de Documentos, Evolución y Paternidad. Los vínculos normalizados de esos módulos están presentes.
+- Se observaron el índice parcial de correo activo de 045, la tabla de permiso interno de 046 y su trigger de purga habilitado. No apareció una tabla de historial de migraciones en los esquemas visibles a la cuenta. Los objetos observados acreditan efectos de esquema; falta conciliar nombres y hashes aplicados según D-01.
+- `pnpm run check:migrations` aprobó el inventario de 44 migraciones y las cinco pruebas. El verificador registró `NO_VERIFICADO` para la BD porque se ejecutó sin un registro de aplicación.
+- En el laboratorio aislado, la prueba reversible previa de responsables de Guardería aprobó edición, conflicto por versión anterior, motivo de auditoría y reversión. Las consultas de esta ronda en refactor no escribieron datos.
+
+## Frente C — escritura de paternidad en Guardería
+
+En una transacción reversible de Neon aislado, el alta por el repositorio devolvió `42703` al escribir `padre_nino.nombre`. La lectura normalizada posterior mantuvo el mismo total. Pasaron ocho pruebas del componente React con API simulada, incluida una que envía un vínculo sin nombre. D-30 registra la diferencia entre D-11 y los requisitos de la identidad normalizada, así como el alcance de una corrección de datos compartidos.
+
+## Frente C — responsables de Guardería con el esquema de Neon
+
+La API compiló. En una transacción reversible de Neon aislado se preparó una ficha sintética de Guardería y se verificaron consulta vacía, captura, consulta posterior, versión y auditoría del responsable. El repositorio rechazó un expediente ajeno y un área distinta en el contexto local. La reversión dejó la ficha sintética ausente. La prueba no acredita los permisos efectivos de una cuenta autenticada.
+
+## Frente C — listado de niñez de Guardería en Neon
+
+- El repositorio devolvió los dos niños de un expediente sintético en dos páginas de una fila, con el mismo total y sin repetir identificadores. La transacción fue de solo lectura. El laboratorio no tiene fichas confirmadas de Guardería para completar la consulta de una inscripción real.
+- Comparación de metadatos TypeORM con Neon: las columnas mapeadas de `nino`, `ficha_guarderia` y `guarderia_responsable` existen. La cabecera compartida aún mapea `formulario_area.area_id` e `identidad_al_atender`, retiradas por 042. El listado de niñez usa una selección explícita para comprobar la inscripción y evita esas columnas. El listado de fichas hidrata la cabecera completa y requiere alinear la proyección histórica y el área con los demás consumidores.
+
+## Frente C — autenticación de fichas y referencias de Legal
+
+La API compiló y arrancó con Neon aislado en solo lectura. Se comprobaron 12 rechazos HTTP 401 en seis operaciones propias de Legal, cada una sin sesión y con token inválido. La suite dirigida de interfaz aprobó 35 pruebas y omitió una prueba que requiere servidor. Quedan pendientes la persistencia de fichas y referencias sobre el esquema vigente, la autorización por expediente y las rutas del motor compartido.
+
+## Frente C — autenticación de Guardería
+
+La API compiló y arrancó con Neon aislado en solo lectura. Ocho operaciones de perfiles, fichas, paternidad y responsables devolvieron 16 rechazos HTTP 401 esperados al probarlas sin sesión y con token inválido. La comprobación cubre los controladores propios de Guardería. Siguen pendientes el acceso por expediente y rol, la persistencia de responsables y los accesos a través del motor común.
+
+## Frente C — cambio de estancia en egresos y nacimientos
+
+Las pruebas verificaron que al cambiar de estancia se limpia el motivo de egreso o la captura de nacimiento y se exige confirmar nuevamente. Pasaron las 18 pruebas dirigidas de Albergue y el chequeo de tipos. El registro de nacimiento se repitió en Chrome con HTTP 201 y vínculos a expediente y estancia comprobados en Neon aislado. Se cerró el caso sintético al finalizar.
+
+## Frente C — cambio de estancia en el formulario de salida
+
+- La prueba de React confirmó que al seleccionar otra estancia se limpian el destino y la persona asignada, y que el registro queda deshabilitado hasta volver a capturarlos. Pasaron 17 pruebas de Albergue y el chequeo de tipos. Se repitió en Chrome el recorrido autorizado de salida con cuenta interna y retorno, con dos HTTP 201 y dos revisiones comprobadas en Neon aislado. La estancia sintética se egresó al finalizar.
+
+## Frente C — estado de búsqueda del ingreso de Albergue
+
+- La prueba con una respuesta pendiente confirma que al repetir la búsqueda se retiran la selección, los resultados previos y la acción de ingreso. El campo vuelve a habilitarse cuando responde la consulta. Pasaron las 16 pruebas dirigidas de Albergue y el chequeo de tipos web. La prueba de React usa el cliente de Admisión simulado; el endpoint real aún depende del Frente A.
+
+## Frente C — filtros y paginación del historial de Albergue
+
+- Segunda ronda en Chrome: tras preparar y cerrar otra estancia sintética, Neon contabilizó 23 eventos. React mostró 20 en la primera página, tres en la segunda y restauró los mismos 20 al volver. Las solicitudes observadas devolvieron HTTP 200.
+- `pnpm run typecheck:web` y `pnpm run build:web` finalizaron correctamente.
+
+- Chrome con cuenta sintética, Nest y Neon aislado: React mostró los 17 eventos del laboratorio y mantuvo deshabilitada la página siguiente para un límite de 20. El filtro Nacimiento mostró únicamente el evento sintético esperado. Las solicitudes observadas devolvieron HTTP 200.
+- Repositorio en Neon aislado y en una instantánea de solo lectura: al usar un límite de dos, las dos primeras páginas devolvieron filas sin identificadores repetidos y el mismo total de 17. La navegación entre dos páginas desde el navegador quedó sin verificar, pues el laboratorio no superaba el límite de 20 de React.
+
+## Frente C — asignación interna de Albergue desde React
+
+- Chrome, Nest y Neon aislado: coordinación registró una salida con una cuenta interna sintética y confirmó el retorno. Ambas escrituras devolvieron HTTP 201. PostgreSQL conservó el identificador de la cuenta interna, el nombre de persona externa nulo, los tiempos y las dos revisiones de auditoría. La estancia sintética se egresó al finalizar.
+- Suite Jest de backend: 25 suites aprobadas y tres omitidas, 112 pruebas aprobadas y ocho omitidas. Las pruebas en el navegador se ejecutaron por separado.
+
+## Frente C — nacimiento de Albergue desde React
+
+En Chrome una cuenta sintética de coordinación seleccionó una estancia preparada, completó el formulario de nacimiento y confirmó el registro. Nest respondió HTTP 201 y React mostró el mensaje de éxito. En Neon aislado se verificó el vínculo del niño sintético con la estancia y con el expediente de la beneficiaria. Se cerró la estancia mediante el repositorio y se comprobó el egreso del acompañante. Los registros sintéticos permanecen en el laboratorio.
+
+## Frente C — salida temporal y retorno de Albergue desde React
+
+Chrome, Nest y Neon aislado. Con una cuenta sintética de coordinación y una estancia preparada por el repositorio, se registró una salida temporal con destino y persona externa identificada. React mostró la salida pendiente. Al confirmar el retorno, desapareció del listado de pendientes. Las dos escrituras devolvieron HTTP 201. Se verificó en PostgreSQL un movimiento con ambos tiempos y dos revisiones auditadas. La estancia sintética se egresó al finalizar la prueba.
+
+## Frente C — egreso de Albergue desde React
+
+Se preparó una estancia activa por el repositorio sobre una ficha sintética ya confirmada en Neon aislado. En Chrome, la cuenta de coordinación eligió la estancia, indicó el motivo, confirmó el egreso y vio el mensaje de éxito. Nest devolvió HTTP 201. Una consulta posterior comprobó la fecha de egreso y la revisión de auditoría con ese motivo. La estancia sintética terminó egresada en el laboratorio. Esta prueba cubre el egreso desde React a partir de una estancia preparada.
+
+La regresión del egreso con respuesta perdida simula una consulta de estado fallida seguida de una respuesta que confirma el cierre de la misma estancia. Verifica que el formulario conserve el motivo mientras el resultado siga pendiente y que sólo se envíe una solicitud de egreso. Pasaron las 19 pruebas de React de Albergue en seis archivos y `pnpm run typecheck:web`. La pérdida de respuesta se simuló en la prueba de React.
+
+## Frente C — ingreso de Albergue desde React
+
+Con Chrome, Nest y Neon aislado, la cuenta sintética de coordinación inició sesión y abrió el formulario de ingreso. Al buscar por nombre, `POST /api/v1/beneficiarias/buscar-coincidencias` respondió HTTP 500. La misma consulta TypeORM, ejecutada en solo lectura, confirmó `42703` por `beneficiaria.cui`, incluso al buscar sólo por nombre. La interfaz no llegó a seleccionar la ficha ni a enviar una solicitud de ingreso.
+
+## Frente C — autenticación de Hoja Evolutiva
+
+- API compilada y arrancada con Neon aislado en solo lectura. Consulta, creación, corrección e historial de revisiones devolvieron ocho rechazos esperados con `401 AUTENTICACION_REQUERIDA` al probar cada ruta sin sesión y con token inválido.
+- La API pública todavía usa `entrada_evolutiva.formulario_id`, retirado por 040. Quedan pendientes el contrato de filtros y captura, la identidad del actor y la autorización efectiva por expediente y área de D-25. Los rechazos HTTP verifican exclusivamente el requisito de sesión.
+
+## Frente C — persistencia documental en Neon
+
+En la base aislada y en solo lectura se ejecutaron tres consultas del repositorio actual. Contexto falló con `42703` por `f.area_id`, listado por `d.formulario_id` y versiones por `formulario_id`. El catálogo PostgreSQL confirma que `documento_area` requiere `expediente_id` y `area_id`, y que ya no contiene `formulario_id`. La adaptación del contrato público y de la pantalla se registra en D-29.
+
+## Frente C — compatibilidad de Psicología
+
+- Neon aislado, transacción de solo lectura: el listado del repositorio compartido falló en ambas variantes con `42703`, columna `formulario_area.area_id`. Coordinar la adaptación del repositorio compartido con los frentes consumidores antes de certificar las rutas.
+- El registro de Psicología de niñez coincide con las columnas de su detalle. El registro de Psicología de mujeres y React aún aceptan los dos contadores que 041 retiró. La vista de la fotografía histórica distingue faltante de cero. La proyección de interfaz queda en D-28.
+- Pruebas dirigidas de React y contrato clínico: 16 aprobadas en cinco archivos. Estas pruebas no ejecutan el listado compartido en Neon.
+
+## Frente C — revalidación de Social y Documentos
+
+- Descarga PDF: compilación de API aprobada y cinco pruebas de backend aprobadas. La prueba nueva verifica una sola lectura de metadatos, comprobación del formulario de esa misma lectura, entrega de bytes idénticos y rechazo de un archivo alterado del mismo tamaño. Usa un PDF sintético local y dependencias de persistencia controladas. La autorización efectiva por expediente sigue pendiente de D-25.
+
+- Frontend completo en `67eb54a`: 272 pruebas aprobadas, una fallida y tres omitidas. La falla de Social sigue siendo la ausencia de «Pendiente de catálogo» en el listado. La expectativa sigue activa; su resolución depende del contrato de consulta y proyección de D-25.
+- Documentos: `pnpm --dir frontend exec vitest run src/modules/documentos` aprobó 21 pruebas en dos archivos. `node --test test/documentos-arquitectura.unit.cjs` aprobó cuatro comprobaciones, incluidas la exclusión de claves privadas de la respuesta pública y la restricción de la consulta de inscripción cuando falta el identificador del niño.
+- La suite histórica `test/zzz-documentos-unificados.integration.cjs` usa rutas sin sesión y una beneficiaria fija. Para usarla como evidencia de autorización en Neon aislado, se requiere una cuenta sintética autenticada y un expediente propio del laboratorio. Las pruebas anteriores no certifican descarga por expediente ni permisos efectivos de área.
+
+## Frente C — transiciones de Albergue y consultas de área — 2026-12-08
+
+- Neon aislado actualizado con 045/046. Se verificaron el índice parcial de correo activo y la tabla de permiso interno de descarte. No se aplicaron cambios al ambiente de referencia.
+- Albergue: `test/albergue-neon.integration.cjs` sobre el laboratorio actualizado. Rechazó ingreso sin ficha confirmada, duplicado y egreso con salida pendiente; registró asignación externa e interna, retornos y egreso; comprobó dos registros de auditoría de la estancia y revirtió los datos sintéticos. También verificó rollback tras un ingreso con niño ajeno, rechazo de dos asignaciones simultáneas en el mismo cuerpo y rechazo de retorno posterior al egreso. Pasaron las 15 pruebas de frontend de Albergue. La prueba de duplicado es secuencial.
+- Nacimientos de Albergue en Neon aislado. La prueba de integración aprobó el vínculo con expediente y estancia, el rechazo de fecha futura y duplicado, el cierre de la estancia del menor al egresar y la consulta del evento en el historial. Los datos de esta prueba se revirtieron.
+- Concurrencia de Albergue en Neon aislado. En cada par de solicitudes simultáneas de ingreso, salida y retorno, dos conexiones independientes produjeron un éxito y un rechazo de negocio esperado. Se comprobaron dos revisiones de auditoría de movimientos y se egresó la estancia sintética. El caso se conservó en el laboratorio para contrastarlo desde React.
+- Chrome con React, Nest y Neon aislado. La cuenta sintética de coordinación inició sesión y el historial mostró la estancia sintética egresada. Las tres respuestas observadas de login y Albergue fueron HTTP 200. La escritura desde la interfaz y las restricciones por estancia quedan sin verificar.
+- Guardería: en Neon aislado se probó lectura de la identidad normalizada, dos páginas de resultados y rechazo del cruce de expediente. Rollback comprobado. No se cambiaron las escrituras.
+- Social: el resumen de base ejecutó en Neon aislado, conservó el CUI enmascarado y el valor nulo de riesgo sin catálogo; se verificó el rollback del documento sintético. La prueba del resumen en la interfaz sigue fallando y conserva su expectativa.
+- Medicina: dos suites y cinco pruebas unitarias aprobadas. Se comprobó la consulta mínima de paciente, pero el listado en Neon todavía falla con `42P01` en el bloque retirado de datos generales. El uso del bloque de familiares retirado también sigue pendiente de D-27.
+- Arranque real en Neon aislado y solo lectura: Swagger respondió `200`, y nueve rutas de Albergue, Medicina y Social devolvieron los 18 rechazos esperados con `401` ante falta de sesión o token inválido. Las pruebas no confirman permisos por expediente o área.
+- Control integrado de la ronda antes del último ajuste de Swagger: backend 112 pruebas aprobadas y ocho omitidas; frontend 272 aprobadas, una fallida en Social y tres omitidas. Compilación de API y frontend aprobada por separado. La prueba adicional de asignación interna forma parte de las 15 de Albergue comunicadas arriba.
+
+## Frente C — línea base y primeras correcciones — 2026-12-08
+
+- Línea base en `e5c465f`, anterior a los cambios. Inventario de 44 migraciones válido, cinco pruebas de inventario aprobadas, typecheck web aprobado y backend con 112 aprobadas y ocho omitidas. El frontend repitió las 23 fallas previas: 13 Legal, cinco Social y cinco Guardería, con 248 aprobadas y tres omitidas.
+- Neon de referencia en solo lectura: se observó el índice de correo activo de 045 y, de 046, la tabla de permiso interno y el trigger habilitado de descarte. Son efectos observados, no un registro retrospectivo de ejecución conforme a D-01. No se aplicaron migraciones.
+- Evolución (`547fe6e`): prueba transaccional en `nh_validacion_aislada` con seis entradas de Social de fecha idéntica, otra área y otro expediente. Se devolvieron las cinco esperadas con desempate descendente por ID. El rollback dejó cero entradas de la prueba.
+- Documentos (`2ef5391`): API compilada con 14 respuestas `401 AUTENTICACION_REQUERIDA` para siete rutas, probadas sin token y con token inválido. Pasaron 21 pruebas de frontend, incluida la sesión en carga y descarga de PDF. Descargar como usuario autorizado y denegar por expediente ajeno siguen **NO VERIFICADO**.
+- Suites dirigidas: Legal 18/18 y Guardería 15/15. Se ajustaron las interacciones a los controles actuales. Se mantuvieron verificaciones de guardado, versión, confirmación, descarte y ausencia de acciones sin capacidades. Social 11/12: el listado actual no presenta el resumen de riesgo pendiente de catálogo que tenía antes de `031baa7`. La prueba conserva esa expectativa mientras se resuelve el contrato de consulta con A/B.
+- Control integral posterior: typecheck web e inventario aprobados; backend 112 aprobadas y ocho omitidas; frontend 271 aprobadas, una fallida (resumen Social) y tres omitidas. El control se detuvo antes de compilar.
+- Compilaciones de API y frontend ejecutadas por separado y aprobadas. Los recorridos de React a Neon por rol, las escrituras de formularios y la autorización por expediente siguen pendientes.
+
 ## A.1 — acciones de estado en el perfil de Beneficiarias
 
 - `npm --prefix frontend run typecheck`: aprobado.

@@ -150,7 +150,10 @@ describe("Guardería: vistas propias", () => {
     const discardButton = await screen.findByRole("button", {
       name: "Descartar borrador",
     });
-    expect(screen.getByText("GUARDERIA")).toBeVisible();
+    expect(screen.getByText("Guardería", { selector: "td" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Volver al expediente" }),
+    ).toHaveAttribute("href", "/beneficiarias/100");
     expect(
       screen.queryByRole("link", { name: "Ficha social" }),
     ).not.toBeInTheDocument();
@@ -195,6 +198,11 @@ describe("Guardería: vistas propias", () => {
     fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
       target: { value: "0067" },
     });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Guardar borrador" }),
+      ).toBeEnabled(),
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "Guardar borrador" }),
     );
@@ -257,8 +265,9 @@ describe("Guardería: vistas propias", () => {
   it("conserva false al guardar datos de salud", async () => {
     const save = vi.spyOn(guarderiaApi, "save").mockResolvedValue(draft);
     mount();
-    await screen.findByLabelText("Número de ficha");
-    fireEvent.change(screen.getByLabelText("Número de ficha"), { target: { value: "Ficha actualizada" } });
+    fireEvent.change(await screen.findByLabelText("Número de ficha"), {
+      target: { value: "SYN-20" },
+    });
     await userEvent.click(
       screen.getByRole("button", { name: "5 Escolaridad y salud" }),
     );
@@ -284,19 +293,44 @@ describe("Guardería: vistas propias", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "5 Escolaridad y salud" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Revisar y confirmar" }));
     expect(confirm).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Confirmar definitivamente" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Revisar y confirmar" }),
+    );
+    expect(confirm).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirmar definitivamente" }),
+    );
     await waitFor(() => expect(confirm).toHaveBeenCalledWith("20", 3));
     expect(
-      await screen.findByText("Ficha confirmada"),
+      await screen.findByText(
+        "La información se muestra en modo de solo lectura.",
+      ),
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Guardar borrador" }),
     ).not.toBeInTheDocument();
   });
+  it.each(["NO_BORRADOR", "NO_CONFIRMADO"])(
+    "conserva la lectura sin habilitar edición ni PDF para el estado %s",
+    async (estado) => {
+      vi.mocked(guarderiaApi.get).mockResolvedValueOnce({
+        ...draft,
+        expedienteId: "10",
+        estado,
+        detalle: { numeroFicha: "Ficha sintética de consulta" },
+      });
+      mount();
+      await screen.findByText("Ficha sintética de consulta");
+
+      expect(screen.queryByRole("button", { name: "Guardar borrador" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Revisar y confirmar" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Adjuntar PDF" })).not.toBeInTheDocument();
+    },
+  );
+
   it("bloquea otro guardado tras un conflicto sin perder el borrador", async () => {
-    vi.spyOn(guarderiaApi, "save").mockRejectedValue(
+    const save = vi.spyOn(guarderiaApi, "save").mockRejectedValue(
       new ApiError({
         estado: 409,
         codigo: "VERSION_DESACTUALIZADA",
@@ -318,6 +352,30 @@ describe("Guardería: vistas propias", () => {
       ).toBeDisabled(),
     );
     expect(screen.getByText("Sin perder")).toBeVisible();
+
+    const get = vi.mocked(guarderiaApi.get);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      const consultas = get.mock.calls.length;
+      get.mockRejectedValueOnce(new Error("Sin conexión"));
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(consultas + 1));
+      expect(await screen.findByText("Sin perder")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+      get.mockResolvedValueOnce({
+        ...draft,
+        expedienteId: "10",
+        version: draft.version + 1,
+        detalle: { ...draft.detalle, numeroFicha: "Versión vigente" },
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(screen.getByLabelText("Número de ficha")).toHaveValue("Versión vigente"));
+      expect(screen.queryByRole("button", { name: "Volver a intentar" })).not.toBeInTheDocument();
+      expect(save).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+    }
   });
 });
 
@@ -339,7 +397,9 @@ it("marca los campos de cabecera inválidos y conserva el texto sin enviar la pe
   fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
     target: { value: "0" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Guardar borrador" }),
+  );
   await waitFor(() =>
     expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute(
       "aria-invalid",

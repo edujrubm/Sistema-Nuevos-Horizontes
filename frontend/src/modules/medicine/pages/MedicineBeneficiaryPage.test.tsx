@@ -1,3 +1,4 @@
+import { ApiError } from "@/shared/api/api-error";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -193,6 +194,40 @@ describe("MedicineBeneficiaryPage", () => {
       ),
     );
   });
+
+  it.each(["VERSION_DESACTUALIZADA", "RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"])(
+    "conserva el texto si falla la recarga tras %s",
+    async (codigo) => {
+      apiMocks.updateAreaForm.mockRejectedValueOnce(new ApiError({
+        estado: codigo === "VERSION_DESACTUALIZADA" ? 409 : 0,
+        codigo,
+        mensaje: "Conflicto",
+        errores: [],
+        idSolicitud: "no-disponible",
+      }));
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Continuar" }));
+      fireEvent.click(await screen.findByRole("button", { name: /motivo y HEA/i }));
+      const campo = () => screen.getByRole("textbox", { name: /motivo de consulta/i });
+      fireEvent.change(campo(), { target: { value: "Captura local sintética" } });
+      fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+      const recargar = await screen.findByRole("button", { name: "Recargar versión" });
+
+      apiMocks.getAreaForm.mockRejectedValueOnce(new Error("Sin conexión"));
+      fireEvent.click(recargar);
+      await waitFor(() => expect(apiMocks.getAreaForm).toHaveBeenCalledTimes(2));
+      expect(campo()).toHaveValue("Captura local sintética");
+      expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+      apiMocks.getAreaForm.mockResolvedValueOnce({
+        data: { ...areaForm, version: 3, detalle: { motivoConsulta: "Versión vigente" } },
+      });
+      fireEvent.click(recargar);
+      await waitFor(() => expect(campo()).toHaveValue("Versión vigente"));
+      expect(screen.queryByRole("button", { name: "Recargar versión" })).not.toBeInTheDocument();
+      expect(apiMocks.updateAreaForm).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("permite elegir explícitamente la variante adolescente al crear", async () => {
     apiMocks.listAreaForms.mockResolvedValue({

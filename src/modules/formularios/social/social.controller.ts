@@ -1,11 +1,12 @@
 import { FormularioSharedService } from "../shared/formulario-shared.service";
 import { SoloSesion } from "../../seguridad/decorators/solo-sesion.decorator";
-import { RequestAutenticado } from "../../seguridad/guards/jwt-auth.guard";
-import { Controller, Get, Param, Query, Req } from "@nestjs/common";
+import { JwtAuthGuard, RequestAutenticado } from "../../seguridad/guards/jwt-auth.guard";
+import { Controller, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
 import { ParseBigIntIdPipe as BigintIdPipe } from "../../../common/pipes/parse-bigint-id.pipe";
 import { ListaDto } from "../../../common/dto/pagina.dto";
 import { SocialService } from "./social.service";
 
+@UseGuards(JwtAuthGuard)
 @Controller("v1")
 export class SocialController {
   constructor(

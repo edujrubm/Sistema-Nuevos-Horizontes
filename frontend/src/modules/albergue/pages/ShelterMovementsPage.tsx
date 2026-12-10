@@ -33,7 +33,7 @@ export function ShelterMovementsPage() {
   const [stayId, setStayId] = useState("");
   const [destination, setDestination] = useState("");
   const [worker, setWorker] = useState("");
-  const [leftAlone, setLeftAlone] = useState(false);
+  const [personaInterna, setPersonaInterna] = useState(false);
   const [ninoIds, setNinoIds] = useState<string[]>([]);
   const [returnCandidate, setReturnCandidate] =
     useState<PendingTemporaryExit>();
@@ -57,14 +57,16 @@ export function ShelterMovementsPage() {
     mutationFn: () =>
       createTemporaryExit(stayId, {
         destino: destination.trim(),
-        trabajadorAsignado: leftAlone ? "Salió sola" : worker.trim(),
+        ...(personaInterna
+          ? { usuarioAsignadoId: worker.trim() }
+          : { personaExternaNombre: worker.trim() }),
         ninoIds,
       }),
     onSuccess: async () => {
       setStayId("");
       setDestination("");
       setWorker("");
-      setLeftAlone(false);
+      setPersonaInterna(false);
       setNinoIds([]);
       await queryClient.invalidateQueries({ queryKey: ["shelter"] });
     },
@@ -80,10 +82,13 @@ export function ShelterMovementsPage() {
   const destinationError = destination.trim()
     ? undefined
     : "El destino es obligatorio.";
-  const workerError =
-    !leftAlone && !worker.trim()
-      ? "La trabajadora o el trabajador asignado es obligatorio."
-      : undefined;
+  const workerError = personaInterna
+    ? /^[1-9]\d*$/.test(worker.trim())
+      ? undefined
+      : "Ingresa el identificador de la cuenta interna."
+    : worker.trim()
+      ? undefined
+      : "El nombre de la persona externa es obligatorio.";
   const selectedStay = activeStays.find((stay) => stay.id === stayId);
   const children = selectedStay?.acompanantes ?? [];
   const loadError = staysQuery.error ?? pendingQuery.error;
@@ -124,6 +129,10 @@ export function ShelterMovementsPage() {
                     (stay) => stay.id === event.target.value,
                   );
                   setStayId(event.target.value);
+                  setDestination("");
+                  setWorker("");
+                  setPersonaInterna(false);
+                  createMutation.reset();
                   setNinoIds(
                     selectedStay?.acompanantes?.map((child) => child.id) ?? [],
                   );
@@ -149,26 +158,29 @@ export function ShelterMovementsPage() {
                 onChange={(event) => setDestination(event.target.value)}
                 required
               />
+              <SelectField
+                label="Tipo de persona asignada"
+                value={personaInterna ? "interna" : "externa"}
+                onChange={(event) => {
+                  setPersonaInterna(event.target.value === "interna");
+                  setWorker("");
+                }}
+              >
+                <option value="externa">Persona externa</option>
+                <option value="interna">Persona interna</option>
+              </SelectField>
               <TextField
-                label="Trabajadora o trabajador asignado"
+                label={
+                  personaInterna
+                    ? "Identificador de cuenta interna"
+                    : "Nombre de la persona externa"
+                }
                 value={worker}
-                maxLength={200}
+                maxLength={personaInterna ? 19 : 200}
                 error={worker && workerError ? workerError : undefined}
                 onChange={(event) => setWorker(event.target.value)}
-                disabled={leftAlone}
-                required={!leftAlone}
+                required
               />
-              <label className="shelter-checkbox">
-                <input
-                  type="checkbox"
-                  checked={leftAlone}
-                  onChange={(event) => {
-                    setLeftAlone(event.target.checked);
-                    if (event.target.checked) setWorker("");
-                  }}
-                />{" "}
-                Salió sola
-              </label>
               {children.length > 0 ? (
                 <fieldset className="shelter-children-selector">
                   <legend>¿Quiénes salen con la beneficiaria?</legend>
@@ -220,7 +232,7 @@ export function ShelterMovementsPage() {
                 className="button primary"
                 type="button"
                 disabled={
-                  !stayId ||
+                  !selectedStay ||
                   Boolean(destinationError) ||
                   Boolean(workerError) ||
                   createMutation.isPending

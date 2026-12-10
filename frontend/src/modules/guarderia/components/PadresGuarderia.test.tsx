@@ -174,6 +174,33 @@ it.each(["VERSION_DESACTUALIZADA", "RESULTADO_OPERACION_INCIERTO"])(
     ).toHaveValue(padre.nombre);
   },
 );
+it("conserva la captura si falla la consulta después de perder la respuesta", async () => {
+  vi.mocked(padresApi.crear).mockRejectedValueOnce(new ApiError({
+    estado: 0,
+    codigo: "RESPUESTA_NO_RECIBIDA",
+    mensaje: "Sin confirmación",
+    errores: [],
+    idSolicitud: "no-disponible",
+  }));
+  render(<PadresGuarderia {...props()} />);
+  const nombre = screen.getByRole("textbox", { name: "Nombre del padre" });
+  await userEvent.type(nombre, padre.nombre);
+  await userEvent.click(screen.getByRole("button", { name: "Guardar datos del padre" }));
+  const consultar = await screen.findByRole("button", { name: "Consultar registro vigente" });
+  expect(screen.getByRole("button", { name: "Cancelar captura del padre" })).toBeDisabled();
+
+  vi.mocked(padresApi.listar).mockRejectedValueOnce(new Error("Sin conexión"));
+  await userEvent.click(consultar);
+  await waitFor(() => expect(consultar).toBeEnabled());
+  expect(nombre).toHaveValue(padre.nombre);
+  expect(screen.getByRole("button", { name: "Guardar datos del padre" })).toBeDisabled();
+
+  vi.mocked(padresApi.listar).mockResolvedValueOnce({ datos: [padre], total: 1, pagina: 1, limite: 20 });
+  await userEvent.click(consultar);
+  await screen.findByText(/consulta actualizada/i);
+  expect(screen.getByRole("button", { name: "Editar Carlos ficticio" })).toBeEnabled();
+  expect(padresApi.crear).toHaveBeenCalledTimes(1);
+});
 it("solo lectura no ofrece captura y muestra biológico o legal", async () => {
   vi.mocked(padresApi.listar).mockResolvedValue({
     datos: [padre],

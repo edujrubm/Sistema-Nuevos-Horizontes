@@ -15,28 +15,27 @@ export function useLegalEditor(
   reference: boolean,
 ) {
   const navigate = useNavigate();
-  const query = consultaDesdeQuery(
-    useQuery({
-      queryKey: [
-        "legal",
-        "beneficiaria",
-        beneficiaryId,
-        "ficha",
-        reference,
-        id,
-      ],
-      queryFn: ({ signal }) =>
-        id
-          ? legalApi.get(id, reference, signal, beneficiaryId)
-          : Promise.resolve(null),
-      enabled: Boolean(id),
-      retry: false,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    }),
-  );
+  const remoteQuery = useQuery({
+    queryKey: [
+      "legal",
+      "beneficiaria",
+      beneficiaryId,
+      "ficha",
+      reference,
+      id,
+    ],
+    queryFn: ({ signal }) =>
+      id
+        ? legalApi.get(id, reference, signal, beneficiaryId)
+        : Promise.resolve(null),
+    enabled: Boolean(id),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const query = consultaDesdeQuery(remoteQuery);
   const [record, setRecord] = useState<Ficha>();
   const [detail, setDetail] = useState<Record<string, unknown>>({});
   const [attention, setAttention] = useState("");
@@ -57,8 +56,8 @@ export function useLegalEditor(
     setCorrection(false);
   }, [query.datos]);
   const state = record?.estadoCodigo ?? record?.estado ?? "";
-  const draft = !record || state.endsWith("BORRADOR");
-  const confirmed = state.endsWith("CONFIRMADO");
+  const draft = !record || state === "BORRADOR";
+  const confirmed = state === "CONFIRMADO";
   const conflict =
     error instanceof ApiError && error.body.codigo === "VERSION_DESACTUALIZADA";
   // Una respuesta incierta no permite repetir una escritura que pudo guardarse.
@@ -113,7 +112,8 @@ export function useLegalEditor(
       locked.current ||
       conflict ||
       uncertain ||
-      (confirm && (!record || dirty))
+      (confirm && (!record || !draft || dirty)) ||
+      (!confirm && !draft && !(reference && confirmed && correction))
     )
       return;
     locked.current = true;
@@ -166,7 +166,8 @@ export function useLegalEditor(
       setBusy(false);
     }
   }
-  function reload() {
+  async function reload() {
+    if (locked.current || remoteQuery.isFetching) return;
     if (
       dirty &&
       !window.confirm(
@@ -174,8 +175,14 @@ export function useLegalEditor(
       )
     )
       return;
+    const result = await remoteQuery.refetch();
+    if (!result.isSuccess || !result.data) return;
+    setRecord(result.data);
+    setDetail(result.data.detalle);
+    setDirty(false);
+    setCorrection(false);
+    setReason("");
     setError(undefined);
-    query.recargar();
   }
   return {
     ...query,

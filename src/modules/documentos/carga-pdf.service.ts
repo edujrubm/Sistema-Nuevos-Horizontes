@@ -59,8 +59,8 @@ export class CargaPdfService {
     const sha256 = createHash("sha256").update(archivo.buffer).digest("hex");
     let archivoCreado = false;
     try {
-      await mkdir(directory, { recursive: true });
-      const handle = await open(path, "wx");
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      const handle = await open(path, "wx", 0o600);
       archivoCreado = true;
       try {
         await handle.writeFile(archivo.buffer);

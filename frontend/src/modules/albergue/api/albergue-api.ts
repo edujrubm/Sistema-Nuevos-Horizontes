@@ -44,7 +44,8 @@ export interface CreateShelterStayInput {
 
 export interface CreateTemporaryExitInput {
   destino: string;
-  trabajadorAsignado: string;
+  usuarioAsignadoId?: string;
+  personaExternaNombre?: string;
   ninoIds?: string[];
 }
 
@@ -164,6 +165,12 @@ export function registerShelterReturn(estanciaId: string) {
   return apiRequest(`/albergue/estancias/${estanciaId}/retornos`, {
     method: "POST",
   });
+}
+
+export function getShelterStay(estanciaId: string) {
+  return apiRequest<Pick<ShelterStay, "id" | "fechaEgreso">>(
+    `/albergue/estancias/${estanciaId}`,
+  );
 }
 
 export function closeShelterStay(estanciaId: string, motivo: string) {

@@ -20,6 +20,11 @@ describe('MedicinaRepository', () => {
 
     const fichas = await repository.listarFichasBeneficiaria('10', 20);
 
+    expect(query.mock.calls[0][0]).not.toMatch(/datos_generales_atencion|familiar_declarado/);
+    expect(fichas[0].identidadAlAtender).toEqual({ fechaNacimiento: '2009-01-01' });
+    expect(fichas[0]).not.toHaveProperty('datosGenerales');
+    expect(fichas[0]).not.toHaveProperty('familiaresDeclarados');
+
     expect(fichas[0].detalle).toEqual(
       expect.objectContaining({
         antecedentesImportancia: 'importancia',
@@ -74,8 +79,6 @@ function crearFila(id: string, tipo: TipoFichaMedica) {
     capturadoPor: { id: '1', nombre: 'Profesional de prueba' },
     creadoEn: '2026-10-28T12:00:00.000Z',
     actualizadoEn: '2026-10-28T12:00:00.000Z',
-    datosGenerales: null,
-    familiaresDeclarados: [],
     detalle: {
       motivo_consulta: 'consulta',
       nombre_responsable_declarado: 'Responsable',

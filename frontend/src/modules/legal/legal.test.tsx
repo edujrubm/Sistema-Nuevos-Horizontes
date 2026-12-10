@@ -167,22 +167,45 @@ describe("Legal: formularios y rutas propias", () => {
   });
   it("muestra cuatro secciones y confirma solo después de guardar y revisar", async () => {
     vi.spyOn(legalApi, "get").mockResolvedValue(record);
+    const save = vi
+      .spyOn(legalApi, "save")
+      .mockResolvedValue({ ...record, version: 2 });
     const confirm = vi
       .spyOn(legalApi, "confirm")
-      .mockResolvedValue({ ...record, estado: "CONFIRMADO", version: 2 });
+      .mockResolvedValue({ ...record, estado: "CONFIRMADO", version: 3 });
     mount("/beneficiarias/100/legal/12");
-    await screen.findByLabelText("Demandado");
+    fireEvent.change(await screen.findByLabelText("Demandado"), {
+      target: { value: "Parte sintética modificada" },
+    });
     await userEvent.click(
       screen.getByRole("button", { name: "4 Diligenciamiento" }),
     );
     expect(
       screen.queryByRole("button", { name: "Siguiente página" }),
     ).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Revisar y confirmar" }));
+    expect(
+      screen.getByRole("button", { name: "Revisar y confirmar" }),
+    ).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Guardar borrador" }),
+    );
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Revisar y confirmar" }),
+      ).toBeEnabled(),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Revisar y confirmar" }),
+    );
     expect(confirm).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Confirmar definitivamente" }));
-    await waitFor(() => expect(confirm).toHaveBeenCalledWith("12", false, 1));
-    await screen.findByText("Ficha confirmada");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirmar definitivamente" }),
+    );
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith("12", false, 2));
+    await screen.findByText(
+      "La información se muestra en modo de solo lectura.",
+    );
   });
   it("no ofrece escrituras sin capacidades", async () => {
     vi.spyOn(legalApi, "get").mockResolvedValue(record);
@@ -195,9 +218,27 @@ describe("Legal: formularios y rutas propias", () => {
       screen.queryByRole("button", { name: "Revisar y confirmar" }),
     ).not.toBeInTheDocument();
   });
+  it.each(["NO_BORRADOR", "NO_CONFIRMADO"])(
+    "mantiene en solo lectura una referencia con el estado desconocido %s",
+    async (estado) => {
+      vi.spyOn(legalApi, "get").mockResolvedValue({
+        ...record,
+        tipo: "REFERENCIA_LEGAL",
+        estado,
+        detalle: { destino: "Entidad sintética", motivoReferencia: "Prueba" },
+      });
+      mount("/beneficiarias/100/referencias/12", true);
+      await screen.findByText("Entidad sintética");
+
+      expect(screen.queryByRole("button", { name: "Guardar borrador" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Revisar y confirmar" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Iniciar corrección" })).not.toBeInTheDocument();
+    },
+  );
+
   it("bloquea guardar después de un conflicto y conserva el texto", async () => {
-    vi.spyOn(legalApi, "get").mockResolvedValue(record);
-    vi.spyOn(legalApi, "save").mockRejectedValue(
+    const get = vi.spyOn(legalApi, "get").mockResolvedValue(record);
+    const save = vi.spyOn(legalApi, "save").mockRejectedValue(
       new ApiError({
         estado: 409,
         codigo: "VERSION_DESACTUALIZADA",
@@ -218,6 +259,27 @@ describe("Legal: formularios y rutas propias", () => {
     expect(
       screen.getByRole("button", { name: "Guardar borrador" }),
     ).toBeDisabled();
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      get.mockRejectedValueOnce(new Error("Sin conexión"));
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText("Texto local")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+
+      get.mockResolvedValueOnce({
+        ...record,
+        version: 2,
+        detalle: { demandadoNombreDeclarado: "Versión vigente" },
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      await waitFor(() => expect(screen.getByLabelText("Demandado")).toHaveValue("Versión vigente"));
+      expect(screen.queryByRole("button", { name: "Volver a intentar" })).not.toBeInTheDocument();
+      expect(save).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+    }
   });
   it("permite corregir referencias confirmadas con motivo", async () => {
     vi.spyOn(legalApi, "get").mockResolvedValue({
@@ -253,6 +315,32 @@ describe("Legal: formularios y rutas propias", () => {
       ),
     );
   });
+  it("impide enviar una corrección que elimina el destino de la referencia", async () => {
+    vi.spyOn(legalApi, "get").mockResolvedValue({
+      ...record,
+      tipo: "REFERENCIA_LEGAL",
+      estado: "CONFIRMADO",
+      detalle: { destino: "Entidad sintética", motivoReferencia: "Prueba" },
+    });
+    const save = vi.spyOn(legalApi, "save");
+    mount("/beneficiarias/100/referencias/12", true);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Iniciar corrección" }),
+    );
+    fireEvent.change(screen.getByLabelText("Motivo de la corrección"), {
+      target: { value: "Corrección documentada" },
+    });
+    const destino = screen.getByLabelText(/destino/i);
+    fireEvent.change(destino, { target: { value: "   " } });
+
+    expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+    expect(screen.getByText("Completa el destino y el motivo de la referencia.")).toBeVisible();
+    const form = destino.closest("form");
+    if (!form) throw new Error("Formulario de referencia no encontrado");
+    fireEvent.submit(form);
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it("conserva el motivo cuando falla el descarte desde el listado", async () => {
     vi.spyOn(legalApi, "list").mockResolvedValue({
       datos: [record],
@@ -495,7 +583,9 @@ it("señala la cabecera inválida sin perder el borrador ni enviar una petición
     await screen.findByLabelText("Identificador del profesional"),
     { target: { value: "0" } },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Guardar borrador" }),
+  );
   await waitFor(() =>
     expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute(
       "aria-invalid",

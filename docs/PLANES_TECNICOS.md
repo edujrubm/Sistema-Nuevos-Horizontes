@@ -19,7 +19,7 @@ reparto y pueden intercambiarse sin cambiar las reglas aprobadas.
 | --- | --- | --- | --- |
 | A. Admisión | Usuario y asistente de este chat | Beneficiarias, Ficha Inicial, catálogos, contratos y pantallas de admisión. | Usa el contexto y las políticas de Seguridad; acordar contratos antes de modificar archivos comunes. |
 | B. Seguridad | Julio Tzicap | Sesiones, autorización, cuentas y auditoría de seguridad. | Publicar una interfaz compartida para A y los demás módulos; no acoplar a roles por nombre. |
-| C. Módulos de atención | Por asignar tras A/B | Medicina, Psicología, Legal, Social, Guardería, Albergue y evolución. | Pueden inventariarse en paralelo; integrar escrituras y autorización al disponer de A/B. |
+| C. Módulos de atención | Equipo de este chat, nombre del responsable pendiente de confirmación | Medicina, Psicología, Legal, Social, Guardería, Albergue, Documentos y Evolución. | Pueden inventariarse en paralelo; integrar escrituras y autorización al disponer de A/B. |
 | D. Reportes | Por asignar o en paralelo | Consolidado, MINGOB y listado anual de Ficha Inicial. | Contrastar con A y migraciones; D-06/D-14 delimitan indicadores pendientes. |
 | E. Datos y operación | Responsable compartido | Migraciones, semillas, almacenamiento, despliegue, respaldo y restauración. | Coordinar cambios de esquema con todos; D-01, D-03 y D-07. |
 | F. Integración y aceptación | Ambos | Pruebas cruzadas, matrices por rol y recorridos institucionales. | Acompaña todas las entregas y cierra después de A-E. |
@@ -310,9 +310,31 @@ El trabajo está en la copia local de `Sistema-Nuevos-Horizontes`, rama `main`, 
 
 ### C. Áreas, Guardería, Albergue y documentos
 
+Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c465f`. Responsable operativo: equipo de este chat. La identificación nominal está pendiente de confirmación.
+
+- [x] Ejecutar la línea base anterior al cambio y verificar en solo lectura efectos de 045/046 en Neon de referencia. Evidencia en `VERIFICACION_CALIDAD.md`.
+- [x] Exigir sesión en las cuatro operaciones públicas de Evolución. Ocho rechazos esperados comprobados con Nest y Neon aislado. El contrato de persistencia y la autorización efectiva siguen pendientes.
+- [x] Sustituir el vínculo obsoleto de la lectura interna de Evolución para Social. Neon aislado comprueba orden, límite y separación por área/expediente; commit `547fe6e`.
+- [x] Proteger la entrada a Documentos con la sesión existente y adaptar el transporte PDF; commit `2ef5391`. La separación de permisos por operación y expediente sigue pendiente.
+- [x] Exigir sesión en las seis operaciones del controlador de Legal. Se verificaron 12 rechazos HTTP 401. Quedan pendientes los recorridos autenticados con permisos efectivos y persistencia compatible.
+- [x] Validar suites dirigidas de Legal y Guardería con los controles actuales; commits `f54999c` y `9546e6d`.
+- [ ] Recuperar el resumen de riesgo de Social cuando su consulta de expediente y alcance esté validada. La suite conserva la prueba de la regresión; commit de pruebas `31fc758`.
+- [x] Adaptar el ingreso, los movimientos con asignación identificada y el egreso de Albergue. Prueba transaccional en Neon y 15 pruebas web aprobadas. Nacimiento y concurrencia entre dos conexiones para ingreso, salida y retorno verificados en Neon aislado. Desde React se comprobaron historial, salida con persona externa o cuenta interna, retorno, egreso y nacimiento vinculado al expediente y la estancia. El ingreso por pantalla sigue bloqueado por la búsqueda de Admisión. Siguen pendientes la autorización por estancia y el alcance de D-26 (catálogo retirado, salida sin asignación).
+- [x] Alinear el área y la proyección de cabecera del repositorio de responsables con 042. Captura y lectura auditadas aprobadas en Neon aislado con reversión. Quedan pendientes la verificación desde React y los permisos efectivos.
+- [x] Exigir sesión en los controladores propios de Guardería y comprobar 16 rechazos en ocho operaciones. Quedan pendientes los permisos efectivos y las rutas del motor común.
+- [x] Consultar paternidad de Guardería mediante `persona_relacionada`; se verificaron identidad, paginación y cruce de expediente rechazado en Neon aislado. Faltan escrituras y permisos efectivos.
+- [x] Recuperar en backend el resumen de Social con CUI enmascarado. Aún falta habilitar la consulta desde el listado con alcance de expediente confirmado.
+- [ ] Psicología: corregir con los frentes consumidores el listado compartido que falla con `42703` en `formulario_area.area_id` y resolver la proyección de la fotografía histórica en D-28.
+- [x] Alinear los listados propios de Medicina al esquema con el contrato aprobado en D-27. Consultas de solo lectura en refactor y tres variantes verificadas en laboratorio reversible. Sigue pendiente la autorización efectiva (D-25).
+- Criterio de avisos: **60 %** al comprobar la compatibilidad en Neon de los flujos propios sin dependencias, **80 %** al verificar los contratos con A/B y los accesos por rol y expediente, **100 %** al aprobar los recorridos completos, la auditoría y el control integrado. Ninguno de esos hitos se acredita todavía.
+
+- Orden de integración: (1) acordar contexto y autorización con A/B; (2) corregir la proyección de identidad y área de formularios; (3) validar las escrituras por módulo; (4) integrar la bitácora, PDF y correcciones por ámbito; (5) comprobar recorridos en navegador por rol. Mientras se acuerdan los contratos pueden continuar pruebas y verificaciones independientes.
+
+
 - [ ] Comparar los mapeos y SQL de cada módulo con el esquema final, incluidos `formulario_area`, `documento_area`, `entrada_evolutiva`, `padre_nino` y estados derivados de Albergue.
 - [ ] Adaptar Medicina, Psicología, Legal y Social por módulo, conservando transacciones, versiones, auditoría, permisos de área y flujos confirmados.
 - [ ] Integrar correcciones personales autorizadas por coordinación, con vigencia y revocación según la matriz. No resolver reglas pendientes de D-04/D-05 por inferencia.
+- [ ] Guardería y Admisión (D-31): buscar madres por nombre o DPI/CUI, consultar Ficha Inicial completa y crear borradores con los tres roles. Confirmar sólo con coordinación. Verificar en interfaz y API que la niñez devuelta esté vinculada a la madre seleccionada.
 - [ ] Guardería: coordinación conserva sus permisos aprobados; trabajadora consulta nombre, DPI/CUI y parentesco del representante asignado. Paternidad no concede permiso de recogida y no se registran entradas/salidas de niñas o niños. Verificar acceso y contratos.
 - [ ] Albergue: verificar ingreso, salida temporal, retorno, egreso definitivo, nacimientos, historial y permisos. Sin administración de espacios ni gestión documental en el alcance aprobado.
 - [ ] Documentos: acceso por área y caso, separación entre lectura y descarga y auditoría; integrar bucket privado y enlaces temporales cuando se definan los detalles de D-03.

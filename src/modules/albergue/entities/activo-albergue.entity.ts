@@ -21,10 +21,6 @@ export class ActivoAlbergue {
   @Column({ name: 'beneficiaria_id', type: 'bigint' })
   beneficiariaId!: string;
 
-  @Column({
-    name: 'estado_albergue_id',
-    type: 'bigint',
-    nullable: true,
-  })
-  estadoAlbergueId!: string | null;
+  // Compatibilidad del JSON anterior al catálogo retirado. El estado se deriva de las fechas.
+  estadoAlbergueId: string | null = null;
 }

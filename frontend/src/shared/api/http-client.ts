@@ -67,7 +67,7 @@ export async function apiRequest<T>(
     }
     const payload: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
-      if (response.status === 401 && token) {
+      if (response.status === 401 && token && currentAccessToken() === token) {
         clearAuthSession();
         window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
       }

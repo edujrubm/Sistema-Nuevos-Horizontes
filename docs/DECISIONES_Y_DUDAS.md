@@ -466,3 +466,69 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Evidencia: consultas de metadatos y conteos del 2026-12-07; `database/migrations/040_expediente_identidad_geografia_consolidada.sql` a `044_catalogos_reportes_administracion.sql`; D-01 y `database/migrations/README.md`.
 - Resolución (2026-12-07, responsable: usuario responsable del proyecto): se eligió la opción 1, conservar sin cambios `nuevos_horizontes_pruebas` y crear `nuevos_horizontes_refactor_pruebas_20261207` como ambiente limpio. La base nueva se construye con los dos esquemas base y el plan versionado de migraciones, sin fixtures ni cuentas sintéticas. No se concilian ni se trasladan automáticamente los datos de la base anterior.
 - Aplicación: la instalación limpia omite `025_area_albergue.sql`, sustituida integralmente por `042_integridad_historia_consolidada.sql`, y `029_autorizaciones_ficha_inicial.sql`, sustituida por `038_ficha_atencion_consolidada.sql`. Los archivos históricos y sus hashes se conservan; el manifiesto define la sustitución y el ejecutor genera el orden aplicable.
+
+### D-25 — Contrato de contexto y correcciones entre frentes
+
+- Estado: pendiente de coordinación técnica. Las reglas de D-02, D-04, D-05 y D-16 siguen vigentes.
+- Responsable de decidir: responsables de A, B y C.
+- Fecha de registro: 2026-12-08.
+- Contexto: las rutas de atención consumen identidad del perfil y de la fotografía histórica. Formularios, documentos y notas requieren autorización por expediente y ámbito. El contrato transversal todavía no está documentado con estos consumidores.
+- Opciones a revisar: una interfaz compartida de resolución de contexto y autorización, o contratos separados de perfil de Admisión y autorización de Seguridad con la misma identidad de expediente. Deben mantener restricciones de campos y una evaluación transaccional para correcciones personales.
+- Pregunta para el equipo: ¿qué interfaz y códigos de permiso publicarán A y B para resolver expediente, contexto vigente, proyección de campos y autorización personal de corrección? Hasta acordarlo, quedan pendientes la activación integral de rutas de atención y la recuperación del resumen Social con datos del caso.
+- Evidencia: inventario del Frente C en `INTEGRACION_MODULOS.md` y pruebas registradas en `VERIFICACION_CALIDAD.md`.
+- Resolución: pendiente.
+
+### D-26 — Salida de Albergue sin una persona asignada y catálogo de estados
+
+- Estado: pendiente. Responsable de decidir: equipo institucional de Albergue con Frente C.
+- Fecha de registro: 2026-12-08.
+- Contexto: 042 exige una cuenta interna o una persona externa identificada en cada salida. La interfaz anterior guardaba «Salió sola» como si fuera el nombre de una persona. La misma migración retiró los identificadores del catálogo `estado_albergue`.
+- Pregunta para el equipo: ¿se mantiene suspendida la opción de salida sin persona asignada, o se aprueba una semántica y migración explícitas? Confirmar además si hay consumidores del endpoint `/albergue/estados` que deban migrar a fechas y estados derivados.
+- Impacto: las salidas con persona identificada se verificaron. El caso sin asignación y el destino del catálogo heredado quedan pendientes. No se guardan etiquetas de estado como nombres de personas ni se inventan identificadores de catálogo.
+- Resolución: pendiente.
+
+### D-27 — Bloques heredados del listado de Medicina
+
+- Estado: confirmada para el contrato propio de Medicina por el usuario responsable del proyecto.
+- Fecha de registro: 2026-12-08.
+- Contexto: `datos_generales_atencion` se retiró en 038 y `familiar_declarado` en 041. La respuesta propia de Medicina declara todavía `datosGenerales` y `familiaresDeclarados`. El resumen mínimo ya usa la identificación vigente. El listado real en Neon sigue fallando al intentar leer las tablas retiradas.
+- Pregunta para el equipo: ¿se retiran esos dos campos del contrato de Medicina, conservando fotografía histórica y detalle clínico, o se acuerda una fuente y alcance autorizados para mantenerlos?
+- Impacto: queda pendiente completar los listados médicos. Evitar llenar los bloques con datos del perfil actual o con respuestas vacías que oculten la falta de una fuente.
+- Resolución (2026-12-08): retirar `datosGenerales` y `familiaresDeclarados`. Conservar identidad histórica de `v_identidad_formulario` y detalle de `consulta_medica`. La aprobación no cubre autorización por expediente (D-25).
+- Implementación: repositorio, tipo de respuesta, pruebas y README de Medicina. Sin cambios de esquema.
+
+### D-28 — Resumen de hijas e hijos en Psicología de mujeres
+
+- Estado: pendiente de coordinación entre A, B y C.
+- Contexto: 041 retiró los contadores capturables y dejó una fotografía histórica y su vista de resumen. React y el registro de formularios todavía reciben los dos campos retirados.
+- Pregunta para el equipo: ¿en qué momento se muestra el resumen y con qué proyección autorizada se consulta la fotografía histórica? Confirmar también el comportamiento antes de contar con una fotografía. La vista de 041 distingue esa ausencia de un conteo de cero.
+- Impacto: captura y lectura del bloque familiar de Psicología de mujeres. Vincular la resolución a D-25 y conservar la historia existente.
+- Resolución: pendiente.
+
+### D-29 — Contrato documental por expediente y área
+
+- Estado: pendiente de coordinación entre A, B y C.
+- Contexto: 041 retiró `documento_area.formulario_id` y exige expediente y área. El diseño de 041 vinculaba la firma por `formulario_area.firma_documento_id`. La migración 051 registra la firma por cuenta en la primera confirmación e impide cambiar el vínculo histórico por PDF.
+- Integración del 2026-12-09: React y API conservan `formularioId` para identificar el contexto autorizado de la carga. Se guardan el PDF y sus versiones por expediente y área. La descarga comprueba el permiso sobre el documento persistido.
+- Pregunta para el equipo: ¿se mantiene `formularioId` como contexto de carga o se aprueba una transición a una solicitud por expediente y área? Confirmar el alcance de consulta de documentos de Guardería cuando la inscripción corresponde a un niño concreto.
+- Impacto: DTO, filtros y recorrido de carga y consulta. La autorización debe conservar el ámbito y expediente de D-25. El versionado mantiene el mismo expediente y área conforme a 041.
+- Resolución: pendiente para el contrato definitivo y el alcance del listado de Guardería.
+
+### D-30 — Captura de paternidad con identidad compartida
+
+- Estado: pendiente de decisión institucional y coordinación de A, B y C.
+- Contexto: D-11 permite un vínculo con datos opcionales. La migración 040 exige `padre_nino.persona_id` y `persona_relacionada.nombre`, y normaliza los demás datos de identidad. Esa persona puede tener vínculos fuera de Guardería.
+- Pregunta para el equipo: ¿cómo debe registrarse un vínculo cuando se desconoce el nombre? Confirmar además cuándo se reutiliza una identidad ya existente y quién puede corregirla si tiene otros vínculos.
+- Impacto: alta y edición de paternidad, auditoría y proyección de datos compartidos. La consulta normalizada y la separación entre paternidad y permiso de recogida se conservan.
+- Resolución: pendiente.
+
+### D-31 — Búsqueda y consulta de madre y niñez en Guardería
+
+- Estado: creación y consulta completa de Ficha Inicial confirmadas por el usuario responsable para todos los roles de Guardería. Pendiente coordinación de implementación.
+- Evidencia del usuario: «Guarderia solo deberia poder ver la ficha inicial de cualquier madre buscando por nombre o dpi y la informacion de los ninos asignados a esa madre».
+- Interpretación para confirmar: la búsqueda encuentra madres por nombre o DPI/CUI, sin exigir asignación previa de la madre a la cuenta. La consulta se restringe a la ficha inicial y a los niños vinculados a la madre elegida.
+- Discrepancia: la matriz vigente distingue personal operativo, coordinación y digitalización. El personal operativo también tiene consulta de responsables y su CUI. La coordinación tiene operaciones de inscripción, fichas y responsables.
+- Resolución parcial (2026-12-08): coordinación, personal operativo y digitalización de Guardería pueden crear una Ficha Inicial y consultar todos sus campos. La búsqueda de la madre es por nombre o DPI/CUI. El acceso infantil queda limitado a los niños vinculados con la madre seleccionada.
+- Confirmación (2026-12-08, usuario responsable): dentro de Guardería, la confirmación de Ficha Inicial queda reservada a coordinación. Personal operativo y digitalización pueden crear el borrador y consultar la ficha completa.
+- Pendientes: precisar los campos infantiles y resolver la consulta de responsables en el nuevo recorrido.
+- Dependencias: A debe publicar una búsqueda compatible con Neon y la proyección aprobada. B debe hacer cumplir el acceso por capacidad y limitar los niños al vínculo con la madre seleccionada. La instrucción no resuelve la transición documental de D-29.

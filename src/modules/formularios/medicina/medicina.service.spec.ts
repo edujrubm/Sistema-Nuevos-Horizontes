@@ -95,8 +95,6 @@ function crearFicha(id: string, tipo: TipoFichaMedica): FichaMedica {
     capturadoPor: { id: '1', nombre: 'Profesional de prueba' },
     creadoEn: '2026-10-28T12:00:00.000Z',
     actualizadoEn: '2026-10-28T12:00:00.000Z',
-    datosGenerales: null,
-    familiaresDeclarados: [],
     detalle: {},
   };
 }

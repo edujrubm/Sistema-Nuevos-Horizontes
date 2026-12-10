@@ -1,3 +1,4 @@
+import { ApiError } from "@/shared/api/api-error";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -161,6 +162,39 @@ describe("MedicineChildPage", () => {
       await screen.findByText("No hay niñas o niños activos para seleccionar."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+  });
+
+  it("consulta el listado antes de permitir otra alta infantil sin respuesta", async () => {
+    apiMocks.createAreaForm.mockRejectedValueOnce(new ApiError({
+      estado: 0,
+      codigo: "RESPUESTA_NO_RECIBIDA",
+      mensaje: "Alta sin confirmación",
+      errores: [],
+      idSolicitud: "no-disponible",
+    }));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva ficha" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /tipo de ficha/i }), {
+      target: { value: "MEDICINA_NINEZ" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: /niña o niño vinculado/i }), {
+      target: { value: "8" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Crear borrador" }));
+    await screen.findByText("Alta sin confirmación");
+    expect(screen.getByRole("button", { name: "Crear borrador" })).toBeDisabled();
+
+    const consultar = screen.getByRole("button", { name: "Consultar fichas" });
+    apiMocks.listAreaForms.mockRejectedValueOnce(new Error("Sin conexión"));
+    fireEvent.click(consultar);
+    await waitFor(() => expect(apiMocks.listAreaForms).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+
+    await waitFor(() => expect(consultar).toBeEnabled());
+    fireEvent.click(consultar);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeEnabled());
+    expect(apiMocks.createAreaForm).toHaveBeenCalledTimes(1);
   });
 
   it("crea la ficha con una niña o niño activo seleccionado", async () => {

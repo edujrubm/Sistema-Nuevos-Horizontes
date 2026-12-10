@@ -40,6 +40,11 @@ import { psychologyChildVariantRegistry } from "../variants/psychology-child-var
 
 const psychologyChildType = "PSICOLOGIA_NINEZ";
 
+function isUncertainWrite(error: unknown) {
+  return error instanceof ApiError &&
+    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(error.body.codigo);
+}
+
 function apiMessage(error: unknown) {
   return error instanceof ApiError ? error.body.mensaje : undefined;
 }
@@ -134,9 +139,10 @@ function PsychologyChildEditor({
     ["VERSION_CONFLICT", "VERSION_DESACTUALIZADA"].includes(
       operationError.body.codigo,
     );
+  const uncertain = isUncertainWrite(operationError);
   const state: AreaFormEditorState = formQuery.isLoading
     ? "loading"
-    : conflict
+    : conflict || uncertain
       ? "conflict"
       : operationError || formQuery.error
         ? "error"
@@ -156,6 +162,7 @@ function PsychologyChildEditor({
   );
 
   function changeValue(nextValue: FormVariantValue) {
+    if (conflict || uncertain) return;
     setValue(nextValue);
     setDirty(true);
     setSaved(false);
@@ -191,6 +198,19 @@ function PsychologyChildEditor({
     confirmMutation.mutate(reason);
   }
 
+  async function reload() {
+    if (formQuery.isFetching) return;
+    const result = await formQuery.refetch();
+    const vigente = result.data?.data;
+    if (!result.isSuccess || !vigente) return;
+    setValue({ detail: vigente.detalle, mentalExam: vigente.examenMental });
+    setDirty(false);
+    setSaved(false);
+    updateMutation.reset();
+    confirmMutation.reset();
+    setValidationErrors([]);
+  }
+
   const summaryErrors = fieldErrors.map((error) => ({
     fieldId: error.field
       .replace("detalle.", "detail.")
@@ -204,6 +224,19 @@ function PsychologyChildEditor({
 
   return (
     <>
+      {uncertain && (
+        <div className="alert warning" role="alert">
+          <strong>{apiMessage(operationError)}</strong>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={formQuery.isFetching}
+            onClick={reload}
+          >
+            Recargar versión
+          </button>
+        </div>
+      )}
       <FormErrorSummary errors={summaryErrors} />
       <AreaFormShell
         form={form}
@@ -214,12 +247,8 @@ function PsychologyChildEditor({
         canConfirm={canConfirm}
         onSave={(reason) => updateMutation.mutate(reason)}
         onConfirm={confirm}
-        onReload={() => {
-          updateMutation.reset();
-          confirmMutation.reset();
-          setValidationErrors([]);
-          void formQuery.refetch();
-        }}
+        showFeedback={!uncertain}
+        onReload={reload}
         onCancel={onClose}
       >
         {form ? (
@@ -276,6 +305,7 @@ export function PsychologyChildPage() {
   const createMutation = useMutation({
     mutationFn: (input: CreateAreaFormInput) =>
       createAreaForm(beneficiaryId, input),
+    retry: false,
     onSuccess: (response) => {
       void queryClient.invalidateQueries({
         queryKey: ["psychology-child-forms", beneficiaryId],
@@ -284,6 +314,16 @@ export function PsychologyChildPage() {
       setSelectedFormId(response.data.id);
     },
   });
+  const createUncertain = isUncertainWrite(createMutation.error);
+
+  async function reviewCreatedForms() {
+    if (formsQuery.isFetching) return;
+    const result = await formsQuery.refetch();
+    if (!result.isSuccess) return;
+    createMutation.reset();
+    setCreating(false);
+  }
+
   const discardMutation = useMutation({
     mutationFn: ({ form, reason }: { form: AreaForm; reason: string }) =>
       discardAreaForm(form.id, form.version, reason),
@@ -362,6 +402,20 @@ export function PsychologyChildPage() {
         </div>
       ) : null}
 
+      {createUncertain && (
+        <div className="alert warning" role="alert">
+          <strong>{apiMessage(createMutation.error)}</strong>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={formsQuery.isFetching}
+            onClick={reviewCreatedForms}
+          >
+            Consultar fichas
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={psychologyTypes}
@@ -370,10 +424,12 @@ export function PsychologyChildPage() {
             name: child.nombre,
           }))}
           professionalId={professionalId}
-          catalogReady={typesQuery.data?.estados.listo ?? false}
+          catalogReady={!createUncertain && (typesQuery.data?.estados.listo ?? false)}
           busy={createMutation.isPending}
-          error={apiMessage(createMutation.error)}
-          onCreate={(input) => createMutation.mutate(input)}
+          error={createUncertain ? undefined : apiMessage(createMutation.error)}
+          onCreate={(input) => {
+            if (!createUncertain) createMutation.mutate(input);
+          }}
           onCancel={() => setCreating(false)}
         />
       ) : (
@@ -389,8 +445,12 @@ export function PsychologyChildPage() {
               : undefined
           }
           discardError={apiMessage(discardMutation.error)}
-          createDisabled={activeChildren.length === 0}
-          createDisabledReason="Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
+          createDisabled={createUncertain || activeChildren.length === 0}
+          createDisabledReason={
+            createUncertain
+              ? "Consulta las fichas antes de crear otra."
+              : "Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
+          }
           hasMore={formsQuery.hasNextPage}
           loadingMore={formsQuery.isFetchingNextPage}
           onLoadMore={() => void formsQuery.fetchNextPage()}

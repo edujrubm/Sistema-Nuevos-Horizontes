@@ -40,6 +40,11 @@ const beneficiaryMedicineTypes = new Set([
   "MEDICINA_ADOLESCENTE",
 ]);
 
+function isUncertainWrite(error: unknown) {
+  return error instanceof ApiError &&
+    ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(error.body.codigo);
+}
+
 function apiMessage(error: unknown) {
   return error instanceof ApiError ? error.body.mensaje : undefined;
 }
@@ -130,9 +135,10 @@ function MedicineFormEditor({
     ["VERSION_CONFLICT", "VERSION_DESACTUALIZADA"].includes(
       operationError.body.codigo,
     );
+  const uncertain = isUncertainWrite(operationError);
   const state: AreaFormEditorState = formQuery.isLoading
     ? "loading"
-    : conflict
+    : conflict || uncertain
       ? "conflict"
       : operationError || formQuery.error
         ? "error"
@@ -148,6 +154,7 @@ function MedicineFormEditor({
   const canConfirm = Boolean(String(value.detail.motivoConsulta ?? "").trim());
 
   function changeValue(nextValue: FormVariantValue) {
+    if (conflict || uncertain) return;
     setValue(nextValue);
     setDirty(true);
     setSaved(false);
@@ -169,6 +176,19 @@ function MedicineFormEditor({
     confirmMutation.mutate(reason);
   }
 
+  async function reload() {
+    if (formQuery.isFetching) return;
+    const result = await formQuery.refetch();
+    const vigente = result.data?.data;
+    if (!result.isSuccess || !vigente) return;
+    setValue({ detail: vigente.detalle, mentalExam: null });
+    setDirty(false);
+    setSaved(false);
+    updateMutation.reset();
+    confirmMutation.reset();
+    setValidationErrors([]);
+  }
+
   const summaryErrors = fieldErrors.map((error) => ({
     fieldId: error.field.replace("detalle.", "detail."),
     label: error.field,
@@ -177,6 +197,19 @@ function MedicineFormEditor({
 
   return (
     <>
+      {uncertain && (
+        <div className="alert warning" role="alert">
+          <strong>{apiMessage(operationError)}</strong>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={formQuery.isFetching}
+            onClick={reload}
+          >
+            Recargar versión
+          </button>
+        </div>
+      )}
       <FormErrorSummary errors={summaryErrors} />
       <AreaFormShell
         form={form}
@@ -187,12 +220,8 @@ function MedicineFormEditor({
         canConfirm={canConfirm}
         onSave={(reason) => updateMutation.mutate(reason)}
         onConfirm={confirm}
-        onReload={() => {
-          updateMutation.reset();
-          confirmMutation.reset();
-          setValidationErrors([]);
-          void formQuery.refetch();
-        }}
+        showFeedback={!uncertain}
+        onReload={reload}
         onCancel={onClose}
       >
         {form ? (
@@ -260,6 +289,7 @@ export function MedicineBeneficiaryPage() {
   const createMutation = useMutation({
     mutationFn: (input: CreateAreaFormInput) =>
       createAreaForm(beneficiaryId, input),
+    retry: false,
     onSuccess: (response) => {
       void queryClient.invalidateQueries({
         queryKey: ["medicine-beneficiary-forms"],
@@ -268,6 +298,16 @@ export function MedicineBeneficiaryPage() {
       setSelectedFormId(response.data.id);
     },
   });
+  const createUncertain = isUncertainWrite(createMutation.error);
+
+  async function reviewCreatedForms() {
+    if (formsQuery.isFetching) return;
+    const result = await formsQuery.refetch();
+    if (!result.isSuccess) return;
+    createMutation.reset();
+    setCreating(false);
+  }
+
   const discardMutation = useMutation({
     mutationFn: ({ form, reason }: { form: AreaForm; reason: string }) =>
       discardAreaForm(form.id, form.version, reason),
@@ -323,14 +363,30 @@ export function MedicineBeneficiaryPage() {
         </div>
       ) : null}
 
+      {createUncertain && (
+        <div className="alert warning" role="alert">
+          <strong>{apiMessage(createMutation.error)}</strong>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={formsQuery.isFetching}
+            onClick={reviewCreatedForms}
+          >
+            Consultar fichas
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={medicineTypes}
           professionalId={professionalId}
-          catalogReady={typesQuery.data?.estados.listo ?? false}
+          catalogReady={!createUncertain && (typesQuery.data?.estados.listo ?? false)}
           busy={createMutation.isPending}
-          error={apiMessage(createMutation.error)}
-          onCreate={(input) => createMutation.mutate(input)}
+          error={createUncertain ? undefined : apiMessage(createMutation.error)}
+          onCreate={(input) => {
+            if (!createUncertain) createMutation.mutate(input);
+          }}
           onCancel={() => setCreating(false)}
         />
       ) : (
@@ -348,7 +404,7 @@ export function MedicineBeneficiaryPage() {
           hasMore={formsQuery.hasNextPage}
           loadingMore={formsQuery.isFetchingNextPage}
           onLoadMore={() => void formsQuery.fetchNextPage()}
-          createDisabled={!typesQuery.isLoading && medicineTypes.length === 0}
+          createDisabled={createUncertain || (!typesQuery.isLoading && medicineTypes.length === 0)}
           createDisabledReason="El catálogo no publicó variantes médicas para beneficiarias."
           onOpen={(form) => setSelectedFormId(form.id)}
           onPrepareDiscard={() => discardMutation.reset()}

@@ -28,6 +28,41 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-09 — Integración de main en módulos de atención
+
+- Alcance: fusión de `origin/main` en `27b6450`. Incorpora Admisión y Seguridad y concilia 21 archivos en conflicto. Conserva la identidad histórica de Medicina, la recuperación ante respuestas inciertas y la validación de contexto infantil de Guardería. Integra paginación, firma por cuenta y autorización y auditoría de `main`.
+- Decisiones: D-02, D-24 y D-27. Se renumeran a D-25–D-31 las siete entradas del Frente C que colisionaban con D-17–D-23 de Admisión.
+- Verificación: control integrado y ensayos locales de Admisión, Guardería, DPI y transporte documental. Véase `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Push: sin publicación. Destino eventual `origin/refactorizacion/modulos-atencion`.
+- Pendientes: pruebas de Neon y recorridos autorizados de las rutas pendientes del Frente C.
+
+### 2026-12-08 — Publicación del avance del Frente C
+
+- Alcance: correcciones de compatibilidad, validación de fichas y recuperación ante respuestas inciertas en módulos de atención, Guardería, Albergue y Documentos. Incluye ajustes de autenticación en rutas del Frente C y evidencia de las pruebas de Hoja Evolutiva.
+- Decisiones: D-27 para Medicina y D-31 para Guardería. El alcance de Ficha Inicial de Guardería está documentado y su integración sigue pendiente.
+- Verificación: en el último cambio de Albergue pasaron 19 pruebas de React en seis archivos y `pnpm run typecheck:web`. Las pruebas previas y los límites de verificación en Neon constan en `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: publicado en `origin/refactorizacion/modulos-atencion` en `094facd`. Último commit funcional de la entrega `e4609f7`.
+- Pendientes: autorización efectiva con Seguridad, integración de Ficha Inicial con Admisión y Seguridad y decisiones de negocio y almacenamiento abiertas registradas en `DECISIONES_Y_DUDAS.md`.
+
+
+### 2026-12-08 — Actualización del laboratorio y validación del Frente C
+
+- Alcance: adaptación de transiciones de Albergue, lectura de paternidad y resumen Social; ajuste parcial de Medicina. Sin cambios a las migraciones versionadas ni en la base de referencia.
+- D-01: Codex aplicó 045/046 durante la ventana de ensayo de 00:40 a 00:46 en `America/Guatemala`. Proyecto `nuevos-horizontes-validacion-aislada` (`orange-fog-06139695`), rama `validacion`, base `nh_validacion_aislada`. Fuente `refactorizacion/modulos-atencion` en `145fda7` con scripts heredados de `e5c465f`; manifiesto SHA-256 `b2396ea0224d47b7a9f923abb89b5d5adb429889a4dbab4bc02995f825733a8c`.
+- Scripts: `045_correo_activo_reportes_iniciales.sql`, SHA-256 `6d1236f5c821fdbec03d23f6c842a7d74246969079cca4a050447a5a18c33f9f`; `046_descarte_ficha_inicial.sql`, SHA-256 `f1832797eb482040940327c7bc8bc6aa9ddea92afca2b6de14ee9e0e2d284003`. Se comprobó que no estaban presentes antes de aplicar y se verificaron sus efectos después.
+- Recuperación del laboratorio: instalación versionada hasta 044 y regeneración de semillas sintéticas. No se tomó un respaldo de datos institucionales porque el laboratorio no contiene datos institucionales. No se ensayó una restauración en esta ronda.
+- Verificación y límites: `VERIFICACION_CALIDAD.md`; decisiones D-26/D-27 y dependencias con A/B.
+- Rama: `refactorizacion/modulos-atencion`. Destino eventual `origin/refactorizacion/modulos-atencion`, pendiente de revisión. Sin push.
+
+### 2026-12-08 — Primeras correcciones del Frente C
+
+- Alcance: consulta interna de Evolución para Social por expediente y área, sesión en Documentos y transporte autenticado de PDF, y actualización de las pruebas de Legal, Guardería y Social. Se registraron los contratos pendientes con A/B.
+- Decisiones: D-02, D-03, D-09 y D-25. Los cambios no incluyeron migraciones ni reasignación de permisos.
+- Verificación: compilaciones API/web, prueba transaccional con rollback en Neon aislado, pruebas de autenticación documental y suites dirigidas. Evidencia y límites en `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Commits de módulo `547fe6e`, `2ef5391`, `f54999c`, `9546e6d`, `31fc758`.
+- Publicación: pendiente de revisión. Destino eventual `origin/refactorizacion/modulos-atencion`. Sin fusión ni push a `main`.
+
 ### 2026-12-08 — Integración de main en Ficha Inicial
 
 - Alcance: incorpora la autorización y auditoría por cuenta autenticada de main junto con la captura estructurada de Admisión. Los cuatro scripts de Admisión pasan de 047–050 a 054–057 conservando sus hashes y nombres históricos en el manifiesto.

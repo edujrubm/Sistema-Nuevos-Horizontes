@@ -20,21 +20,20 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const [ninoId, setNinoId] = useState(search.get("ninoId") ?? "");
-  const query = consultaDesdeQuery(
-    useQuery({
-      queryKey: ["guarderia", "beneficiaria", beneficiaryId, "ficha", id],
-      queryFn: ({ signal }) =>
-        id
-          ? guarderiaApi.get(id, beneficiaryId, signal)
-          : Promise.resolve(null),
-      enabled: Boolean(id),
-      retry: false,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    }),
-  );
+  const remoteQuery = useQuery({
+    queryKey: ["guarderia", "beneficiaria", beneficiaryId, "ficha", id],
+    queryFn: ({ signal }) =>
+      id
+        ? guarderiaApi.get(id, beneficiaryId, signal)
+        : Promise.resolve(null),
+    enabled: Boolean(id),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const query = consultaDesdeQuery(remoteQuery);
   const [record, setRecord] = useState<Ficha>();
   const [detail, setDetail] = useState<Record<string, unknown>>({});
   const [attention, setAttention] = useState("");
@@ -56,7 +55,7 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     setDirty(false);
   }, [query.datos]);
   const state = record?.estadoCodigo ?? record?.estado ?? "";
-  const draft = !record || state.endsWith("BORRADOR");
+  const draft = !record || state === "BORRADOR";
   const conflict =
     error instanceof ApiError && error.body.codigo === "VERSION_DESACTUALIZADA";
   const uncertain =
@@ -110,6 +109,7 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
       (!record && !ninoId) ||
       auxiliaryDirty ||
       lock.current ||
+      !draft ||
       conflict ||
       uncertain ||
       (confirm && (!record || dirty))
@@ -172,16 +172,26 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
       setBusy(false);
     }
   }
-  function reload() {
+  async function reload() {
+    if (lock.current || remoteQuery.isFetching) return false;
     if (
       (dirty || auxiliaryDirty) &&
       !window.confirm(
         "Hay cambios sin guardar. ¿Deseas descartarlos y cargar la versión vigente?",
       )
     )
-      return;
+      return false;
+    const result = await remoteQuery.refetch();
+    if (!result.isSuccess || !result.data) return false;
+    const vigente = result.data;
+    setRecord(vigente);
+    if (vigente.ninoId) setNinoId(vigente.ninoId);
+    setDetail(vigente.detalle);
+    setAttention(localDate(vigente.fechaAtencion));
+    setProfessional(vigente.profesionalId);
+    setDirty(false);
     setError(undefined);
-    query.recargar();
+    return true;
   }
   return {
     ...query,
