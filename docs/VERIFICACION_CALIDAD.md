@@ -1,5 +1,11 @@
 # Verificación y calidad
 
+## Detalle de formularios por área y estado en Docker — 2026-12-09
+
+- Se hicieron 54 consultas HTTP de detalle por ID a través del proxy de Vite, sobre un confirmado y un borrador sintéticos de cada una de nueve variantes: tres de Medicina, dos de Psicología, Legal, Referencia Legal, Social y Guardería.
+- Coordinación del área recibió 200 para los nueve confirmados y 404 para los nueve borradores ajenos. Una coordinación de otra área recibió 404 en los 18 casos y el acceso sin sesión recibió 401 en los 18 casos.
+- Alcance: consulta de detalle y aislamiento de las cuentas y registros probados. Quedan pendientes la lectura del borrador por su autor y los flujos de escritura, confirmación y corrección.
+
 ## Lecturas de coordinación por expediente en Docker — 2026-12-09
 
 - Sobre `e99774b`, cuatro cuentas sintéticas de coordinación iniciaron sesión a través del proxy de Vite. Medicina y Psicología consultaron el listado compartido con los tipos `MEDICINA_MUJER` y `PSICOLOGIA_MUJER`; Legal y Trabajo Social usaron sus listados propios.
