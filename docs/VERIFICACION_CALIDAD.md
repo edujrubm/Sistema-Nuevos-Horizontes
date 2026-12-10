@@ -108,6 +108,11 @@ Las pantallas de beneficiarias y niñez requieren consultar el listado tras perd
 
 Los editores de beneficiarias y niñez mantienen la captura y bloquean el reenvío si falta la confirmación de guardado o la API informa un resultado incierto. La regresión en el editor de beneficiarias simuló ambos códigos y una recarga fallida antes de recuperar la versión vigente. Se comprobó que salió una sola escritura. Pasaron 13 pruebas dirigidas y el chequeo de tipos. La prueba de interfaz usó una API simulada.
 
+## Captura y confirmación de Medicina en Docker — 2026-12-09
+
+- Una cuenta médica asignada creó por HTTP borradores de mujer, adolescente y niñez (201). Cada intento de confirmación con detalle incompleto devolvió 400 y la cuenta de Legal recibió 403 al intentar confirmar.
+- Tras guardar el detalle sintético (200), las tres confirmaciones devolvieron 201. PostgreSQL registró el estado CONFIRMADO, la firma de la cuenta médica y la fecha. Los tres registros sintéticos permanecen en el laboratorio. Falta ejecutar el recorrido de captura desde el navegador.
+
 ## Historiales de Medicina en Docker — 2026-12-09
 
 - `test/medicina-neon.integration.cjs` admite `NH_MEDICINA_DOCKER_TEST_URL_FILE` con una URL privada limitada a `127.0.0.1:5434/nh_frente_c_demo`. Usa SYN-FI-002 confirmado con niñez vinculada. Se conserva el modo aislado de Neon y la omisión sin configuración.
