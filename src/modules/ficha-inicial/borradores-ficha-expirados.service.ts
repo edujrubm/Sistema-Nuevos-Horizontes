@@ -26,7 +26,12 @@ export class BorradoresFichaExpiradosService
   async onApplicationBootstrap() {
     await this.descartarVencidos();
     this.temporizador = setInterval(() => {
-      void this.descartarVencidos();
+      void this.descartarVencidos().catch((error: unknown) => {
+        this.logger.error(
+          "No fue posible descartar borradores vencidos de ficha inicial.",
+          error,
+        );
+      });
     }, INTERVALO_REVISION_MS);
     this.temporizador.unref();
   }
@@ -40,39 +45,32 @@ export class BorradoresFichaExpiradosService
       "AUDIT_ACTOR_USERNAME",
       "actor_pruebas_persona1",
     );
-    try {
-      const filas = await this.dataSource.transaction(async (manager) => {
-        const [actor] = await manager.query<Array<{ id: string }>>(
-          `SELECT id_usuario::text AS id
-           FROM new_horizons.usuario WHERE nombre_usuario=$1`,
-          [usuario],
-        );
-        if (!actor)
-          throw new Error(
-            "No existe el actor técnico para el descarte automático.",
-          );
-        await manager.query(
-          "SELECT set_config('new_horizons.actor_id',$1,true),set_config('new_horizons.motivo',$2,true)",
-          [actor.id, MOTIVO_DESCARTE],
-        );
-        return manager.query<Array<{ id: string }>>(
-          `UPDATE new_horizons.ficha_atencion
-           SET estado='DESCARTADA'
-           WHERE estado='BORRADOR' AND tipo='INICIAL'
-             AND actualizado_en <= clock_timestamp() - INTERVAL '7 days'
-           RETURNING id_ficha_atencion::text AS id`,
-        );
-      });
-      if (filas.length > 0)
-        this.logger.log(
-          `Se descartaron ${filas.length} borradores de ficha inicial vencidos.`,
-        );
-      return filas.length;
-    } catch {
-      this.logger.error(
-        "No fue posible descartar borradores vencidos de ficha inicial.",
+    const filas = await this.dataSource.transaction(async (manager) => {
+      const [actor] = await manager.query<Array<{ id: string }>>(
+        `SELECT id_usuario::text AS id
+         FROM new_horizons.usuario WHERE nombre_usuario=$1`,
+        [usuario],
       );
-      return 0;
-    }
+      if (!actor)
+        throw new Error(
+          "No existe el actor técnico para el descarte automático.",
+        );
+      await manager.query(
+        "SELECT set_config('new_horizons.actor_id',$1,true),set_config('new_horizons.motivo',$2,true)",
+        [actor.id, MOTIVO_DESCARTE],
+      );
+      return manager.query<Array<{ id: string }>>(
+        `UPDATE new_horizons.ficha_atencion
+         SET estado='DESCARTADA'
+         WHERE estado='BORRADOR' AND tipo='INICIAL'
+           AND actualizado_en <= clock_timestamp() - INTERVAL '7 days'
+         RETURNING id_ficha_atencion::text AS id`,
+      );
+    });
+    if (filas.length > 0)
+      this.logger.log(
+        `Se descartaron ${filas.length} borradores de ficha inicial vencidos.`,
+      );
+    return filas.length;
   }
 }

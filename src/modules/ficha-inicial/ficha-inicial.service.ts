@@ -20,6 +20,7 @@ import {
   esSeccionFicha,
   PAGINAS_FICHA,
   SECCIONES_FICHA,
+  SECCIONES_REQUERIDAS_FICHA,
 } from "./ficha-inicial.constants";
 import { FichaInicialRepository } from "./repositories/ficha-inicial.repository";
 import { prepararCamposOtros } from "./normalizacion-otros";
@@ -351,7 +352,7 @@ export class FichaInicialService {
       id,
       entrada.version,
       entrada.motivo,
-      SECCIONES_FICHA,
+      SECCIONES_REQUERIDAS_FICHA,
       actorId,
     );
     if (resultado.estado === "NO_ENCONTRADA")

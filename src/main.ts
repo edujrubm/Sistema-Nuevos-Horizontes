@@ -4,12 +4,13 @@ import { NestFactory } from "@nestjs/core";
 
 import { NestExpressApplication } from "@nestjs/platform-express";
 
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { SwaggerModule } from "@nestjs/swagger";
 
 import helmet from "helmet";
 import { join } from "node:path";
 
 import { AppModule } from "./app.module";
+import { crearDocumentoApi } from "./documentacion-api";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -22,15 +23,9 @@ async function bootstrap() {
   app.setBaseViewsDir(join(__dirname, "views"));
   app.setViewEngine("hbs");
 
-  const document = SwaggerModule.createDocument(
-    app,
-    new DocumentBuilder()
-      .setTitle("Nuevos Horizontes")
-      .setVersion("1.0")
-      .build(),
-  );
-
-  SwaggerModule.setup("api/docs", app, document);
+  SwaggerModule.setup("api/docs", app, () => crearDocumentoApi(app), {
+    swaggerOptions: { filter: true, tagsSorter: "alpha", docExpansion: "none" },
+  });
 
   if (!["development", "test"].includes(process.env.NODE_ENV || "development"))
     throw new Error("AutenticaciÃ³n pendiente: solo entorno local");

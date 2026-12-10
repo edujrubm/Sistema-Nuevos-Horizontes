@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { ErrorApi } from "../../../../common/errors/error-api";
 import { auditedTransaction } from "../../../../common/database/audited-transaction";
+import { ROLES_VIGENTES_CASO_SQL } from "../../../../common/database/autorizacion-caso-referido";
 import { ListaDto } from "../../../../common/dto/pagina.dto";
 import { ExpedienteEntity } from "../../../beneficiarias";
 import { UsuarioAutenticado } from "../../../seguridad/guards/jwt-auth.guard";
@@ -43,17 +44,7 @@ export class GuarderiaResponsablesRepository {
     );
     if (!ficha?.ninoId) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
     const [permisos] = await manager.query<Array<{ gestionar: boolean; consultar: boolean; inscrito: boolean }>>(
-      `WITH roles AS (
-         SELECT e.rol_id FROM new_horizons.usuario u
-         JOIN new_horizons.empleado e ON e.id_empleado=u.id_empleado
-         WHERE u.id_usuario=$1::bigint AND u.activo
-         UNION
-         SELECT a.rol_id FROM new_horizons.usuario_rol_asignacion a
-         JOIN new_horizons.usuario u ON u.id_usuario=a.usuario_id AND u.activo
-         WHERE a.usuario_id=$1::bigint AND a.area_id=$2::bigint AND a.revocado_en IS NULL
-           AND a.vigente_desde<=CURRENT_TIMESTAMP
-           AND (a.vigente_hasta IS NULL OR a.vigente_hasta>CURRENT_TIMESTAMP)
-       )
+      `WITH roles AS (${ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$1::bigint")})
        SELECT coalesce(bool_or(p.tipo_permisos='gestionar'),false) AS gestionar,
               coalesce(bool_or(
                 p.tipo_permisos='consultar' AND EXISTS (
@@ -75,7 +66,13 @@ export class GuarderiaResponsablesRepository {
        JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=r.id_rol
        JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
        JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
-         AND rec.tipo_recursos='responsables_guarderia'`,
+         AND rec.tipo_recursos='responsables_guarderia'
+       WHERE roles.id_area=$2::bigint AND EXISTS (
+         SELECT 1 FROM new_horizons.asignacion_expediente ae
+         WHERE ae.expediente_id=$4::bigint AND ae.area_id=roles.id_area
+           AND ae.empleado_id=roles.id_empleado AND ae.fecha_inicio<=CURRENT_TIMESTAMP
+           AND (ae.fecha_fin IS NULL OR ae.fecha_fin>CURRENT_TIMESTAMP)
+       )`,
       [usuario?.id_usuario ?? null, ficha.areaId, ficha.ninoId, expediente.id, ficha.id],
     );
     const gestionar = permisos?.gestionar === true;
@@ -97,13 +94,13 @@ export class GuarderiaResponsablesRepository {
         .getRepository(GuarderiaResponsable)
         .findAndCount({
           where: { formularioId: id },
-          select: gestionar ? undefined : { nombre: true, cui: true, relacion: true, telefono: true },
+          select: gestionar ? undefined : { nombre: true, cui: true, relacion: true },
           order: { id: "ASC" },
           skip: (filtro.pagina - 1) * filtro.limite,
           take: filtro.limite,
         });
       return {
-        datos: gestionar ? datos : datos.map(({ nombre, cui, relacion, telefono }) => ({ nombre, cui, relacion, telefono })),
+        datos: gestionar ? datos : datos.map(({ nombre, cui, relacion }) => ({ nombre, cui, relacion })),
         total,
         pagina: filtro.pagina,
         limite: filtro.limite,

@@ -6,6 +6,7 @@ import {
   MaxLength,
 } from "class-validator";
 import { IsPgId } from "../../common/validation/pg-id.validator";
+import { ApiProperty } from "@nestjs/swagger";
 
 export class CargaPdfDto {
   @IsPgId() formularioId!: string;
@@ -26,4 +27,10 @@ export class CargaPdfDto {
   @Matches(/\S/)
   @MaxLength(2000)
   motivoCambio?: string;
+}
+
+/** Representa en Swagger el archivo que recibe el interceptor multipart. */
+export class CargaPdfOpenApiDto extends CargaPdfDto {
+  @ApiProperty({ type: "string", format: "binary" })
+  archivo!: string;
 }

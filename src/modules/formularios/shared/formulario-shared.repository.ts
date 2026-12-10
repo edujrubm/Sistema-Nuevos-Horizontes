@@ -134,7 +134,11 @@ export class FormularioSharedRepository {
 
   /** Los filtros del cliente pueden acotar el listado, pero nunca añadir expedientes o áreas. */
   private consultaAutorizadaSql(actorParametro: number) {
-    const roles = ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", `$${actorParametro}::bigint`);
+    // La edición de Guardería necesita reabrir el borrador propio en el caso referido y asignado.
+    const actor = `$${actorParametro}::bigint`;
+    const borrador = `$${actorParametro + 1}::text`;
+    const confirmado = `$${actorParametro + 2}::text`;
+    const roles = ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", actor);
     return `WITH roles AS (${roles})
        ${this.selectFormularioSql(true)}
        JOIN new_horizons.expediente expediente ON expediente.id_expediente=f.expediente_id
@@ -144,10 +148,16 @@ export class FormularioSharedRepository {
          JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
          JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
          WHERE (p.tipo_permisos='consultar' AND rec.tipo_recursos='expediente_completo')
+           OR (roles.id_area=tf.area_id AND f.estado_codigo=${confirmado}
+             AND p.tipo_permisos='consultar' AND rec.tipo_recursos='fichas_area')
            OR (expediente.activo AND roles.id_area=tf.area_id
              AND (f.nino_id IS NULL OR ${CASO_REFERIDO_Y_ASIGNADO_SQL})
              AND (
-               (p.tipo_permisos='consultar' AND rec.tipo_recursos='fichas_area')
+               (f.estado_codigo=${borrador} AND f.capturado_por=${actor}
+                 AND p.tipo_permisos='gestionar' AND rec.tipo_recursos='fichas_area')
+               OR (f.tipo='GUARDERIA' AND f.nino_id IS NOT NULL
+                 AND f.estado_codigo=${borrador} AND f.capturado_por=${actor}
+                 AND p.tipo_permisos='editar' AND rec.tipo_recursos='fichas_guarderia')
                OR (p.tipo_permisos='consultar' AND rec.tipo_recursos=CASE a.nombre_area
                  WHEN 'Medicina' THEN 'fichas_medicas'
                  WHEN 'Psicología' THEN 'fichas_psicologicas'
@@ -167,12 +177,22 @@ export class FormularioSharedRepository {
   }
 
   async listarPaginaAutorizada(beneficiariaId: string, tipo: CodigoTipoFormulario, pagina: number, limite: number, actorId: string) {
+    const filtro = "expediente.beneficiaria_id=$1::bigint AND f.tipo=$2 AND f.estado_codigo<>$3";
+    return this.paginarConsultaAutorizada(filtro, [beneficiariaId, tipo, this.estadoDescartado], pagina, limite, actorId);
+  }
+
+  listarHistorialGuarderia(ninoId: string, pagina: number, limite: number, actorId: string) {
+    const filtro = "f.nino_id=$1::bigint AND f.tipo=$2 AND f.estado_codigo=$3";
+    return this.paginarConsultaAutorizada(filtro, [ninoId, "GUARDERIA", this.estadoConfirmado], pagina, limite, actorId);
+  }
+
+  /** El conteo y la página reutilizan exactamente el filtro autorizado. */
+  private paginarConsultaAutorizada(filtro: string, sujeto: string[], pagina: number, limite: number, actorId: string) {
     return this.dataSource.transaction("REPEATABLE READ", async (manager) => {
-      const sql = `${this.consultaAutorizadaSql(4)} AND expediente.beneficiaria_id=$1::bigint
-        AND f.tipo=$2 AND f.estado_codigo<>$3`;
-      const parametros = [beneficiariaId, tipo, this.estadoDescartado, actorId];
+      const sql = `${this.consultaAutorizadaSql(4)} AND ${filtro}`;
+      const parametros = [...sujeto, actorId, this.estadoBorrador, this.estadoConfirmado];
       const datos = await manager.query<FormularioAreaRow[]>(
-        `${sql} ORDER BY f.fecha_atencion DESC,f.id DESC LIMIT $5 OFFSET $6`,
+        `${sql} ORDER BY f.fecha_atencion DESC,f.id DESC LIMIT $7 OFFSET $8`,
         [...parametros, limite, (pagina - 1) * limite],
       );
       const [conteo] = await manager.query<Array<{ total: number }>>(
@@ -186,7 +206,7 @@ export class FormularioSharedRepository {
   async obtenerAutorizado(id: string, actorId: string) {
     const [fila] = await this.dataSource.query<FormularioAreaRow[]>(
       `${this.consultaAutorizadaSql(3)} AND f.id=$1::bigint AND f.estado_codigo<>$2`,
-      [id, this.estadoDescartado, actorId],
+      [id, this.estadoDescartado, actorId, this.estadoBorrador, this.estadoConfirmado],
     );
     return fila ?? null;
   }
@@ -210,7 +230,7 @@ export class FormularioSharedRepository {
       condiciones.push(`f.tipo = $${parametros.length}`);
     }
     const inicio = this.consultaAutorizadaSql(parametros.push(actorId)) + " AND";
-    parametros.push(filtro.limite + 1);
+    parametros.push(this.estadoBorrador, this.estadoConfirmado, filtro.limite + 1);
     return this.dataSource.query<FormularioAreaRow[]>(
       `${inicio} ${condiciones.join(" AND ")} ORDER BY f.id ASC LIMIT $${parametros.length}`,
       parametros,
@@ -299,8 +319,9 @@ export class FormularioSharedRepository {
       if (campos.some(([campo]) => !Object.hasOwn(TIPOS_FORMULARIO[tipo].campos, campo))) {
         throw new ErrorApi("DATOS_INVALIDOS");
       }
-      const columnas = ["formulario_id", "tipo", ...campos.map(([campo]) => aSnakeCase(campo))];
-      const valores = [ficha.id, tipo, ...campos.map(([, valor]) => valor)];
+      // El esquema consolidado valida el tipo a partir de la cabecera del formulario.
+      const columnas = ["formulario_id", ...campos.map(([campo]) => aSnakeCase(campo))];
+      const valores = [ficha.id, ...campos.map(([, valor]) => valor)];
       await manager.query(
         `INSERT INTO new_horizons.${TIPOS_FORMULARIO[tipo].tabla} (${columnas.join(",")})
          VALUES (${valores.map((_, indice) => `$${indice + 1}`).join(",")})`,
@@ -556,7 +577,7 @@ export class FormularioSharedRepository {
          JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
          JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
          WHERE ((p.tipo_permisos='gestionar' AND rec.tipo_recursos IN ('fichas_area',$3))
-           OR ($4='Guardería' AND p.tipo_permisos= AND rec.tipo_recursos='fichas_guarderia'))
+           OR ($4='Guardería' AND p.tipo_permisos=$6 AND rec.tipo_recursos='fichas_guarderia'))
            AND (NOT $5::boolean OR EXISTS (
              SELECT 1 FROM new_horizons.rol_permisos_por_recurso cp
              JOIN new_horizons.permisos pc ON pc.id_permisos=cp.id_permisos

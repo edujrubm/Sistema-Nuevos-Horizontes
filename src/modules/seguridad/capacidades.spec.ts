@@ -4,6 +4,11 @@ import { RequestAutenticado } from "./guards/jwt-auth.guard";
 
 jest.mock("@nestjs/jwt", () => ({ JwtService: class JwtService {} }));
 
+jest.mock("@nestjs/swagger", () => ({
+  ApiBody: () => () => {},
+  ApiTags: () => () => {},
+}));
+
 describe("Capacidades de la sesión", () => {
   it("consulta la matriz parametrizada del rol principal", async () => {
     const query = jest.fn().mockResolvedValue([{ accion: "consultar", recurso: "reportes_institucionales" }]);

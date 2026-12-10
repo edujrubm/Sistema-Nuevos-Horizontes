@@ -221,4 +221,38 @@ describe("MedicineBeneficiaryPage", () => {
       ),
     );
   });
+
+  it("permite consultar y paginar fichas confirmadas cuando el catálogo de captura está restringido", async () => {
+    apiMocks.listAreaFormTypes.mockRejectedValue(new Error("Acceso denegado"));
+    apiMocks.listAreaForms
+      .mockResolvedValueOnce({
+        data: [{ ...areaForm, estado: "CONFIRMADO" }],
+        page: { nextCursor: "25", hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        data: [
+          {
+            ...areaForm,
+            id: "26",
+            tipo: "MEDICINA_ADOLESCENTE",
+            estado: "CONFIRMADO",
+          },
+        ],
+        page: { nextCursor: null, hasMore: false },
+      });
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("button", { name: "Consultar" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Cargar más" }));
+    expect(await screen.findByText("MEDICINA_ADOLESCENTE")).toBeInTheDocument();
+    expect(apiMocks.listAreaForms).toHaveBeenLastCalledWith(
+      "7",
+      { areaId: undefined, cursor: "25", limit: 25 },
+      expect.any(AbortSignal),
+    );
+  });
 });

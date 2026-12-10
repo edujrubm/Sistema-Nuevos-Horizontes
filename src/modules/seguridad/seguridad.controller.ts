@@ -3,6 +3,7 @@ import { RestablecerContrasenaDto } from "./dto/restablecer-contrasena.dto";
 import { GestionRecuperacionService } from "./servicios/gestion-recuperacion.service";
 import { GestionVerificacionCorreoService } from "./servicios/gestion-verificacion-correo.service";
 import type { Request } from "express";
+import { ApiBody, ApiTags } from "@nestjs/swagger";
 import {
   Body,
   Controller,
@@ -34,6 +35,7 @@ import { RequiereAmbito } from "./decorators/requiere-ambito.decorator";
 import { PermitirCambioContrasenaPendiente } from "./decorators/permitir-cambio-contrasena-pendiente.decorator";
 
 @Controller("seguridad")
+@ApiTags("Seguridad")
 export class SeguridadController {
   constructor(
     private readonly seguridadService: SeguridadService,
@@ -59,6 +61,7 @@ export class SeguridadController {
   @Post("confirmar-verificacion-correo")
   @Publico()
   @HttpCode(HttpStatus.OK)
+  @ApiBody({ schema: { type: "object", properties: { token: { type: "string" } } } })
   async confirmarVerificacionCorreo(@Body() datos: { token?: string }) {
     return this.gestionVerificacionCorreo.confirmarVerificacion(datos?.token);
   }
@@ -68,6 +71,9 @@ export class SeguridadController {
   @Post("solicitar-recuperacion")
   @Publico()
   @HttpCode(HttpStatus.OK)
+  @ApiBody({
+    schema: { type: "object", properties: { correo_electronico: { type: "string", format: "email" } } },
+  })
   async solicitarRecuperacion(
     @Body() datos: { correo_electronico?: string },
     @Req() request: Request,
@@ -124,6 +130,13 @@ export class SeguridadController {
   @Post("renovar-token")
   @Publico()
   @HttpCode(HttpStatus.OK)
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["refresh_token"],
+      properties: { refresh_token: { type: "string" } },
+    },
+  })
   async renovarToken(@Body() datos: { refresh_token?: string }) {
     return this.seguridadService.renovarToken(datos?.refresh_token);
   }

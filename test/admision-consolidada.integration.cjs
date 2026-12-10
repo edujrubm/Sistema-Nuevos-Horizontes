@@ -13,7 +13,7 @@ const {
 test(
   "Admisión: repositorios contra el esquema consolidado completo",
   { timeout: 90000 },
-  async () => {
+  async (t) => {
     const docker = (...args) =>
       execFileSync("docker", args, { encoding: "utf8" }).trim();
     const id = docker(
@@ -61,28 +61,30 @@ test(
           throw new Error(`Falló ${archivo}: ${error.code} ${error.message}`);
         }
       }
-      execFileSync(
-        "docker",
-        [
-          "exec",
-          "-i",
-          id,
-          "psql",
-          "-U",
-          "postgres",
-          "-v",
-          "ON_ERROR_STOP=1",
-          "-v",
-          "base_objetivo=postgres",
-          "-v",
-          "actor_usuario=laboratorio-local",
-        ],
-        {
-          input: fs.readFileSync(
-            "database/seeds/001_persona1_datos_sinteticos.sql",
-          ),
-          encoding: "utf8",
-        },
+      const cargarSemilla = (archivo, ...variables) =>
+        execFileSync(
+          "docker",
+          [
+            "exec",
+            "-i",
+            id,
+            "psql",
+            "-U",
+            "postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-v",
+            "base_objetivo=postgres",
+            ...variables.flatMap((variable) => ["-v", variable]),
+          ],
+          {
+            input: fs.readFileSync(`database/seeds/${archivo}`),
+            encoding: "utf8",
+          },
+        );
+      cargarSemilla(
+        "001_persona1_datos_sinteticos.sql",
+        "actor_usuario=laboratorio-local",
       );
       data = new DataSource({
         type: "postgres",
@@ -901,6 +903,117 @@ test(
         ),
       );
       assert.ok(revision.rows.every((r) => r.actor_id && r.motivo));
+      const confirmacion = await servicioFichas.confirmar(
+        detalle.fichaInicial.id,
+        {
+          version: actual.ficha.version,
+          motivo: "Confirmación sintética de Admisión",
+        },
+        actor.id,
+      );
+      assert.equal(confirmacion.data.estado, "CONFIRMADA");
+      const firma = (
+        await client.query(
+          "SELECT firmado_por_usuario_id::text AS actor, firmado_en FROM new_horizons.ficha_atencion WHERE id_ficha_atencion=$1",
+          [detalle.fichaInicial.id],
+        )
+      ).rows[0];
+      assert.equal(firma.actor, actor.id);
+      assert.ok(firma.firmado_en);
+      await t.test(
+        "A.1: el estado del expediente conserva ficha, auditoría e historial y avanza versión",
+        async () => {
+          const expedienteAntes = (
+            await client.query(
+              `SELECT id_expediente::text AS id, activo, version
+               FROM new_horizons.expediente WHERE beneficiaria_id=$1`,
+              [lista[0].id],
+            )
+          ).rows[0];
+          const fichasAntes = (
+            await client.query(
+              `SELECT id_ficha_atencion::text AS id, estado
+               FROM new_horizons.ficha_atencion
+               WHERE expediente_id=$1 ORDER BY id_ficha_atencion`,
+              [expedienteAntes.id],
+            )
+          ).rows;
+          const historialAntes = await beneficiarias.historial(lista[0].id);
+          assert.ok(historialAntes.length > 0);
+          const motivoInactivacion = "Inactivación sintética de A.1";
+          const inactivacion = await beneficiarias.cambiarEstado(
+            lista[0].id,
+            false,
+            { version: expedienteAntes.version, motivo: motivoInactivacion },
+            actor.id,
+          );
+          assert.equal(inactivacion.estado, "ACTUALIZADA");
+          assert.equal(inactivacion.expediente.activo, false);
+          assert.equal(
+            inactivacion.expediente.version,
+            expedienteAntes.version + 1,
+          );
+          assert.equal(
+            inactivacion.expediente.motivoInactivacion,
+            motivoInactivacion,
+          );
+
+          const versionDesactualizada = await beneficiarias.cambiarEstado(
+            lista[0].id,
+            true,
+            { version: expedienteAntes.version, motivo: "Versión obsoleta" },
+            actor.id,
+          );
+          assert.equal(versionDesactualizada.estado, "CONFLICTO_VERSION");
+
+          const reactivacion = await beneficiarias.cambiarEstado(
+            lista[0].id,
+            true,
+            {
+              version: inactivacion.expediente.version,
+              motivo: "Reactivación sintética de A.1",
+            },
+            actor.id,
+          );
+          assert.equal(reactivacion.estado, "ACTUALIZADA");
+          assert.equal(reactivacion.expediente.activo, true);
+          assert.equal(
+            reactivacion.expediente.version,
+            expedienteAntes.version + 2,
+          );
+          assert.equal(reactivacion.expediente.motivoInactivacion, null);
+
+          const fichasDespues = (
+            await client.query(
+              `SELECT id_ficha_atencion::text AS id, estado
+               FROM new_horizons.ficha_atencion
+               WHERE expediente_id=$1 ORDER BY id_ficha_atencion`,
+              [expedienteAntes.id],
+            )
+          ).rows;
+          const historialDespues = await beneficiarias.historial(lista[0].id);
+          assert.deepEqual(fichasDespues, fichasAntes);
+          assert.ok(
+            historialAntes.every((registro) =>
+              historialDespues.some((actual) => actual.id === registro.id),
+            ),
+          );
+          assert.ok(
+            historialDespues.some(
+              (registro) =>
+                registro.recurso === "expediente" &&
+                registro.motivo === motivoInactivacion,
+            ),
+          );
+          assert.ok(
+            historialDespues.some(
+              (registro) =>
+                registro.recurso === "expediente" &&
+                registro.motivo === "Reactivación sintética de A.1",
+            ),
+          );
+        },
+      );
       const coincidencias = await beneficiarias.buscarCoincidencias({
         cui: lista[0].cui,
       });
@@ -957,6 +1070,60 @@ test(
       );
       assert.equal(descarte.estado, "DESCARTADA");
       assert.equal(await beneficiarias.buscarPorId(alta.beneficiaria.id), null);
+
+      await t.test(
+        "B.1: capacidad por operación en las fichas de área",
+        async () => {
+          cargarSemilla("002_roles_capacitacion.sql");
+          cargarSemilla("003_matriz_permisos_aprobada.sql");
+          // Prepara una ficha inicial histórica confirmada para aislar las autorizaciones de área.
+          await data.transaction(async (manager) => {
+            await manager.query("SET LOCAL session_replication_role = replica");
+            await manager.query(
+              "UPDATE new_horizons.ficha_atencion SET estado='CONFIRMADA' WHERE id_ficha_atencion=$1",
+              [detalle.fichaInicial.id],
+            );
+            await manager.query(
+              `UPDATE new_horizons.residencia SET direccion_actual='Dirección sintética de Guardería'
+             WHERE id_residencia=(SELECT residencia_id FROM new_horizons.beneficiaria WHERE id_beneficiaria=$1)`,
+              [lista[0].id],
+            );
+          });
+          await verificarPermisosFichasArea(
+            data,
+            actor.id,
+            lista[0].id,
+            hija.id,
+          );
+        },
+      );
+      await t.test("los ejemplos de alta en Swagger crean borradores sintéticos", async () => {
+        const { Test } = require("@nestjs/testing");
+        const { FichaInicialController } = require("../dist/modules/ficha-inicial/ficha-inicial.controller");
+        const { IniciarFichaInicialDto } = require("../dist/modules/ficha-inicial/dto/iniciar-ficha-inicial.dto");
+        const { BeneficiariasService } = require("../dist/modules/beneficiarias/beneficiarias.service");
+        const { validacionApi } = require("../dist/common/errors/validacion");
+        const { crearDocumentoApi } = require("../dist/documentacion-api");
+        const servicioAlta = new FichaInicialService(repoFichas, new BeneficiariasService(beneficiarias));
+        const modulo = await Test.createTestingModule({
+          controllers: [FichaInicialController],
+          providers: [{ provide: FichaInicialService, useValue: servicioAlta }],
+        }).compile();
+        const aplicacion = modulo.createNestApplication();
+        try {
+          aplicacion.setGlobalPrefix("api");
+          const operaciones = crearDocumentoApi(aplicacion).paths["/api/v1/fichas-iniciales"];
+          const ejemplos = operaciones.post.requestBody.content["application/json"].examples;
+          assert.deepEqual(Object.keys(ejemplos).sort(), ["dpiFicticio", "sinDocumento"]);
+          for (const { value } of Object.values(ejemplos)) {
+            const entrada = await validacionApi().transform(value, { type: "body", metatype: IniciarFichaInicialDto });
+            const altaEjemplo = await servicioAlta.iniciar(entrada, actor.id);
+            assert.equal(altaEjemplo.data.fichaInicial.estado, "BORRADOR");
+          }
+        } finally {
+          await aplicacion.close();
+        }
+      });
     } finally {
       if (data?.isInitialized) await data.destroy();
       if (client) await client.end();
@@ -964,3 +1131,450 @@ test(
     }
   },
 );
+
+async function verificarPermisosFichasArea(
+  data,
+  actorLaboratorio,
+  beneficiariaId,
+  ninoId,
+) {
+  const { ForbiddenException } = require("@nestjs/common");
+  const { ConfigService } = require("@nestjs/config");
+  const {
+    establecerActorAutenticado,
+  } = require("../dist/common/database/actor-autenticado");
+  const {
+    FormularioSharedRepository,
+  } = require("../dist/modules/formularios/shared/formulario-shared.repository");
+  const {
+    FormularioAdapterRegistry,
+  } = require("../dist/modules/formularios/shared/formulario-adapter.registry");
+  const {
+    FormularioSharedService,
+  } = require("../dist/modules/formularios/shared/formulario-shared.service");
+  const {
+    GuarderiaResponsablesRepository,
+  } = require("../dist/modules/formularios/guarderia/repositories/guarderia-responsables.repository");
+  const {
+    GuarderiaRepository,
+  } = require("../dist/modules/formularios/guarderia/repositories/guarderia.repository");
+  const {
+    LegalRepository,
+  } = require("../dist/modules/formularios/legal/repositories/legal.repository");
+  const config = new ConfigService();
+  const formularios = new FormularioSharedRepository(
+    data,
+    config,
+    new FormularioAdapterRegistry(),
+  );
+  const servicio = new FormularioSharedService(formularios);
+  const crearCuenta = (rol, vigente = true, asignar = true) =>
+    data.transaction(async (manager) => {
+      await establecerActorAutenticado(
+        manager,
+        actorLaboratorio,
+        "Preparación sintética de B.1",
+      );
+      const [cuenta] = await manager.query(
+        `WITH empleado AS (
+         INSERT INTO new_horizons.empleado (nombre,rol_id)
+         SELECT $1,id_rol FROM new_horizons.rol WHERE tipo_rol=$2
+         RETURNING id_empleado,rol_id
+       ), usuario AS (
+         INSERT INTO new_horizons.usuario(nombre_usuario,contrasena_hash,id_empleado,debe_cambiar_contrasena)
+         SELECT $1,'CUENTA_SIN_LOGIN_SOLO_PRUEBAS',id_empleado,false FROM empleado
+         RETURNING id_usuario,id_empleado
+       )
+       SELECT u.id_usuario::text AS actor,u.id_empleado::text AS empleado,r.id_area::text AS area
+       FROM usuario u JOIN empleado e USING(id_empleado) JOIN new_horizons.rol r ON r.id_rol=e.rol_id`,
+        [`b1_${rol}${!asignar ? "_sin_caso" : vigente ? "" : "_vencida"}`, rol],
+      );
+      assert.ok(cuenta);
+      if (!asignar) return cuenta;
+      await manager.query(
+        `INSERT INTO new_horizons.asignacion_expediente
+        (expediente_id,empleado_id,area_id,asignado_por,fecha_inicio,fecha_fin)
+       SELECT id_expediente,$2,$3,$4,CURRENT_TIMESTAMP - INTERVAL '2 days',
+              CASE WHEN $5::boolean THEN NULL ELSE CURRENT_TIMESTAMP - INTERVAL '1 day' END
+       FROM new_horizons.expediente WHERE beneficiaria_id=$1 AND activo`,
+        [
+          beneficiariaId,
+          cuenta.empleado,
+          cuenta.area,
+          actorLaboratorio,
+          vigente,
+        ],
+      );
+      return cuenta;
+    });
+
+  const coordinacion = await crearCuenta("coordinador_guarderia");
+  const coordSinCaso = await crearCuenta("coordinador_guarderia", true, false);
+  const trabajadora = await crearCuenta("trabajador_guarderia");
+  const trabajadoraVencida = await crearCuenta("trabajador_guarderia", false);
+  const legal = await crearCuenta("abogado");
+  const vencida = await crearCuenta("coordinador_guarderia", false);
+  const entrada = {
+    tipo: "GUARDERIA",
+    ninoId,
+    fechaAtencion: "2026-12-08T15:00:00Z",
+    detalle: {},
+  };
+  const crear = (cuenta) =>
+    formularios.crear(
+      beneficiariaId,
+      { ...entrada, profesionalId: cuenta.empleado },
+      cuenta.actor,
+    );
+  for (const cuenta of [trabajadora, legal, vencida]) {
+    await assert.rejects(crear(cuenta), ForbiddenException);
+  }
+  const creada = await crear(coordinacion);
+  assert.equal(creada.estado, "CREADO");
+  assert.equal(creada.formulario.capturadoPor, coordinacion.actor);
+  const { id, version } = creada.formulario;
+  await assert.rejects(
+    formularios.confirmar(
+      id,
+      version,
+      "Confirmación de prueba",
+      coordinacion.actor,
+    ),
+    (error) =>
+      error instanceof ForbiddenException &&
+      error.message.includes("referido y asignado"),
+  );
+  assert.equal(
+    await formularios.obtenerAutorizado(id, coordinacion.actor),
+    null,
+  );
+
+  const creadaLegal = await formularios.crear(
+    beneficiariaId,
+    {
+      tipo: "LEGAL",
+      fechaAtencion: entrada.fechaAtencion,
+      detalle: {},
+      profesionalId: legal.empleado,
+    },
+    legal.actor,
+  );
+  assert.equal(creadaLegal.estado, "CREADO");
+
+  await new LegalRepository(data).registrarDerivacionInterna(
+    beneficiariaId,
+    {
+      areaDestinoId: coordinacion.area,
+      motivo: "Referencia sintética a Guardería",
+    },
+    legal.actor,
+  );
+  assert.equal((await servicio.consultar(id, coordinacion.actor)).data.id, id);
+  for (const cuenta of [trabajadora, vencida, legal]) {
+    assert.equal(await formularios.obtenerAutorizado(id, cuenta.actor), null);
+  }
+  const [etnia] = await data.query(
+    "SELECT etnia_id::text AS id FROM new_horizons.etnia ORDER BY etnia_id LIMIT 1",
+  );
+  const cambio = {
+    version,
+    motivo: "Guardar borrador",
+    detalle: {
+      numeroFicha: "B1-GUARDERIA",
+      fechaIngreso: "2026-12-08",
+      etniaId: etnia.id,
+      observaciones: "Observación sintética",
+      situacionSocioeconomica: "Dato sintético",
+      condicionVivienda: "Dato sintético",
+      padeceEnfermedad: false,
+      excepcionDatosMadre: "No disponible",
+      excepcionDatosPadre: "No disponible",
+      excepcionEscolaridad: "No aplica",
+    },
+  };
+  const guardada = await servicio.actualizar(id, cambio, coordinacion.actor);
+  assert.equal(
+    guardada.data.detalle.observaciones,
+    cambio.detalle.observaciones,
+  );
+  await data.transaction(async (manager) => {
+    await establecerActorAutenticado(
+      manager,
+      coordinacion.actor,
+      "Responsable sintético de B.1",
+    );
+    await manager.query(
+      `INSERT INTO new_horizons.guarderia_responsable(formulario_id,nombre,cui,relacion,telefono)
+       VALUES ($1,'Responsable sintético','0000000000777','Familiar','00000000')`,
+      [id],
+    );
+  });
+  const porConfirmar = await servicio.consultar(id, coordinacion.actor);
+  const confirmada = await formularios.confirmar(
+    id,
+    porConfirmar.data.version,
+    "Confirmación de prueba",
+    coordinacion.actor,
+  );
+  assert.equal(confirmada.estado, "CONFIRMADO");
+  assert.equal(confirmada.formulario.firmadoPorUsuarioId, coordinacion.actor);
+  assert.ok(confirmada.formulario.firmadoEn);
+
+  await data.transaction(async (manager) => {
+    await manager.query("SET LOCAL session_replication_role = replica");
+    await manager.query(
+      "UPDATE new_horizons.nino SET nombre='Nombre sintético actualizado' WHERE nino_id=$1",
+      [ninoId],
+    );
+  });
+  const guarderia = new GuarderiaRepository(data);
+  const hijos = await guarderia.listarHijos(
+    beneficiariaId,
+    { pagina: 1, limite: 10 },
+    "CONFIRMADO",
+    coordSinCaso.actor,
+  );
+  assert.deepEqual(
+    hijos.datos.map((hijo) => [hijo.ninoId, hijo.puedeInscribir]),
+    [[ninoId, false]],
+  );
+  assert.equal(hijos.datos[0].nombre, "Hija sintética corregida");
+  assert.equal(
+    (await servicio.listarHistorialGuarderia(ninoId, 2, 1, coordSinCaso.actor))
+      .total,
+    1,
+  );
+  assert.equal((await servicio.consultar(id, coordSinCaso.actor)).data.id, id);
+  await assert.rejects(servicio.consultar(id, trabajadora.actor), {
+    status: 404,
+  });
+  await assert.rejects(servicio.consultar(id, legal.actor), { status: 404 });
+  await assert.rejects(crear(coordSinCaso), ForbiddenException);
+
+  const responsables = new GuarderiaResponsablesRepository(data);
+  const consultarResponsables = (cuenta) =>
+    responsables.listar(
+      beneficiariaId,
+      id,
+      { pagina: 1, limite: 10 },
+      { id_usuario: cuenta.actor },
+    );
+  const consultaAcotada = await consultarResponsables(trabajadora);
+  assert.equal(consultaAcotada.total, 1);
+  assert.deepEqual(consultaAcotada.datos, [
+    {
+      nombre: "Responsable sintético",
+      cui: "0000000000777",
+      relacion: "Familiar",
+    },
+  ]);
+  assert.equal(
+    (await consultarResponsables(coordinacion)).datos[0].telefono,
+    "00000000",
+  );
+  await assert.rejects(
+    consultarResponsables(trabajadoraVencida),
+    (error) => error.codigo === "AREA_NO_AUTORIZADA",
+  );
+  await assert.rejects(
+    consultarResponsables(legal),
+    (error) => error.codigo === "AREA_NO_AUTORIZADA",
+  );
+
+  const borrador = await crear(coordinacion);
+  assert.equal(
+    await formularios.obtenerAutorizado(
+      borrador.formulario.id,
+      coordSinCaso.actor,
+    ),
+    null,
+  );
+  const descartada = await formularios.descartar(
+    borrador.formulario.id,
+    borrador.formulario.version,
+    "Descarte de prueba",
+    coordinacion.actor,
+  );
+  assert.equal(descartada.estado, "DESCARTADO");
+  assert.equal(descartada.formulario.firmadoPorUsuarioId, null);
+
+  // Los registros históricos permiten probar el aislamiento por área sin simular las reglas clínicas de confirmación.
+  const historial = await data.transaction(async (manager) => {
+    await manager.query("SET LOCAL session_replication_role = replica");
+    return manager.query(
+      `INSERT INTO new_horizons.formulario_area(expediente_id,nino_id,tipo,estado_codigo,fecha_atencion,profesional_id,capturado_por)
+       SELECT $1,CASE WHEN tipo IN ('MEDICINA_NINEZ','PSICOLOGIA_NINEZ') THEN $2::bigint END,
+              tipo,'CONFIRMADO',CURRENT_TIMESTAMP,$3,$4
+       FROM unnest($5::text[]) tipo RETURNING id::text,tipo`,
+      [
+        confirmada.formulario.expedienteId,
+        ninoId,
+        coordinacion.empleado,
+        coordinacion.actor,
+        [
+          "MEDICINA_NINEZ",
+          "MEDICINA_MUJER",
+          "MEDICINA_ADOLESCENTE",
+          "PSICOLOGIA_NINEZ",
+          "PSICOLOGIA_MUJER",
+          "SOCIAL",
+          "LEGAL",
+          "REFERENCIA_LEGAL",
+        ],
+      ],
+    );
+  });
+  for (const [rol, tipos] of [
+    [
+      "coordinador_medicina",
+      ["MEDICINA_NINEZ", "MEDICINA_MUJER", "MEDICINA_ADOLESCENTE"],
+    ],
+    ["coordinador_psicologia", ["PSICOLOGIA_NINEZ", "PSICOLOGIA_MUJER"]],
+    ["coordinador_trabajo_social", ["SOCIAL"]],
+    ["coordinador_legal", ["LEGAL", "REFERENCIA_LEGAL"]],
+    ["coordinador_albergue", []],
+  ]) {
+    const cuenta = await crearCuenta(rol, true, false);
+    const esperadas = historial.filter((ficha) => tipos.includes(ficha.tipo));
+    const primera = await servicio.listar(
+      beneficiariaId,
+      { limite: 1 },
+      cuenta.actor,
+    );
+    const todas = await servicio.listar(
+      beneficiariaId,
+      { limite: 25 },
+      cuenta.actor,
+    );
+    assert.deepEqual(
+      todas.data.map((ficha) => ficha.id),
+      esperadas.map((ficha) => ficha.id),
+    );
+    assert.equal(primera.page.hasMore, esperadas.length > 1);
+    for (const ficha of historial) {
+      const resultado = await formularios.obtenerAutorizado(
+        ficha.id,
+        cuenta.actor,
+      );
+      assert.equal(
+        resultado?.id ?? null,
+        tipos.includes(ficha.tipo) ? ficha.id : null,
+      );
+    }
+  }
+
+  await verificarHttpHistorialGuarderia(
+    data,
+    servicio,
+    guarderia,
+    coordSinCaso,
+    legal,
+    ninoId,
+    id,
+  );
+}
+
+async function verificarHttpHistorialGuarderia(
+  data,
+  fichas,
+  guarderia,
+  coordinacion,
+  legal,
+  ninoId,
+  fichaId,
+) {
+  const { randomUUID } = require("node:crypto");
+  const { ValidationPipe } = require("@nestjs/common");
+  const { APP_GUARD } = require("@nestjs/core");
+  const { JwtService } = require("@nestjs/jwt");
+  const { Test } = require("@nestjs/testing");
+  const { getRepositoryToken } = require("@nestjs/typeorm");
+  const {
+    Usuario,
+  } = require("../dist/modules/seguridad/entities/usuario.entity");
+  const {
+    Empleado,
+  } = require("../dist/modules/seguridad/entities/empleado.entity");
+  const { Rol } = require("../dist/modules/seguridad/entities/rol.entity");
+  const {
+    JwtAuthGuard,
+  } = require("../dist/modules/seguridad/guards/jwt-auth.guard");
+  const {
+    PermisosGuard,
+  } = require("../dist/modules/seguridad/guards/permisos.guard");
+  const {
+    GuarderiaController,
+  } = require("../dist/modules/formularios/guarderia/guarderia.controller");
+  const {
+    GuarderiaService,
+  } = require("../dist/modules/formularios/guarderia/guarderia.service");
+  const {
+    FormularioSharedController,
+  } = require("../dist/modules/formularios/shared/formulario-shared.controller");
+  const {
+    FormularioSharedService,
+  } = require("../dist/modules/formularios/shared/formulario-shared.service");
+  const jwt = new JwtService({ secret: randomUUID() });
+  const token = async (cuenta) => {
+    const sid = randomUUID();
+    await data.query(
+      `INSERT INTO new_horizons.sesion_usuario (id_sesion,id_usuario,expira_en)
+       VALUES ($1,$2,CURRENT_TIMESTAMP + INTERVAL '5 minutes')`,
+      [sid, cuenta.actor],
+    );
+    return jwt.sign(
+      { sub: cuenta.actor, empleado_id: cuenta.empleado, sid },
+      { expiresIn: "5m" },
+    );
+  };
+  const modulo = await Test.createTestingModule({
+    controllers: [GuarderiaController, FormularioSharedController],
+    providers: [
+      { provide: JwtService, useValue: jwt },
+      { provide: DataSource, useValue: data },
+      { provide: FormularioSharedService, useValue: fichas },
+      {
+        provide: GuarderiaService,
+        useValue: new GuarderiaService(guarderia, fichas),
+      },
+      ...[Usuario, Empleado, Rol].map((entidad) => ({
+        provide: getRepositoryToken(entidad),
+        useValue: data.getRepository(entidad),
+      })),
+      { provide: APP_GUARD, useClass: JwtAuthGuard },
+      { provide: APP_GUARD, useClass: PermisosGuard },
+    ],
+  }).compile();
+  const app = modulo.createNestApplication({ logger: false });
+  try {
+    app.setGlobalPrefix("api");
+    app.useGlobalPipes(
+      new ValidationPipe({ transform: true, whitelist: true }),
+    );
+    await app.listen(0, "127.0.0.1");
+    const base = await app.getUrl();
+    const permitido = await token(coordinacion);
+    const ajeno = await token(legal);
+    const consultar = (ruta, credencial) =>
+      fetch(base + ruta, {
+        headers: credencial ? { Authorization: "Bearer " + credencial } : {},
+      });
+    const historial = "/api/v1/guarderia/hijos/" + ninoId + "/fichas";
+    const detalle = "/api/v1/formularios-area/" + fichaId;
+    for (const ruta of [historial, detalle]) {
+      assert.equal((await consultar(ruta)).status, 401);
+      assert.equal((await consultar(ruta, ajeno)).status, 404);
+    }
+    const listado = await consultar(historial, permitido);
+    assert.equal(listado.status, 200);
+    assert.deepEqual(
+      (await listado.json()).datos.map((ficha) => ficha.id),
+      [fichaId],
+    );
+    const directa = await consultar(detalle, permitido);
+    assert.equal(directa.status, 200);
+    assert.equal((await directa.json()).data.id, fichaId);
+  } finally {
+    await app.close();
+  }
+}

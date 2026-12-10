@@ -4,6 +4,7 @@ import { RequestAutenticado } from "../seguridad/guards/jwt-auth.guard";
 
 jest.mock("@nestjs/jwt", () => ({ JwtService: class JwtService {} }));
 jest.mock("@nestjs/swagger", () => ({
+  ApiBody: () => () => {},
   ApiBadRequestResponse: () => () => {}, ApiConflictResponse: () => () => {},
   ApiInternalServerErrorResponse: () => () => {}, ApiOperation: () => () => {},
   ApiParam: () => () => {}, ApiTags: () => () => {}, ApiProperty: () => () => {},

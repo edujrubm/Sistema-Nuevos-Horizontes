@@ -255,7 +255,7 @@ La compilación (`pnpm run build`) y el arranque de NestJS ya se comprobaron dur
 - JWT corto, HS256 y sesión en BD permiten revocación anticipada aunque la firma siga vigente.
 - El rol se consulta en cada petición protegida, de modo que los cambios de rol tengan efecto sin depender de claims de permisos obsoletos.
 - Operaciones de cuentas se auditan en `revision_registro` con responsable y motivo; no almacenar secretos.
-- `JwtAuthGuard` no es global; **los demás controladores no quedan protegidos por importar este módulo**.
+- `JwtAuthGuard` y `PermisosGuard` se registran como guards globales mediante `APP_GUARD` en `SeguridadModule`, que importa `DomainModule`. Las rutas públicas requieren `@Publico()`; las operaciones protegidas conservan sus permisos y controles de ámbito por recurso.
 - No considerar seguros en producción los recursos de Ficha Inicial o cualquier controlador que carezca de comprobación de ámbito a nivel de registro.
 - La duración de **8 horas** fue discutida como mejora futura, **no está implementada**; actualmente son **15 minutos** y no se dispone de renovación automática documentada.
 - Verificación por correo, recuperación de contraseña, segundo factor y dispositivos confiables son **pendientes**.

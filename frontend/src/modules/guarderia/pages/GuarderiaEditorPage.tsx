@@ -102,7 +102,10 @@ export function GuarderiaEditorPage() {
     [responsablesDirty, padresDirty, editor.setAuxiliaryDirty],
   );
   const canEdit =
-    editor.draft && (editor.record ? caps.editarFicha : caps.crearFicha);
+    editor.draft &&
+    (editor.record
+      ? caps.editarFicha
+      : caps.crearFicha && child?.puedeInscribir !== false);
   const editable =
     canEdit &&
     !editor.busy &&
@@ -222,11 +225,13 @@ export function GuarderiaEditorPage() {
               onChange={(event) => editor.setNinoId(event.target.value)}
             >
               <option value="">Seleccionar</option>
-              {children.datos?.datos.map((n) => (
-                <option key={n.ninoId} value={n.ninoId}>
-                  {n.nombre}
-                </option>
-              ))}
+              {children.datos?.datos
+                .filter((n) => n.puedeInscribir !== false)
+                .map((n) => (
+                  <option key={n.ninoId} value={n.ninoId}>
+                    {n.nombre}
+                  </option>
+                ))}
             </select>
           </label>
           {children.datos && (

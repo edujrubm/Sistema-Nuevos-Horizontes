@@ -3,8 +3,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
-const { startAdmission } = vi.hoisted(() => ({ startAdmission: vi.fn() }));
+const { startAdmission, searchBeneficiaryMatches } = vi.hoisted(() => ({
+  startAdmission: vi.fn(),
+  searchBeneficiaryMatches: vi.fn(),
+}));
 vi.mock("../api/admission-api", () => ({ startAdmission }));
+vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
+  searchBeneficiaryMatches,
+}));
 vi.mock("@/shared/api/catalogs-api", () => ({
   getCountries: async () => ({ data: [
     { id: "1", nombre: "Guatemala" },
@@ -48,4 +54,38 @@ it("envía el país de nacionalidad independientemente del país de origen", asy
     departamentoOrigenId: "3",
     municipioOrigenId: "4",
   })));
+});
+
+it("busca coincidencias por nombre o DPI/CUI sin poner el documento en la URL", async () => {
+  searchBeneficiaryMatches.mockResolvedValue({ data: [] });
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <StartAdmissionPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Buscar coincidencias existentes: Nombre o DPI/CUI",
+    }),
+  );
+  const searchInput = screen.getByLabelText("Nombre o DPI/CUI");
+
+  fireEvent.change(searchInput, { target: { value: "Persona de prueba" } });
+  fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+  await waitFor(() =>
+    expect(searchBeneficiaryMatches).toHaveBeenLastCalledWith({
+      nombre: "Persona de prueba",
+    }),
+  );
+
+  fireEvent.change(searchInput, { target: { value: "123 4567-890123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+  await waitFor(() =>
+    expect(searchBeneficiaryMatches).toHaveBeenLastCalledWith({
+      cui: "1234567890123",
+    }),
+  );
 });

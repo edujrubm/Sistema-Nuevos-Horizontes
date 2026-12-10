@@ -1,5 +1,17 @@
 # Verificación y calidad
 
+## A.1 — acciones de estado en el perfil de Beneficiarias
+
+- `npm --prefix frontend run typecheck`: aprobado.
+- `npm --prefix frontend test`: 49 archivos y 287 pruebas aprobadas; 3 archivos y 3 pruebas omitidos.
+- `npm --prefix frontend run build`: aprobado.
+- `./node_modules/.bin/nest build`: aprobado.
+- `./node_modules/.bin/jest --config jest.config.cjs --runInBand src/modules/beneficiarias/actor-controlador.spec.ts src/modules/seguridad/testing/seguridad-http.spec.ts`: 42 pruebas aprobadas; comprueba el actor, las rutas de estado y las capacidades requeridas en el límite HTTP.
+- `node --test test/admision-consolidada.integration.cjs`: 4 pruebas aprobadas en PostgreSQL desechable con el esquema migrado. La prueba A.1 inactiva y reactiva el expediente, verifica el incremento de versión, rechaza una versión obsoleta y comprueba que la ficha y las entradas históricas permanecen y que ambos motivos quedan auditados.
+- `git diff --check`: aprobado.
+- La prueba de perfil cubre inactivación y reactivación con motivo y versión, y oculta ambas acciones sin la capacidad correspondiente. `npm --prefix frontend run check` no pudo ejecutar su envoltorio porque éste requiere `pnpm`, que no está disponible en este entorno; sus tres verificaciones se ejecutaron por separado.
+- No se ejecutó el recorrido de estos controles desde React por HTTP/MCP ni contra la base local `nh_pruebasrutas`. La prueba del repositorio en PostgreSQL desechable no acredita el contrato HTTP/UI ni cierra A.1.
+
 ## Captura backend previa a confirmación integral — 2026-12-08
 
 - API compilada. `pnpm run check`: inventario de 48 migraciones y cinco pruebas del inventario aprobados; tipos frontend correctos; backend con 121 pruebas aprobadas y ocho omitidas. El control global termina por los mismos 23 fallos frontend de la línea base: Legal 13, Social cinco y Guardería cinco; 248 frontend aprobadas y tres omitidas. No alcanza su etapa final de build y no se modificó frontend.
@@ -115,9 +127,122 @@
 - Prueba unitaria del retorno de descarte aprobada; no vuelve a consultar la fila que elimina la 046. Doce pruebas del servicio Ficha Inicial aprobadas en la verificación anterior de este trabajo.
 - El guardado de página revierte mediante excepción los conflictos infantiles detectados después de escrituras; falta probar esa atomicidad con PostgreSQL real.
 - Estas pruebas usan objetos simulados. La integración de documentos en los flujos, el recorrido HTTP/PostgreSQL, la fotografía y el descarte automático siguen pendientes. No se ejecutaron escrituras compartidas ni se acredita el cierre del bloque A.
+
+## Backend: expiración de borradores y guard global — 2026-12-08
+
+- `./node_modules/.bin/nest build`: aprobado.
+- `./node_modules/.bin/jest --config jest.config.cjs --runInBand`: 43 suites aprobadas y 3 omitidas; 216 pruebas aprobadas y 8 omitidas. Se añadió cobertura para propagar errores transaccionales en el descarte automático de borradores de formularios de área y Ficha Inicial. Los errores de las ejecuciones periódicas se registran en el logger.
+- `node --test test/arquitectura-modulos.unit.cjs test/albergue-arquitectura.unit.cjs`: 6 pruebas aprobadas. La verificación de autenticación confirma el registro de `JwtAuthGuard` mediante `APP_GUARD` y la carga de `SeguridadModule` desde `DomainModule`.
+- `git diff --check`: aprobado. No se ejecutaron escrituras en PostgreSQL; el actor técnico para procesos automáticos y el registro del proveedor de descarte de Ficha Inicial siguen sujetos a las decisiones pendientes. ESLint no se ejecutó porque el repositorio no tiene configuración `eslint.config.*`.
+
 ## B.1 — Rutas y capacidades declaradas, 2026-12-08
 
-El inventario se extrajo del AST de TypeScript. Los paths omiten el prefijo global `/api`. Se encontraron 101 rutas: 30 sin declaración de autorización, 5 públicas, 5 de cuenta propia, 7 con política documental en servicio, 15 con política de caso en servicio y 39 con capacidad explícita. «Denegada por defecto» describe el resultado del guard global con sesión válida, no la conformidad de la ruta con la matriz. La inspección estática no demuestra consultas ejecutadas ni cobertura de casos.
+El inventario inicial se extrajo del AST de TypeScript. Las rutas de la tabla omiten el prefijo global `/api`. El inventario de Swagger se genera en cada arranque desde los mismos controladores y metadatos de autorización que usa el servidor.
+
+### Inventario ejecutable de Swagger
+
+- Swagger UI está en `http://127.0.0.1:3000/api/docs` y el contrato OpenAPI en `http://127.0.0.1:3000/api/docs-json`. Ambos usan el puerto configurado para la API. Se verificaron 101 operaciones en 17 grupos, con 5 públicas y 96 que requieren JWT. Entre estas últimas, 29 están denegadas por defecto porque carecen de una política declarada. La descripción de cada operación señala la capacidad explícita, si corresponde, o el tipo de acceso que declara el controlador.
+- Preparar la base desechable con el manifiesto, datos y cuentas sintéticas. Configurar `DATABASE_*`, `JWT_SECRET` y `AUTH_HMAC_SECRET` conforme a `.env.example`. Arrancar la API con `pnpm run dev:api`. En Swagger, ejecutar `POST /api/seguridad/login` con `nombre_usuario` y `contrasena`. Pegar sólo el valor de `access_token` en **Authorize**. Cambiar ese valor al repetir una prueba con otra cuenta.
+- Para una primera prueba de acceso, ejecutar `GET /api/seguridad/perfil` y `GET /api/seguridad/capacidades`. Luego probar `GET /api/v1/beneficiarias`, `POST /api/v1/fichas-iniciales`, `PATCH /api/v1/fichas-iniciales/{id}/paginas/{pagina}` y `POST /api/v1/fichas-iniciales/{id}/confirmar` con la cuenta habilitada. Usar los identificadores que devuelve la API. Probar en el mismo expediente `GET /api/v1/beneficiarias/{id}/formularios-area`, `GET /api/v1/formularios-area/{id}` y `GET /api/v1/documentos/{id}/archivo` con las cuentas de área, Coordinación y área ajena. Para PDF, Swagger muestra el campo multipart `archivo` en la operación de carga.
+- Registrar por operación el método, la ruta, el rol, el caso esperado, el estado HTTP y el resultado. Repetir sin token, con una cuenta sin capacidad y, cuando aplique, con expediente ajeno o asignación vencida. Un 404 puede corresponder a una denegación que oculta el recurso.
+- La interfaz y el JSON respondieron 200 en HTTP local con los controladores reales y la persistencia reemplazada para el ensayo. Se verificaron el esquema JWT, el cuerpo de ingreso y renovación, el selector de PDF y los metadatos de acceso. `pnpm run check` pasó con 211 pruebas de backend, 278 de frontend y ambas compilaciones. Las operaciones de negocio quedan para la prueba con la base desechable.
+
+### Servidor MCP de pruebas locales
+
+- Desde la raíz del repositorio, iniciar la API con `pnpm run dev:api` tras cargar las migraciones y las semillas en PostgreSQL local desechable. Usar Node.js 24 y guardar el lote privado fuera del repositorio. Configurar `NH_MCP_CREDENCIALES` con la ruta absoluta del lote generado para esa base.
+- El cliente MCP inicia `node --env-file=.env scripts/mcp-pruebas-api/servidor.mjs` desde la raíz mediante `stdio`. El servidor consulta `127.0.0.1` en el `PORT` del entorno. `NH_MCP_PORT` permite seleccionar otro puerto local. `NH_MCP_BENEFICIARIA_ID` y `NH_MCP_DOCUMENTO_ID` seleccionan la beneficiaria y el PDF sintéticos y usan `1` por defecto.
+- Un cliente del SDK MCP verificó las tres herramientas contra Nest y PostgreSQL local. Swagger devolvió 101 operaciones. Newman aprobó 11 comprobaciones en cinco escenarios y nueve operaciones distintas. Quedaron 92 operaciones sin escenario; el inventario se calcula en cada consulta y las ejecuciones se contabilizan durante la sesión MCP.
+- Se verificaron lectura de Admisión, listado y detalle de una ficha confirmada de Medicina para Coordinación, denegación del detalle a Psicología, PDF válido para Dirección y denegación a Psicología, exigencia de sesión en Beneficiarias, catálogo denegado por defecto y errores de formato en las dos fechas del alta. Se cerraron las sesiones sintéticas y el MCP rechazó un nombre de escenario desconocido.
+
+#### Matriz de cobertura de D-24
+
+Ejecutar los casos en cada área que registra fichas. Preparar al menos dos fichas confirmadas por cuentas trabajadoras distintas, una de ellas en un expediente sin asignación personal a Coordinación. Incluir una ficha confirmada de otra área, un borrador y suficientes registros para paginar.
+
+| Caso | Resultado esperado |
+| --- | --- |
+| Coordinación lista fichas de su área | Aparecen las dos fichas confirmadas, con independencia de la cuenta capturista y de la asignación personal a Coordinación. |
+| Coordinación abre el detalle de cada ficha del listado | Ambos detalles se pueden consultar con el rol vigente del área. |
+| Coordinación consulta fichas de otra área | El listado omite la ficha ajena y el detalle directo aplica la denegación establecida por su ruta. |
+| Coordinación consulta un borrador | El borrador conserva su política propia. D-24 por sí sola no concede acceso al borrador. |
+| Coordinación recorre varias páginas | Los resultados y el total corresponden a las fichas visibles. Cada ficha elegible aparece una sola vez. |
+
+El escenario `ficha_por_area` conserva la comprobación inicial de Medicina. `coordinacion_fichas` aplica la matriz a los nueve tipos sobre la semilla 006.
+
+#### Catálogo previsto para `ejecutar_escenario`
+
+Cada bloque tiene un conjunto principal de operaciones. Un paso puede usar una operación de otro bloque como preparación o para verificar un efecto, sin sumarla dos veces. Los cinco escenarios iniciales se conservan como comprobación de regresión.
+
+**Implementación del 2026-12-09.** Se registraron `coordinacion_fichas`, `guarderia_historial`, `trabajo_social_fichas`, `rutas_cerradas`, `sesion_y_capacidades`, `catalogos_admision`, `documentos_lectura` y `legal_consultas`. `legal_consultas` ejecuta las lecturas del bloque de Legal y la creación de la derivación sigue pendiente. `sesion_y_capacidades` comprueba apertura, renovación, cierre y rechazo posterior, y el escenario de asignaciones probará las variaciones de vigencia de las capacidades. La validación de vigencia se mantiene pendiente en ese bloque.
+
+- Ejecutar `coordinacion_fichas` con `variante: "todas"` para comprobar las cinco áreas en una sola invocación, o indicar `medicina`, `psicologia`, `legal`, `trabajo_social` o `guarderia`. El MCP toma de PostgreSQL local los identificadores y estados del expediente sintético en una conexión de solo lectura. Si la semilla carece de una segunda autoría, un borrador ajeno o una confirmada para un tipo, indica el paso omitido y su motivo.
+- Ejecutar `rutas_cerradas` con `variante: "todas"` para comprobar el inventario completo con una sola sesión autenticada, o indicar el módulo. Para las mutaciones se envía un cuerpo vacío porque esta prueba verifica la barrera del guard. Las variantes con cuerpos válidos y contraste de persistencia siguen pendientes. Si cambió la declaración en Swagger, el MCP señala la diferencia y detiene esa solicitud.
+- `ver_cobertura` presenta las variantes disponibles y cuenta aprobaciones, fallos y omisiones por sesión MCP. Las operaciones con una comprobación ejecutada se cuentan una sola vez. Una comprobación parcial u omitida mantiene pendiente el caso correspondiente.
+- La corrida completa del catálogo implementado, con SDK MCP, Newman, Nest y PostgreSQL local, dejó 130 comprobaciones aprobadas, cero fallidas y 41 omitidas. Se definieron casos para 55 operaciones y se ejecutaron solicitudes sobre 53. Pasaron las 58 comprobaciones de guard de las 29 rutas cerradas, 32 de Coordinación, las lecturas previstas de Legal con fixture disponible y los cinco escenarios iniciales. Se cerraron todas las sesiones abiertas por la corrida.
+- Antes de la semilla 006, quedaron 37 omisiones en Coordinación por falta de fichas confirmadas por tipo, segundas autorías, borradores ajenos, otra página o expedientes sin asignación. Legal dejó cuatro omisiones por falta de una referencia legal confirmada. Las corridas demasiado seguidas pueden alcanzar el límite de autenticación y el MCP informa ese bloqueo como omisión.
+
+| Escenario | Operaciones principales | Preparación y comprobaciones |
+| --- | ---: | --- |
+| `coordinacion_fichas` | 2 | Listado y detalle comunes. Ejecutar por tipo confirmado de Medicina, Psicología, Legal, Trabajo Social y Guardería. Preparar dos autorías y un expediente sin asignación personal a Coordinación. Validar las dos fichas, paginación, área ajena y política independiente de borradores. |
+| `guarderia_historial` | 2 | Selector e historial. Usar un niño con ficha confirmada y comparar Coordinación con y sin la referencia y asignación requeridas para inscribir. Comprobar `puedeInscribir`, vistas autorizadas, totales y caso ajeno. |
+| `legal_consultas_y_derivacion` | 5 | Tres consultas habilitadas y destinos y creación de derivación. Comprobar listado D-24, detalle de referencia, destino admitido, caso permitido, actor y denegaciones de ámbito. Ejecutar las consultas por separado de la derivación. |
+| `trabajo_social_fichas` | 1 | Listado específico con varias fichas confirmadas, cuenta de Coordinación y otra de área ajena. Comprobar D-24, filtro y total. |
+| `rutas_cerradas` | 29 | Variantes por módulo. Enviar los casos válidos preparados a las rutas explícitamente catalogadas en cierre. Comprobar 401 sin sesión, 403 con sesión y preservación del estado en mutaciones. |
+| `sesion_y_capacidades` | 5 | Inicio, renovación, perfil, capacidades y cierre. Usar cuentas sintéticas y comprobar identidad, sesión activa, vigencia de asignaciones y rechazo posterior al cierre. |
+| `correo_y_recuperacion` | 4 | Solicitud y confirmación de correo, solicitud y restablecimiento de contraseña. Requiere un buzón local y una cuenta secundaria. Comprobar recepción, vigencia y uso único según contrato. |
+| `permisos_rutas_prueba` | 4 | Las cuatro rutas de prueba de Seguridad. Comparar capacidad administrativa, expediente completo y ámbito médico o psicológico con una cuenta habilitada y otra sin el ámbito requerido. |
+| `cuentas_laboratorio` | 4 | Crear, desactivar, reactivar y cambiar contraseña con cuentas secundarias. Comprobar estados, ingreso posterior y auditoría aplicable. |
+| `asignaciones_vigentes` | 2 | Crear y revocar asignación. Verificar que las capacidades cambian según vigencia, ámbito y revocación y que se registra el actor. |
+| `beneficiarias_perfil` | 5 | Listado, coincidencias y detalle. Usar variantes independientes para inactivación y restauración. Comprobar proyección, paginación, estado persistido y actor. |
+| `catalogos_admision` | 4 | Países, departamentos, municipios y catálogo por tipo. Comprobar relaciones geográficas, tipos permitidos y cuenta sin el permiso de alta. |
+| `ficha_inicial_ciclo` | 7 | Alta, listado, detalle, narrativas, guardado de página, confirmación y descarte. Usar expedientes independientes para confirmar y descartar. Comprobar autoría, reapertura, errores de validación, proyección y firma. |
+| `documentos_lectura` | 5 | Listado, contexto, metadatos, versiones y archivo. Usar un PDF de área y caso conocidos. Comparar Dirección, cuenta autorizada del área y cuenta de otra área. Verificar paginación, MIME y huella del PDF. |
+| `documentos_carga_anulacion` | 2 | Cargar PDF sintético y anular con los roles correspondientes. Verificar versión, vínculo y auditoría. Probar documento inválido y alcance no autorizado. |
+| `consulta_infantil` | 2 | Listado infantil y detalle directo. Variar referencia, asignación, vigencia y pertenencia al expediente. |
+| `formularios_area_ciclo` | 4 | Crear, editar, confirmar y descartar con variantes por tipo admitido. Comprobar caso, autoría, contenido completo, versión cuando corresponda y firma. Usar un borrador distinto para cada transición terminal. |
+| `guarderia_responsables` | 3 | Listar, crear y editar. Comparar proyección mínima de trabajadora con gestión por Coordinación. Probar ficha ajena, asignación vencida y edición sobre ficha confirmada. |
+| `guarderia_padres` | 3 | Listar, crear y editar el vínculo en el expediente y niño correctos. Comprobar referencia, asignación, versión y que el vínculo conserva el alcance definido en el contrato. |
+| `correccion_autorizada` | 3 | Solicitar, aprobar y revocar una corrección. Usar guardado como verificación de la autorización personal y de su revocación. Conservar la firma original. |
+| `albergue_egreso` | 1 | Egreso con Coordinación asignada y estancia abierta sin salida pendiente. Contrastar con personal asignado y coordinación sin asignación vigente. Comprobar que se registra un único evento con el actor correcto. |
+| `reportes_y_categorias` | 4 | Consultar reporte y listados y consultar y editar «Otros» con capacidades independientes. Validar filtros, totales y etiquetas. Reservar una variante con datos desechables para editar. |
+| **Total** | **101** | El detalle por método y ruta está en el plan de escenarios por endpoint. |
+
+**Contrato previsto de ejecución**
+
+- Mantener `listar_operaciones`, `ejecutar_escenario` y `ver_cobertura`. `ejecutar_escenario` recibirá el identificador del catálogo y, donde aplique, una variante enumerada por área, tipo o módulo. El servidor resolverá roles, rutas, parámetros y cuerpos desde las definiciones versionadas y los datos de laboratorio.
+- Cada paso declarará caso, método y ruta de Swagger, cuenta sintética o ausencia de sesión, datos iniciales, HTTP y código esperados y comprobaciones del cuerpo o del estado posterior. Los pasos dependientes tomarán los IDs de respuestas anteriores o de fixtures declarados y se marcarán omitidos con causa si falla su requisito. Los casos independientes del bloque podrán continuar.
+- Las variantes de escritura usarán expedientes, documentos y cuentas reservados para la corrida. Los escenarios que cambian contraseñas o consumen tokens usarán cuentas secundarias y un buzón local. Los cierres de sesión se intentarán aunque falle una comprobación y su resultado se registrará por separado.
+- Por paso se devolverán identificadores de escenario y caso, rol, operación, resultado esperado y observado, comprobaciones fallidas e identificador de solicitud cuando exista. `ver_cobertura` distinguirá operación sin escenario, planificada, implementada y ejecutada, con resultados aprobados, fallidos u omitidos por caso. El cierre de una operación exige que pasen todas sus variantes aplicables. Los resultados excluirán credenciales, JWT, cuerpos clínicos y contenido de archivos.
+
+**Cobertura de Coordinación por área**
+
+`coordinacion_fichas` extiende la prueba inicial de Medicina a los nueve tipos en las cinco áreas. Los listados específicos de Legal y Trabajo Social y el historial de Guardería se ejecutan en escenarios propios. Los ciclos de escritura y el resto de Seguridad mantienen sus verificaciones en el catálogo.
+
+### Datos de laboratorio para las rutas B.1
+
+- Se cargó `nh_pruebasrutas` en PostgreSQL local con 22 usuarios de los roles aprobados, cinco expedientes sintéticos, dos fichas iniciales confirmadas, nueve fichas de área (seis confirmadas) y un PDF médico. La repetición conservó el lote de usuarios y contraseñas. Antes de la prueba HTTP había filas en 90 de las 96 tablas. Las seis vacías correspondían a operación interna, sesiones, limitación de solicitudes, intentos de inicio de sesión, verificación de correo y recuperación.
+- Se comprobaron por HTTP cinco inicios de sesión, lectura de ficha médica confirmada por Coordinación sin asignación al caso, 404 para Psicología al abrir el mismo identificador y descarga por Dirección con SHA-256 correcto. La beneficiaria, la Ficha Inicial, el expediente y el PDF del escenario tienen identificador `1` en esta base local.
+- El 2026-12-09 se aplicó `006_coordinacion_d24_laboratorio.sql` en `nh_pruebasrutas` mediante `--solo-d24`. Agregó 19 fichas, de las cuales 13 quedaron confirmadas y firmadas y seis en borrador. Se registró la auditoría de creación de las 19, cinco cuentas secundarias de autoría y tres niños sintéticos de Guardería. La repetición conservó los mismos identificadores y totales. El expediente `SYN-FI-002` aporta la ficha de control sin asignación a Coordinación de Guardería.
+- `coordinacion_fichas` en la variante `todas` pasó 72 comprobaciones de los nueve tipos, con cero fallidas y cero omitidas. Se verificaron el cursor de segunda página, las dos autorías, el detalle sin asignación, la exclusión de área ajena y el borrador de otra cuenta. Se cerraron las sesiones sintéticas.
+- La misma corrida pasó también `guarderia_historial` (5), `legal_consultas` (8) y `trabajo_social_fichas` (2). Guardería mostró el historial confirmado del expediente sin asignación y deshabilitó la inscripción. Legal verificó el detalle de la referencia confirmada y la denegación fuera del área. El total de Newman fue de 87 comprobaciones aprobadas, cero fallidas y cero omitidas.
+
+### Ejemplos de alta de Ficha Inicial en Swagger
+
+- El contrato OpenAPI ofrece un ejemplo sintético sin documento y otro con DPI/CUI ficticio. Ambos usan fechas `AAAA-MM-DD` e identificadores del catálogo de Guatemala y Quetzaltenango. El ensayo de Admisión extrajo los dos ejemplos de Swagger, los pasó por la validación de la API y creó dos borradores en PostgreSQL desechable.
+- Pasaron 19 pruebas de DTO, controlador y servicio. Se comprobaron el rechazo de fechas con formato día-mes-año o con hora y el rechazo de identificadores fuera del rango de PostgreSQL.
+
+### Continuidad local de Admisión y Guardería
+
+- `pnpm run check` pasó con Node.js 24. Se aprobaron 5 verificaciones del manifiesto, 211 pruebas de backend y 277 de frontend, además de la comprobación de tipos y ambas compilaciones. Quedaron omitidas 8 pruebas de backend y 3 de frontend.
+- Node.js 24 y PostgreSQL 16 desechable con el manifiesto de instalación y las semillas 001–003. El ensayo versionado de Admisión pasó el guardado y la reapertura de los datos demográficos. El escenario de áreas parte de una Ficha Inicial histórica preparada como fixture y comprueba la regla de autorización con la matriz institucional.
+- Guardería permitió a Coordinación crear, reabrir, editar, confirmar con firma de la cuenta y descartar un borrador propio. La reapertura y la confirmación exigieron referencia y asignación. Se verificó la denegación de creación a una trabajadora, una cuenta de Legal y una coordinación con asignación vencida. Legal pudo crear en su propio ámbito.
+- Responsables de Guardería devolvió nombre, DPI/CUI y parentesco para una trabajadora asignada a un caso con ficha confirmada. PostgreSQL verificó la denegación con asignación vencida o área ajena y la disponibilidad del teléfono para Coordinación asignada. Esta evidencia reemplaza la proyección para trabajadora descrita en el ensayo anterior de esta sección.
+- El ensayo usa servicios y repositorios con datos sintéticos. B.1 conserva su verificación HTTP pendiente para las demás operaciones del inventario.
+
+### D-24 — Consulta de fichas confirmadas del área
+
+- PostgreSQL desechable con la matriz aprobada comprobó que las coordinaciones sin asignación al caso reciben en sus listados y detalles las fichas confirmadas de su área. El ensayo incluyó las variantes de Medicina, Psicología, Legal, Trabajo Social y Guardería y verificó que Albergue queda fuera de los formularios de las demás áreas. Los borradores ajenos permanecen excluidos. Se comprobaron la paginación y el total de Guardería.
+- La prueba HTTP usó JWT, sesiones y permisos reales. Guardería devolvió 200 a la coordinación del área para historial y detalle directo, 401 sin sesión y 404 a la cuenta de Legal. El selector devolvió a Coordinación sin asignación únicamente el historial confirmado, con la identidad declarada en la ficha y la inscripción deshabilitada en ese caso.
+- `pnpm run check` pasó con 211 pruebas de backend, 277 de frontend y ambas compilaciones. La suite web se repitió con la prueba de paginación médica con catálogo de captura restringido y pasó con 278 pruebas.
 
 ### Revalidación para el traspaso
 
@@ -148,109 +273,128 @@ Algunas ejecuciones previas del arnés completaron el escenario base sin activar
 - Correcciones: PostgreSQL probó solicitud, rechazo de duplicados, aprobación y revocación por Coordinación de Legal. Permitió dos ediciones con motivos independientes, conservó la firma original y bloqueó una edición posterior a la revocación. Pasaron 17 pruebas del motor común. La interfaz para solicitar y resolver correcciones queda pendiente.
 - B.1 permanece abierta. Quedan pendientes las políticas y pruebas de las rutas cerradas por defecto y la cobertura integral de las rutas que ya declaran autorización.
 
-| Operación | Controlador | Política declarada |
-| --- | --- | --- |
-| GET `/v1/legal/derivaciones-internas/destinos` | LegalController.destinosInternos | gestionar:referencias |
-| POST `/v1/legal/beneficiarias/:id/derivaciones-internas` | LegalController.derivar | gestionar:referencias, área Legal y caso propio o asignado |
-| GET `/v1/beneficiarias/:id/ficha-inicial/narrativas` | FichaInicialController.consultarNarrativas | Sesión, capacidad, referencia y asignación del área. Dirección con consulta de expediente completo |
-| GET `/v1/albergue/estancias` | AlbergueController.listarEstancias | Denegada por defecto |
-| POST `/v1/albergue/estancias` | AlbergueController.crearEstancia | Denegada por defecto |
-| POST `/v1/albergue/estancias/buscar` | AlbergueController.buscarEstancias | Denegada por defecto |
-| GET `/v1/albergue/estancias/:id` | AlbergueController.obtenerEstancia | Denegada por defecto |
-| POST `/v1/albergue/estancias/:id/salidas-temporales` | AlbergueController.registrarSalidaTemporal | Denegada por defecto |
-| POST `/v1/albergue/estancias/:id/retornos` | AlbergueController.registrarRetorno | Denegada por defecto |
-| POST `/v1/albergue/estancias/:id/egreso` | AlbergueController.registrarEgreso | confirmar_egreso:estancias_albergue, asignación vigente y estancia abierta sin salida temporal |
-| POST `/v1/albergue/estancias/:id/nacimientos` | AlbergueController.registrarNacimiento | Denegada por defecto |
-| GET `/v1/albergue/resumen` | AlbergueController.obtenerResumen | Denegada por defecto |
-| GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | Denegada por defecto |
-| GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | Denegada por defecto |
-| GET `/v1/albergue/estados` | AlbergueController.listarEstados | Denegada por defecto |
-| GET `/v1/albergue/historial` | AlbergueController.historial | Denegada por defecto |
-| GET `/v1/beneficiarias` | BeneficiariasController.listar | consultar:perfil_compartido |
-| POST `/v1/beneficiarias/buscar-coincidencias` | BeneficiariasController.buscarCoincidencias | consultar:perfil_compartido |
-| GET `/v1/beneficiarias/:id` | BeneficiariasController.consultar | consultar:perfil_compartido |
-| PATCH `/v1/beneficiarias/:id` | BeneficiariasController.actualizar | Denegada por defecto |
-| POST `/v1/beneficiarias/:id/inactivar` | BeneficiariasController.inactivar | inactivar:expedientes |
-| POST `/v1/beneficiarias/:id/reactivar` | BeneficiariasController.reactivar | restaurar:expedientes |
-| GET `/v1/beneficiarias/:id/historial` | BeneficiariasController.historial | Denegada por defecto |
-| GET `/v1/catalogos/paises` | CatalogosController.paises | crear:ficha_inicial |
-| GET `/v1/catalogos/departamentos` | CatalogosController.departamentos | crear:ficha_inicial |
-| GET `/v1/catalogos/municipios` | CatalogosController.municipios | crear:ficha_inicial |
-| GET `/v1/catalogos/:tipo` | CatalogosController.obtener | crear:ficha_inicial y lista cerrada de catálogos vigentes |
-| GET `/v1/beneficiarias/:id/documentos` | DocumentosController.listar | Sesión + política documental en servicio |
-| GET `/v1/beneficiarias/:id/documentos/contexto` | DocumentosController.contexto | Sesión + política documental en servicio |
-| GET `/v1/documentos/:id` | DocumentosController.consultar | Sesión + política documental en servicio |
-| GET `/v1/documentos/:id/versiones` | DocumentosController.versiones | Sesión + política documental en servicio |
-| POST `/v1/documentos/:id/anular` | DocumentosController.anular | Sesión + política documental en servicio |
-| GET `/v1/documentos/:id/archivo` | DocumentosController.archivo | Sesión + política documental en servicio |
-| POST `/v1/beneficiarias/:id/documentos/cargas` | DocumentosController.cargar | Sesión + política documental en servicio |
-| GET `/v1/beneficiarias/:id/hoja-evolutiva` | EvolucionController.evolucion | Denegada por defecto |
-| POST `/v1/beneficiarias/:id/hoja-evolutiva` | EvolucionController.crearEntrada | Denegada por defecto |
-| PATCH `/v1/entradas-evolutivas/:id` | EvolucionController.corregir | Denegada por defecto |
-| GET `/v1/entradas-evolutivas/:id/revisiones` | EvolucionController.revisiones | Denegada por defecto |
-| POST `/v1/fichas-iniciales` | FichaInicialController.iniciar | crear:ficha_inicial |
-| GET `/v1/fichas-iniciales` | FichaInicialController.listar | crear:ficha_inicial y borradores propios |
-| GET `/v1/fichas-iniciales/:id` | FichaInicialController.consultar | crear:ficha_inicial y borrador propio activo |
-| PATCH `/v1/fichas-iniciales/:id/paginas/:pagina` | FichaInicialController.pagina | crear:ficha_inicial y autoría del borrador |
-| POST `/v1/fichas-iniciales/:id/confirmar` | FichaInicialController.confirmar | confirmar:ficha_inicial y autoría del borrador |
-| POST `/v1/fichas-iniciales/:id/descartar` | FichaInicialController.descartar | Sesión y autoría del borrador activo |
-| GET `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres` | GuarderiaPadresController.listar | inscribir:datos_infantiles, referencia y asignación vigentes |
-| POST `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres` | GuarderiaPadresController.crear | crear:fichas_guarderia, referencia y asignación vigentes |
-| PATCH `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres/:padreId` | GuarderiaPadresController.editar | editar:fichas_guarderia, referencia y asignación vigentes, versión del vínculo |
-| GET `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables` | GuarderiaResponsablesController.listar | Sesión, expediente y ficha infantil; consulta mínima o gestión según capacidad |
-| POST `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables` | GuarderiaResponsablesController.crear | Sesión, gestionar:responsables_guarderia y ficha en borrador |
-| PATCH `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables/:responsableId` | GuarderiaResponsablesController.editar | Sesión, gestionar:responsables_guarderia y ficha en borrador |
-| GET `/v1/guarderia/beneficiarias/:id/hijos` | GuarderiaController.hijos | inscribir:datos_infantiles, rol de Guardería, referencia y asignación del expediente activo |
-| GET `/v1/guarderia/hijos/:id/fichas` | GuarderiaController.fichas | Denegada por defecto |
-| GET `/v1/legal/beneficiarias/:id/fichas` | LegalController.legal | Sesión y consulta autorizada de fichas de Legal por expediente |
-| GET `/v1/legal/beneficiarias/:id/referencias` | LegalController.referencias | Sesión y consulta autorizada de referencias de Legal por expediente |
-| POST `/v1/legal/beneficiarias/:id/referencias` | LegalController.crearReferencia | Denegada por defecto |
-| GET `/v1/legal/referencias/:id` | LegalController.referencia | Sesión, tipo de referencia Legal y autorización del expediente |
-| PATCH `/v1/legal/referencias/:id` | LegalController.editarReferencia | Denegada por defecto |
-| POST `/v1/legal/referencias/:id/confirmar` | LegalController.confirmar | Denegada por defecto |
-| GET `/v1/medicina/beneficiarias/:id/fichas` | MedicinaController.obtenerFichasBeneficiaria | Denegada por defecto |
-| GET `/v1/medicina/hijos/:id/fichas` | MedicinaController.obtenerFichasHijo | Denegada por defecto |
-| GET `/v1/beneficiarias/:id/formularios-area` | FormularioSharedController.listar | Sesión, capacidad por área y expediente antes de paginar |
-| POST `/v1/beneficiarias/:id/formularios-area` | FormularioSharedController.crear | Sesión, gestión de Legal o Social y asignación vigente |
-| GET `/v1/formularios-area/:id` | FormularioSharedController.consultar | Sesión, capacidad por área y expediente del registro |
-| PATCH `/v1/formularios-area/:id` | FormularioSharedController.actualizar | Sesión, gestión del área y autoría en borrador o autorización personal vigente |
-| POST `/v1/formularios-area/:id/confirmar` | FormularioSharedController.confirmar | Sesión, gestión del área, autoría, contenido completo y firma por cuenta |
-| POST `/v1/formularios-area/:id/descartar` | FormularioSharedController.descartar | Sesión, autoría, capacidad vigente en el área, estado y versión |
-| POST `/v1/formularios-area/:id/solicitudes-correccion` | FormularioSharedController.solicitarCorreccion | solicitar_correccion:correcciones y caso de la misma área |
-| POST `/v1/correcciones/:id/aprobar` | FormularioSharedController.aprobarCorreccion | aprobar:correcciones y coordinación vigente del área |
-| POST `/v1/correcciones/:id/revocar` | FormularioSharedController.revocarCorreccion | revocar:correcciones y coordinación vigente del área |
-| GET `/v1/tipos-formulario` | FormularioSharedController.tipos | Denegada por defecto |
-| GET `/v1/trabajo-social/beneficiarias/:id/resumen` | SocialController.resumen | Denegada por defecto |
-| GET `/v1/trabajo-social/beneficiarias/:id/fichas` | SocialController.social | Sesión y consulta autorizada de fichas de Trabajo Social por expediente |
-| GET `/v1/beneficiarias/:id/hijos` | NinosController.listar | consultar:datos_infantiles, referencia y asignación vigentes en la misma área |
-| POST `/v1/beneficiarias/:id/hijos` | NinosController.crear | Denegada por defecto |
-| GET `/v1/hijos/:id` | NinosController.consultar | consultar:datos_infantiles, referencia y asignación vigentes en la misma área |
-| PATCH `/v1/hijos/:id` | NinosController.actualizar | Denegada por defecto |
-| POST `/v1/hijos/:id/inactivar` | NinosController.inactivar | Denegada por defecto |
-| POST `/v1/hijos/:id/reactivar` | NinosController.reactivar | Denegada por defecto |
-| GET `/v1/reportes/administracion` | ReportesController.consultarAdministracion | consultar:reportes_institucionales |
-| GET `/v1/reportes/administracion/listados` | ReportesController.listarPersonas | consultar:reportes_institucionales |
-| GET `/v1/reportes/valores-otros` | ReportesController.listar | gestionar:categorias_aprobadas |
-| PATCH `/v1/reportes/valores-otros/etiqueta` | ReportesController.actualizarEtiqueta | gestionar:categorias_aprobadas |
-| POST `/seguridad/usuarios/:id/asignaciones` | AsignacionesController.asignar | asignar:roles_ambitos |
-| POST `/seguridad/asignaciones/:id/revocar` | AsignacionesController.revocar | asignar:roles_ambitos |
-| POST `/seguridad/solicitar-verificacion-correo` | SeguridadController.solicitarVerificacionCorreo | Solo sesión |
-| POST `/seguridad/confirmar-verificacion-correo` | SeguridadController.confirmarVerificacionCorreo | Pública |
-| POST `/seguridad/solicitar-recuperacion` | SeguridadController.solicitarRecuperacion | Pública |
-| POST `/seguridad/restablecer-contrasena` | SeguridadController.restablecerContrasena | Pública |
-| POST `/seguridad/login` | SeguridadController.login | Pública |
-| POST `/seguridad/renovar-token` | SeguridadController.renovarToken | Pública |
-| GET `/seguridad/perfil` | SeguridadController.obtenerPerfil | Solo sesión |
-| GET `/seguridad/capacidades` | SeguridadController.obtenerCapacidades | Solo sesión |
-| GET `/seguridad/prueba-admin` | SeguridadController.probarAdministrador | crear:usuarios |
-| GET `/seguridad/prueba-expediente` | SeguridadController.probarExpediente | consultar:expediente_completo |
-| GET `/seguridad/prueba-ambito/:expedienteId` | SeguridadController.probarAmbito | consultar:seccion_medica + área y expediente |
-| GET `/seguridad/prueba-psicologia/:expedienteId` | SeguridadController.probarPsicologia | consultar:seccion_psicologica + área y expediente |
-| POST `/seguridad/logout` | SeguridadController.logout | Solo sesión |
-| PATCH `/seguridad/usuarios/:id/desactivar` | SeguridadController.desactivarUsuario | inhabilitar:usuarios |
-| PATCH `/seguridad/usuarios/:id/reactivar` | SeguridadController.reactivarUsuario | habilitar:usuarios |
-| POST `/seguridad/usuarios` | SeguridadController.crearUsuario | crear:usuarios |
-| PATCH `/seguridad/cambiar-contrasena` | SeguridadController.cambiarContrasena | Solo sesión |
+### Plan de escenarios por endpoint
+
+Cotejo de Swagger local del 2026-12-09. La tabla contiene 101 combinaciones únicas de método y ruta en 17 grupos. Cinco son públicas, 67 tienen acceso condicionado y 29 están cerradas por defecto. La ruta de cada fila lleva el prefijo `/api`. El estado HTTP destacado corresponde al caso válido planificado según el controlador. La evidencia de los cinco escenarios actuales se indica en las filas pertinentes.
+
+**Preparación y reglas comunes por fila**
+
+- Usar Newman con PostgreSQL local desechable, migraciones vigentes y cuentas sintéticas. Preparar casos de áreas distintas, roles principales y adicionales, asignaciones y referencias vigentes o vencidas, fichas propias y ajenas, estados de borrador y confirmación, PDF ficticio y un buzón local para correo. Reservar cuentas y expedientes independientes para escrituras.
+- En cada operación protegida, comprobar HTTP 401 y el código público de autenticación aplicable sin sesión y con sesión inválida o vencida. Donde la política exija capacidad, usar además una cuenta autenticada sin esa capacidad. Esperar HTTP 403 con el código del control aplicable o HTTP 404 de ocultación cuando lo exige la ruta. Para respuestas paginadas, verificar datos y total después del filtro de autorización.
+- En cada fila **Cierre**, partir de IDs y cuerpos válidos. Esperar HTTP 401 sin sesión y HTTP 403 `ACCESO_DENEGADO` con una sesión válida. En mutaciones, verificar que no cambian datos ni se registra una acción de negocio exitosa. El escenario de acceso permitido queda pendiente de una política aprobada.
+- En cada operación pública, ejecutar el flujo sin JWT de acceso y usar las credenciales específicas que exige el contrato. Comparar estado y código con el contrato de la operación. En mutaciones habilitadas, comprobar efectos persistidos, actor, fecha y auditoría cuando corresponda. Un rechazo debe preservar el estado de negocio. Repetir con una semilla limpia o con fixtures independientes.
+- Registrar por corrida método, ruta, caso, rol, fixture, esperado, observado, código público, verificación de datos e identificador de solicitud cuando esté disponible. Contabilizar por separado operaciones inventariadas, escenarios implementados, casos aprobados, casos fallidos y omisiones por fixture o decisión pendiente. Una omisión no cuenta como verificación.
+
+**Orden de ejecución**
+
+1. Mantener los cinco escenarios actuales como línea base y completar D-24 en los listados y detalles de todas las áreas aplicables.
+2. Ejecutar el conjunto de denegaciones por defecto. Completar los casos de sesión, cuentas, asignaciones y capacidades antes de usar esas cuentas en los demás escenarios.
+3. Completar Admisión, Perfil compartido, Catálogos, documentos y lecturas infantiles. Continuar con escrituras de áreas, Guardería, Legal, correcciones y egreso de Albergue.
+4. Terminar reportes y contrastar nuevamente la matriz completa con Swagger. Cerrar una operación cuando apruebe todos sus casos aplicables a la política vigente. Registrar las políticas pendientes para el cierre institucional de B.1.
+
+| Operación | Controlador | Política declarada | Escenario específico y HTTP válido |
+| --- | --- | --- | --- |
+| GET `/v1/legal/derivaciones-internas/destinos` | LegalController.destinosInternos | gestionar:referencias | **200.** Verificar el catálogo de destinos con `gestionar:referencias` y denegación sin capacidad. |
+| POST `/v1/legal/beneficiarias/:id/derivaciones-internas` | LegalController.derivar | gestionar:referencias, área Legal y caso propio o asignado | **201.** Derivar desde Legal un caso propio o asignado a un destino permitido. Comparar destino inválido y caso ajeno. Verificar vínculo y actor de sesión. |
+| GET `/v1/beneficiarias/:id/ficha-inicial/narrativas` | FichaInicialController.consultarNarrativas | Sesión, capacidad, referencia y asignación del área. Dirección con consulta de expediente completo | **200.** Comprobar proyección por sección con capacidad, referencia y asignación coincidentes, el alcance de Dirección y los controles de ámbito. |
+| GET `/v1/albergue/estancias` | AlbergueController.listarEstancias | Denegada por defecto | **Cierre.** Listar con una estancia vigente y una egresada. |
+| POST `/v1/albergue/estancias` | AlbergueController.crearEstancia | Denegada por defecto | **Cierre.** Intentar crear una estancia para una beneficiaria elegible. |
+| POST `/v1/albergue/estancias/buscar` | AlbergueController.buscarEstancias | Denegada por defecto | **Cierre.** Buscar una estancia existente con el filtro del contrato. |
+| GET `/v1/albergue/estancias/:id` | AlbergueController.obtenerEstancia | Denegada por defecto | **Cierre.** Consultar una estancia existente por ID. |
+| POST `/v1/albergue/estancias/:id/salidas-temporales` | AlbergueController.registrarSalidaTemporal | Denegada por defecto | **Cierre.** Intentar registrar una salida de una estancia abierta. |
+| POST `/v1/albergue/estancias/:id/retornos` | AlbergueController.registrarRetorno | Denegada por defecto | **Cierre.** Intentar registrar el retorno de una estancia con salida temporal. |
+| POST `/v1/albergue/estancias/:id/egreso` | AlbergueController.registrarEgreso | confirmar_egreso:estancias_albergue, asignación vigente y estancia abierta sin salida temporal | **201.** Coordinación asignada egresa una estancia abierta sin salida pendiente. Repetir con personal asignado, coordinación sin asignación vigente y estancia con salida pendiente. Comprobar actor y evento único. |
+| POST `/v1/albergue/estancias/:id/nacimientos` | AlbergueController.registrarNacimiento | Denegada por defecto | **Cierre.** Intentar registrar un nacimiento en una estancia de prueba. |
+| GET `/v1/albergue/resumen` | AlbergueController.obtenerResumen | Denegada por defecto | **Cierre.** Consultar el resumen con datos sintéticos de distintos estados. |
+| GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | Denegada por defecto | **Cierre.** Consultar salidas pendientes con una salida abierta. |
+| GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | Denegada por defecto | **Cierre.** Consultar movimientos con una estancia que tenga eventos. |
+| GET `/v1/albergue/estados` | AlbergueController.listarEstados | Denegada por defecto | **Cierre.** Consultar el catálogo de estados. |
+| GET `/v1/albergue/historial` | AlbergueController.historial | Denegada por defecto | **Cierre.** Consultar el historial con eventos existentes. |
+| GET `/v1/beneficiarias` | BeneficiariasController.listar | consultar:perfil_compartido | **200.** Con capacidad de perfil compartido, paginar y comparar total y proyección básica. Sin sesión, 401 ya comprobado mediante `denegacion_por_defecto`. |
+| POST `/v1/beneficiarias/buscar-coincidencias` | BeneficiariasController.buscarCoincidencias | consultar:perfil_compartido | **201.** Buscar coincidencia con los criterios admitidos, incluido un CUI ficticio completo. Probar ausencia de coincidencia y validar la proyección. |
+| GET `/v1/beneficiarias/:id` | BeneficiariasController.consultar | consultar:perfil_compartido | **200.** Comparar perfil básico y ausencia de campos restringidos. El 200 de Secretaría ya se comprobó mediante `admision_lectura`. |
+| PATCH `/v1/beneficiarias/:id` | BeneficiariasController.actualizar | Denegada por defecto | **Cierre.** Intentar editar un perfil existente con un cuerpo válido. |
+| POST `/v1/beneficiarias/:id/inactivar` | BeneficiariasController.inactivar | inactivar:expedientes | **201.** Cuenta con capacidad inactiva un expediente activo. Verificar estado y actor. Repetir para el estado ya inactivo según contrato. |
+| POST `/v1/beneficiarias/:id/reactivar` | BeneficiariasController.reactivar | restaurar:expedientes | **201.** Cuenta con capacidad restaura un expediente inactivo. Verificar estado y actor. Repetir sobre un expediente activo según contrato. |
+| GET `/v1/beneficiarias/:id/historial` | BeneficiariasController.historial | Denegada por defecto | **Cierre.** Consultar el historial de un expediente con movimientos. |
+| GET `/v1/catalogos/paises` | CatalogosController.paises | crear:ficha_inicial | **200.** Con permiso de alta, comprobar conjunto esperado, IDs y etiquetas de países. |
+| GET `/v1/catalogos/departamentos` | CatalogosController.departamentos | crear:ficha_inicial | **200.** Validar la relación país y departamento con filtros admitidos y sin mezclar países. |
+| GET `/v1/catalogos/municipios` | CatalogosController.municipios | crear:ficha_inicial | **200.** Validar la relación departamento y municipio con filtros admitidos y sin mezclar departamentos. |
+| GET `/v1/catalogos/:tipo` | CatalogosController.obtener | crear:ficha_inicial y lista cerrada de catálogos vigentes | **200.** Consultar un tipo permitido y uno fuera de la lista. Comprobar proyección y error según contrato. |
+| GET `/v1/beneficiarias/:id/documentos` | DocumentosController.listar | Sesión + política documental en servicio | **200.** Comparar paginación y totales del caso con documentos de área propia y ajena. Verificar exclusión previa al total. |
+| GET `/v1/beneficiarias/:id/documentos/contexto` | DocumentosController.contexto | Sesión + política documental en servicio | **200.** Comprobar que el contexto proyecta solo capacidades y opciones del caso y área efectivos. |
+| GET `/v1/documentos/:id` | DocumentosController.consultar | Sesión + política documental en servicio | **200.** Consultar metadatos del PDF de prueba con capacidad y ámbito. Comparar con otra área y caso. Verificar proyección. |
+| GET `/v1/documentos/:id/versiones` | DocumentosController.versiones | Sesión + política documental en servicio | **200.** Verificar el orden y pertenencia de las versiones. Comparar documento autorizado y ajeno. |
+| POST `/v1/documentos/:id/anular` | DocumentosController.anular | Sesión + política documental en servicio | **201.** Coordinación con asignación vigente anula un documento de prueba. Comparar con personal sin capacidad y coordinación sin asignación. Verificar estado y auditoría. |
+| GET `/v1/documentos/:id/archivo` | DocumentosController.archivo | Sesión + política documental en servicio | **200.** Verificar MIME y contenido del PDF, área/caso autorizado, área ajena y alcance global de Dirección según D-02. `documento_por_area` ya cubre Dirección 200 y Psicología 403. |
+| POST `/v1/beneficiarias/:id/documentos/cargas` | DocumentosController.cargar | Sesión + política documental en servicio | **201.** Cargar un PDF ficticio válido con permiso de carga. Probar archivo ausente, inválido y caso o área ajenos. Verificar versión, vínculo y auditoría. |
+| GET `/v1/beneficiarias/:id/hoja-evolutiva` | EvolucionController.evolucion | Denegada por defecto | **Cierre.** Leer hoja de un expediente sintético existente. |
+| POST `/v1/beneficiarias/:id/hoja-evolutiva` | EvolucionController.crearEntrada | Denegada por defecto | **Cierre.** Intentar añadir una entrada válida a una hoja existente. |
+| PATCH `/v1/entradas-evolutivas/:id` | EvolucionController.corregir | Denegada por defecto | **Cierre.** Intentar corregir una entrada vigente con versión válida. |
+| GET `/v1/entradas-evolutivas/:id/revisiones` | EvolucionController.revisiones | Denegada por defecto | **Cierre.** Leer revisiones de una entrada con historial. |
+| POST `/v1/fichas-iniciales` | FichaInicialController.iniciar | crear:ficha_inicial | **201.** Crear borradores mediante los dos ejemplos válidos de Swagger y verificar autoría e ID devuelto. `validacion_fechas` ya cubre 400 y ambos errores de formato. |
+| GET `/v1/fichas-iniciales` | FichaInicialController.listar | crear:ficha_inicial y borradores propios | **200.** Listar borradores propios con paginación. Verificar total y exclusión de los ajenos y de estados fuera del alcance. |
+| GET `/v1/fichas-iniciales/:id` | FichaInicialController.consultar | crear:ficha_inicial y borrador propio activo | **200.** Reabrir borrador activo propio y probar borrador ajeno o descartado según el contrato. |
+| PATCH `/v1/fichas-iniciales/:id/paginas/:pagina` | FichaInicialController.pagina | crear:ficha_inicial y autoría del borrador | **200.** Guardar páginas válidas y reabrir para comprobar persistencia. Probar página desconocida, campos inválidos, autoría ajena y borrador fuera de estado. |
+| POST `/v1/fichas-iniciales/:id/confirmar` | FichaInicialController.confirmar | confirmar:ficha_inicial y autoría del borrador | **201.** Confirmar borrador propio completo. Comparar incompleto y ajeno. Verificar fotografía, firma de cuenta, fecha y que un rechazo conserva el borrador. |
+| POST `/v1/fichas-iniciales/:id/descartar` | FichaInicialController.descartar | Sesión y autoría del borrador activo | **201.** Descartar un borrador activo propio. Comparar otro autor o estado. Verificar descarte lógico y auditoría. |
+| GET `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres` | GuarderiaPadresController.listar | inscribir:datos_infantiles, referencia y asignación vigentes | **200.** Listar vínculos con referencia y asignación vigentes. Comparar el caso sin referencia y el ID de un niño de otro expediente. |
+| POST `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres` | GuarderiaPadresController.crear | crear:fichas_guarderia, referencia y asignación vigentes | **201.** Registrar un vínculo en el caso autorizado. Comparar datos inválidos, alcance incorrecto y que el vínculo no concede permiso de recogida. |
+| PATCH `/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres/:padreId` | GuarderiaPadresController.editar | editar:fichas_guarderia, referencia y asignación vigentes, versión del vínculo | **200.** Editar con versión vigente. Probar versión desactualizada, vínculo de otro niño y asignación vencida. Verificar versión siguiente y auditoría. |
+| GET `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables` | GuarderiaResponsablesController.listar | Sesión, asignación vigente al expediente en Guardería y ficha infantil. Consulta mínima o gestión según capacidad | **200.** Comparar la vista mínima de trabajadora con la de gestión de Coordinación. Probar asignación vencida, área ajena y formulario de otro expediente. |
+| POST `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables` | GuarderiaResponsablesController.crear | Sesión, gestionar:responsables_guarderia, asignación vigente y ficha en borrador | **201.** Agregar responsable a una ficha en borrador con capacidad y asignación. Probar cuerpo inválido, ficha de otro expediente y ficha confirmada. |
+| PATCH `/v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables/:responsableId` | GuarderiaResponsablesController.editar | Sesión, gestionar:responsables_guarderia, asignación vigente y ficha en borrador | **200.** Editar responsable del borrador autorizado. Comparar cuenta sin capacidad, asignación vencida e identificador de otro formulario. Verificar persistencia. |
+| GET `/v1/guarderia/beneficiarias/:id/hijos` | GuarderiaController.hijos | Sesión. Inscripción con referencia y asignación vigentes, o consulta acotada a niñas y niños con ficha confirmada para el historial autorizado | **200.** Comparar selector con referencia y asignación vigentes frente al caso de historial confirmado de D-24. Verificar `puedeInscribir`, proyección y cuenta ajena. |
+| GET `/v1/guarderia/hijos/:id/fichas` | GuarderiaController.fichas | Sesión, historial confirmado por capacidad y ámbito efectivo. Filtro antes de contar y paginar | **200.** Validar historial confirmado del niño con ámbito efectivo. Comparar niño de otro expediente, área ajena, paginación y total. |
+| GET `/v1/legal/beneficiarias/:id/fichas` | LegalController.legal | Sesión y consulta autorizada de fichas de Legal por expediente | **200.** Comprobar listados y totales de fichas permitidas de Legal. Aplicar D-24 a confirmadas donde corresponda y comparar expediente y área. |
+| GET `/v1/legal/beneficiarias/:id/referencias` | LegalController.referencias | Sesión y consulta autorizada de referencias de Legal por expediente | **200.** Consultar referencias legales del expediente autorizado. Comprobar las exclusiones del caso ajeno y la proyección definida. |
+| POST `/v1/legal/beneficiarias/:id/referencias` | LegalController.crearReferencia | Denegada por defecto | **Cierre.** Intentar crear una referencia legal válida en un caso sintético. |
+| GET `/v1/legal/referencias/:id` | LegalController.referencia | Sesión, tipo de referencia Legal y autorización del expediente | **200.** Consultar referencia legal del caso autorizado. Comparar referencia de otro expediente, inexistente o de tipo distinto. |
+| PATCH `/v1/legal/referencias/:id` | LegalController.editarReferencia | Denegada por defecto | **Cierre.** Intentar editar una referencia legal existente en un estado que admita edición según el contrato. |
+| POST `/v1/legal/referencias/:id/confirmar` | LegalController.confirmar | Denegada por defecto | **Cierre.** Intentar confirmar una referencia legal sintética completa. |
+| GET `/v1/medicina/beneficiarias/:id/fichas` | MedicinaController.obtenerFichasBeneficiaria | Denegada por defecto | **Cierre.** Consultar la ruta específica de fichas médicas de una beneficiaria con datos sembrados. La consulta autorizada de D-24 se comprueba por formularios de área. |
+| GET `/v1/medicina/hijos/:id/fichas` | MedicinaController.obtenerFichasHijo | Denegada por defecto | **Cierre.** Consultar la ruta específica de fichas médicas de un niño con datos sembrados. |
+| GET `/v1/beneficiarias/:id/formularios-area` | FormularioSharedController.listar | Sesión, capacidad por área y expediente antes de paginar | **200.** Aplicar la matriz D-24 a todas las variantes autorizadas. Comparar tipo, caso, varias autorías y paginación antes del total. `ficha_por_area` verificó 200 para Medicina. |
+| POST `/v1/beneficiarias/:id/formularios-area` | FormularioSharedController.crear | Sesión, capacidad de gestión o creación del área del tipo y asignación vigente | **201.** Crear borrador del tipo autorizado con asignación vigente y referencia cuando corresponde. Probar tipo ajeno o inválido, caso ajeno y asignación vencida. |
+| GET `/v1/formularios-area/:id` | FormularioSharedController.consultar | Sesión, capacidad por área y expediente del registro. Guardería puede reabrir su borrador propio con capacidad de edición, referencia y asignación | **200.** Aplicar D-24 a cada tipo y probar la política independiente de borradores. `ficha_por_area` verificó 200 para Coordinación de Medicina y 404 para Psicología. |
+| PATCH `/v1/formularios-area/:id` | FormularioSharedController.actualizar | Sesión, gestión del área y autoría en borrador o autorización personal vigente | **200.** Guardar borrador propio y corrección personal autorizada donde aplique. Comparar otro autor, corrección vencida o revocada y versión desactualizada cuando se exija versión. |
+| POST `/v1/formularios-area/:id/confirmar` | FormularioSharedController.confirmar | Sesión, gestión del área, autoría, contenido completo y firma por cuenta | **201.** Confirmar un borrador completo por su capturista. Comparar contenido incompleto, autoría ajena y estado incompatible. Verificar firma, fecha y auditoría. |
+| POST `/v1/formularios-area/:id/descartar` | FormularioSharedController.descartar | Sesión, autoría, capacidad vigente en el área, estado y versión | **201.** Descartar borrador propio con versión vigente. Comparar versión desactualizada, cuenta ajena y estado incompatible. Verificar auditoría. |
+| POST `/v1/formularios-area/:id/solicitudes-correccion` | FormularioSharedController.solicitarCorreccion | solicitar_correccion:correcciones y caso de la misma área | **201.** Solicitar corrección de una ficha confirmada del caso autorizado. Comparar solicitud repetida y área ajena. |
+| POST `/v1/correcciones/:id/aprobar` | FormularioSharedController.aprobarCorreccion | aprobar:correcciones y coordinación vigente del área | **201.** Aprobar solicitud pendiente con Coordinación vigente del área. Probar otra área y estado incompatible. Comprobar que la autorización personal permite la edición aprobada. |
+| POST `/v1/correcciones/:id/revocar` | FormularioSharedController.revocarCorreccion | revocar:correcciones y coordinación vigente del área | **201.** Revocar una autorización aprobada con Coordinación vigente del área. Verificar que el siguiente guardado queda bloqueado y la firma original se conserva. |
+| GET `/v1/tipos-formulario` | FormularioSharedController.tipos | Denegada por defecto | **Cierre.** Consultar el catálogo con sesión válida. `denegacion_por_defecto` ya comprobó 403 con Médico. |
+| GET `/v1/trabajo-social/beneficiarias/:id/resumen` | SocialController.resumen | Denegada por defecto | **Cierre.** Consultar el resumen de un expediente sintético con datos sociales. |
+| GET `/v1/trabajo-social/beneficiarias/:id/fichas` | SocialController.social | Sesión y consulta autorizada de fichas de Trabajo Social por expediente | **200.** Listar fichas de Trabajo Social autorizadas y comparar totales. Aplicar D-24 a confirmadas donde corresponda y comprobar el alcance del expediente y del área. |
+| GET `/v1/beneficiarias/:id/hijos` | NinosController.listar | consultar:datos_infantiles, referencia y asignación vigentes en la misma área | **200.** Listar con capacidad, referencia y asignación vigentes del mismo ámbito. Comparar ausencia de referencia, vigencia vencida y área ajena. |
+| POST `/v1/beneficiarias/:id/hijos` | NinosController.crear | Denegada por defecto | **Cierre.** Intentar registrar un dato infantil válido en un expediente de prueba. |
+| GET `/v1/hijos/:id` | NinosController.consultar | consultar:datos_infantiles, referencia y asignación vigentes en la misma área | **200.** Consultar detalle con el mismo ámbito y relación con el caso. Comparar ID ajeno, asignación vencida y referencia de otra área. |
+| PATCH `/v1/hijos/:id` | NinosController.actualizar | Denegada por defecto | **Cierre.** Intentar actualizar un registro infantil existente. |
+| POST `/v1/hijos/:id/inactivar` | NinosController.inactivar | Denegada por defecto | **Cierre.** Intentar inactivar un registro infantil activo. |
+| POST `/v1/hijos/:id/reactivar` | NinosController.reactivar | Denegada por defecto | **Cierre.** Intentar reactivar un registro infantil inactivo. |
+| GET `/v1/reportes/administracion` | ReportesController.consultarAdministracion | consultar:reportes_institucionales | **200.** Consultar con capacidad aprobada y comparar filtros y cifras con el fixture. Validar la inclusión y exclusión según la fuente y el contrato confirmados. |
+| GET `/v1/reportes/administracion/listados` | ReportesController.listarPersonas | consultar:reportes_institucionales | **200.** Consultar listados de personas con capacidad aprobada. Verificar filtros, paginación y proyección de la respuesta. |
+| GET `/v1/reportes/valores-otros` | ReportesController.listar | gestionar:categorias_aprobadas | **200.** Listar valores «Otros» con `gestionar:categorias_aprobadas`. Comparar cuenta con consulta de reportes pero sin capacidad de gestión. |
+| PATCH `/v1/reportes/valores-otros/etiqueta` | ReportesController.actualizarEtiqueta | gestionar:categorias_aprobadas | **200.** Cambiar una etiqueta existente con capacidad de gestión. Probar etiqueta inexistente o inválida y verificar el valor guardado y la auditoría aplicable. |
+| POST `/seguridad/usuarios/:id/asignaciones` | AsignacionesController.asignar | asignar:roles_ambitos | **201.** Crear asignación adicional con rol, ámbito y fechas aprobados. Comparar no iniciada y vigente en Capacidades. Verificar actor, fechas inválidas y actor sin capacidad. |
+| POST `/seguridad/asignaciones/:id/revocar` | AsignacionesController.revocar | asignar:roles_ambitos | **201.** Revocar una asignación vigente. Verificar la pérdida de su capacidad efectiva y el actor. Probar sobre una asignación ya revocada conforme al contrato. |
+| POST `/seguridad/solicitar-verificacion-correo` | SeguridadController.solicitarVerificacionCorreo | Solo sesión | **200.** Solicitar verificación con una cuenta autenticada y correo sintético. Verificar la entrega en el buzón local. Probar solicitudes repetidas según el contrato. |
+| POST `/seguridad/confirmar-verificacion-correo` | SeguridadController.confirmarVerificacionCorreo | Pública | **200.** Confirmar usando el token emitido para la cuenta. Verificar la marca de correo y el tratamiento de token inválido, vencido o ya usado. |
+| POST `/seguridad/solicitar-recuperacion` | SeguridadController.solicitarRecuperacion | Pública | **200.** Solicitar recuperación para una cuenta sintética con correo verificado y para una dirección inexistente. Comparar las respuestas públicas y comprobar la entrega en el buzón local. |
+| POST `/seguridad/restablecer-contrasena` | SeguridadController.restablecerContrasena | Pública | **200.** Restablecer con token vigente. Comprobar el acceso con la nueva contraseña, el rechazo de la anterior y el comportamiento con un token vencido o consumido. |
+| POST `/seguridad/login` | SeguridadController.login | Pública | **200.** Ingresar con una cuenta activa. Validar el contrato de sesión y la respuesta genérica al usar contraseña incorrecta, cuenta inexistente o inactiva. El MCP ya usa esta ruta como preparación. |
+| POST `/seguridad/renovar-token` | SeguridadController.renovarToken | Pública | **200.** Renovar una sesión sintética con su credencial vigente. Comprobar el contrato de renovación y el rechazo de una credencial inválida, vencida o revocada. |
+| GET `/seguridad/perfil` | SeguridadController.obtenerPerfil | Solo sesión | **200.** Verificar identidad y rol de la cuenta de sesión y proyección permitida. El 200 de Secretaría ya se comprobó mediante `admision_lectura`. |
+| GET `/seguridad/capacidades` | SeguridadController.obtenerCapacidades | Solo sesión | **200.** Comparar capacidades del rol principal y de una asignación adicional vigente, futura, vencida y revocada. El 200 de Secretaría ya se comprobó mediante `admision_lectura`. |
+| GET `/seguridad/prueba-admin` | SeguridadController.probarAdministrador | crear:usuarios | **200.** Comparar cuenta con `crear:usuarios` y una sin la capacidad. |
+| GET `/seguridad/prueba-expediente` | SeguridadController.probarExpediente | consultar:expediente_completo | **200.** Comparar una cuenta con `consultar:expediente_completo` y una sin la capacidad. |
+| GET `/seguridad/prueba-ambito/:expedienteId` | SeguridadController.probarAmbito | consultar:seccion_medica + área y expediente | **200.** Comparar capacidad médica y expediente asignado con los controles de área, expediente y vigencia. |
+| GET `/seguridad/prueba-psicologia/:expedienteId` | SeguridadController.probarPsicologia | consultar:seccion_psicologica + área y expediente | **200.** Comparar capacidad de Psicología y expediente asignado con los controles de área, expediente y vigencia. |
+| POST `/seguridad/logout` | SeguridadController.logout | Solo sesión | **200.** Cerrar una sesión de prueba y comprobar que el token de esa sesión se rechaza después. El MCP ya comprueba el cierre como limpieza. |
+| PATCH `/seguridad/usuarios/:id/desactivar` | SeguridadController.desactivarUsuario | inhabilitar:usuarios | **200.** Desactivar una cuenta sintética secundaria. Comprobar estado, auditoría y rechazo de un nuevo inicio de sesión. |
+| PATCH `/seguridad/usuarios/:id/reactivar` | SeguridadController.reactivarUsuario | habilitar:usuarios | **200.** Reactivar una cuenta sintética desactivada. Comprobar estado, auditoría y que puede ingresar de nuevo con sus credenciales válidas. |
+| POST `/seguridad/usuarios` | SeguridadController.crearUsuario | crear:usuarios | **201.** Crear una cuenta sintética secundaria con rol permitido. Verificar identidad, actor y rechazo de datos inválidos o de duplicidad. |
+| PATCH `/seguridad/cambiar-contrasena` | SeguridadController.cambiarContrasena | Solo sesión | **200.** Cambiar la contraseña de una cuenta desechable. Probar contraseña actual incorrecta, nueva inválida e ingreso posterior con la nueva. |
 
 Dependencias para la aplicación segura de la matriz:
 
@@ -258,7 +402,7 @@ Dependencias para la aplicación segura de la matriz:
 - Niñez y Guardería: verificar pertenencia simultánea a expediente, niño e inscripción o formulario según ruta, la referencia y asignación para lecturas infantiles y la proyección mínima para responsables. No abrir las respuestas heredadas con un permiso general.
 - Áreas, evolución, Legal y Albergue: resolver el recurso persistido a área y expediente antes de leerlo, aplicar autoría o asignación vigente y comprobar transiciones y autorizaciones de corrección. Las rutas de lista necesitan el filtro antes del conteo y la paginación. Algunos servicios y repositorios aún identifican área o actor mediante variables de prueba del servidor.
 - Documentos: verificar con PostgreSQL lectura, versiones, descarga, carga y anulación por rol, área, caso y vigencia. La capacidad de descarga es independiente y su semilla está preparada.
-- Catálogos y reportes: los valores «Otros» y catálogos siguen sin declaración. El permiso de consulta de reportes no otorga exportación.
+- Catálogos y reportes: comprobar por separado las capacidades de alta de Ficha Inicial, consulta de reportes y gestión de valores «Otros». La exportación conserva su propia política.
 - Cuentas y asignaciones: comprobar coherencia entre la capacidad de asignación y la identidad autorizada por el trigger. Las rutas de prueba de Seguridad no sustituyen las rutas institucionales.
 
 ## Seguridad: cierre de rutas de documentos — 2026-12-08

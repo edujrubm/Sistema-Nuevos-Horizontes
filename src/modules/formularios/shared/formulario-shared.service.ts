@@ -194,6 +194,12 @@ export class FormularioSharedService {
     return { ...resultado, datos: resultado.datos.map(presentar) };
   }
 
+  async listarHistorialGuarderia(ninoId: string, pagina: number, limite: number, actorId: string) {
+    const resultado = await this.repository.listarHistorialGuarderia(ninoId, pagina, limite, actorId);
+    if (!resultado.total) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
+    return { ...resultado, datos: resultado.datos.map(presentar) };
+  }
+
   async consultarPorTipo(id: string, tipo: CodigoTipoFormulario, actorId: string) {
     const fila = await this.repository.obtenerAutorizado(id, actorId);
     if (fila?.tipo !== tipo) throw new NotFoundException("Formulario de área no encontrado.");

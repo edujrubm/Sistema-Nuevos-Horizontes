@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
 import {
@@ -146,9 +151,7 @@ function MedicineChildEditor({
               : "idle";
   const fieldErrors = [...apiFieldErrors(operationError), ...validationErrors];
   const form = formQuery.data?.data;
-  const canConfirm = Boolean(
-    String(value.detail.motivoConsulta ?? "").trim(),
-  );
+  const canConfirm = Boolean(String(value.detail.motivoConsulta ?? "").trim());
 
   function changeValue(nextValue: FormVariantValue) {
     setValue(nextValue);
@@ -232,14 +235,20 @@ export function MedicineChildPage() {
     queryFn: ({ signal }) => listBeneficiaryChildren(beneficiaryId, signal),
     enabled: Boolean(beneficiaryId),
   });
-  const formsQuery = useQuery({
+  const formsQuery = useInfiniteQuery({
     queryKey: ["medicine-child-forms", beneficiaryId],
-    queryFn: ({ signal }) =>
+    queryFn: ({ pageParam, signal }) =>
       listAreaForms(
         beneficiaryId,
-        { tipo: medicineChildType, limit: 25 },
+        {
+          tipo: medicineChildType,
+          limit: 25,
+          ...(pageParam ? { cursor: pageParam } : {}),
+        },
         signal,
       ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.page.nextCursor ?? undefined,
     enabled: Boolean(beneficiaryId),
   });
   const typesQuery = useQuery({
@@ -352,15 +361,9 @@ export function MedicineChildPage() {
         />
       ) : (
         <AreaFormList
-          forms={formsQuery.data?.data ?? []}
-          loading={
-            formsQuery.isLoading ||
-            typesQuery.isLoading ||
-            childrenQuery.isLoading
-          }
-          error={apiMessage(
-            formsQuery.error ?? typesQuery.error ?? childrenQuery.error,
-          )}
+          forms={formsQuery.data?.pages.flatMap((page) => page.data) ?? []}
+          loading={formsQuery.isLoading}
+          error={apiMessage(formsQuery.error)}
           draftStateCode={draftStateCode}
           subjectNameById={subjectNames}
           discardingId={
@@ -371,7 +374,9 @@ export function MedicineChildPage() {
           discardError={apiMessage(discardMutation.error)}
           createDisabled={activeChildren.length === 0}
           createDisabledReason="Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
-          hasMore={formsQuery.data?.page.hasMore ?? false}
+          hasMore={formsQuery.hasNextPage}
+          loadingMore={formsQuery.isFetchingNextPage}
+          onLoadMore={() => void formsQuery.fetchNextPage()}
           onOpen={(form) => setSelectedFormId(form.id)}
           onPrepareDiscard={() => discardMutation.reset()}
           onDiscard={async (form, reason) => {
