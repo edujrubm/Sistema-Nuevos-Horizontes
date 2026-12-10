@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## Recorrido reversible de Albergue en Docker — 2026-12-09
+
+- `test/albergue-neon.integration.cjs` admite `NH_ALBERGUE_DOCKER_TEST_URL_FILE`, limitado al PostgreSQL local de Frente C. Usa SYN-FI-003 como borrador rechazado y SYN-FI-002 como ficha confirmada por la semilla. Se conserva el modo de Neon aislado.
+- Dos ejecuciones locales consecutivas aprobaron ingreso, nacimiento, historial, salidas con persona externa o cuenta interna, retorno, egreso, restricciones de estado y auditoría. El rollback retiró la estancia sintética. Sin variable de conexión, la prueba se omite.
+
 ## Egreso concurrente de Albergue en Docker — 2026-12-09
 
 - Personal operativo con asignación recibió 403 al solicitar el egreso. Dos solicitudes concurrentes de Coordinación para la misma estancia sintética devolvieron 201 y 409 ESTANCIA_FINALIZADA. La consulta de detalle confirmó el cierre y PostgreSQL registró un solo evento de egreso con la cuenta y el motivo.
