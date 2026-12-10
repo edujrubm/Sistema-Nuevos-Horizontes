@@ -8,9 +8,12 @@ import {
   UseGuards,
   Param,
   Query,
+  Req,
   BadRequestException,
 } from "@nestjs/common";
 
+import { RequierePermiso } from "../seguridad/decorators/requiere-permiso.decorator";
+import { RequestAutenticado } from "../seguridad/guards/jwt-auth.guard";
 import { AlbergueService } from "./albergue.service";
 import { CrearEstanciaDto } from "./dto/crear-estancia.dto";
 import { CrearSalidaTemporalDto } from "./dto/crear-salida-temporal.dto";
@@ -81,11 +84,13 @@ export class AlbergueController {
     return this.albergueService.registrarRetorno(id);
   }
   @Post("estancias/:id/egreso")
+  @RequierePermiso("confirmar_egreso", "estancias_albergue")
   async registrarEgreso(
     @Param("id", BigintIdPipe) id: string,
     @Body() dto: EgresoDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.albergueService.registrarEgreso(id, dto.motivo.trim());
+    return this.albergueService.registrarEgreso(id, dto.motivo.trim(), request.usuario!.id_usuario);
   }
 
   @Post("estancias/:id/nacimientos")

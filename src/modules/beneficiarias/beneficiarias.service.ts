@@ -19,12 +19,19 @@ function presentarCui(cui: string | null): string | null {
   return cui?.replace(/\s/g, "") || null;
 }
 
-function resumen(beneficiaria: BeneficiariaEntity) {
+function resumen(beneficiaria: Pick<BeneficiariaEntity, "id" | "nombre" | "fechaNacimiento" | "cui">) {
   return {
     id: beneficiaria.id,
     nombre: beneficiaria.nombre,
     fechaNacimiento: beneficiaria.fechaNacimiento,
     cuiEnmascarado: presentarCui(beneficiaria.cui),
+  };
+}
+
+function perfilBasico(beneficiaria: Awaited<ReturnType<BeneficiariasRepository["listar"]>>[number]) {
+  return {
+    ...resumen(beneficiaria),
+    expediente: { id: beneficiaria.expedienteId, activo: beneficiaria.expedienteActivo },
   };
 }
 
@@ -37,7 +44,7 @@ export class BeneficiariasService {
     const tieneMas = filas.length > filtros.limite;
     const pagina = filas.slice(0, filtros.limite);
     return {
-      data: pagina.map(resumen),
+      data: pagina.map(perfilBasico),
       page: {
         nextCursor: tieneMas ? (pagina.at(-1)?.id ?? null) : null,
         hasMore: tieneMas,
@@ -46,27 +53,17 @@ export class BeneficiariasService {
   }
 
   async consultar(id: string) {
-    const detalle = await this.repository.buscarDetallePorId(id);
-    if (!detalle) {
-      throw new NotFoundException("Beneficiaria no encontrada.");
-    }
-    const { cui, ...perfil } = detalle.beneficiaria;
-    return {
-      ...perfil,
-      cuiEnmascarado: presentarCui(cui),
-      residencia: detalle.residencia ?? null,
-      lugarOcupacion: detalle.lugarOcupacion ?? null,
-      expediente: detalle.expediente ?? null,
-      fichaInicial: detalle.fichaInicial ?? null,
-    };
+    const perfil = await this.repository.buscarPerfilBasico(id);
+    if (!perfil) throw new NotFoundException("Beneficiaria no encontrada.");
+    return perfilBasico(perfil);
   }
 
   async buscarCoincidencias(filtros: BuscarCoincidenciasDto) {
     const filas = await this.repository.buscarCoincidencias(filtros);
-    return { data: filas.map(resumen) };
+    return { data: filas.map(perfilBasico) };
   }
 
-  async crear(entrada: CrearBeneficiariaDto) {
+  async crear(entrada: CrearBeneficiariaDto, actorId: string) {
     this.validarEstructuraAdmision(entrada);
     const seccionesInvalidas = Object.keys(
       entrada.fichaInicial.seccionesIniciales ?? {},
@@ -117,7 +114,7 @@ export class BeneficiariasService {
         })),
       );
     }
-    const resultado = await this.repository.crear(entrada);
+    const resultado = await this.repository.crear(entrada, actorId);
     if (resultado.conflictoCui) {
       throw new ErrorPublicoException(
         409,
@@ -240,8 +237,8 @@ export class BeneficiariasService {
     );
   }
 
-  async actualizar(id: string, entrada: ActualizarBeneficiariaDto) {
-    const resultado = await this.repository.actualizar(id, entrada);
+  async actualizar(id: string, entrada: ActualizarBeneficiariaDto, actorId: string) {
+    const resultado = await this.repository.actualizar(id, entrada, actorId);
     if (resultado.estado === "NO_ENCONTRADA") {
       throw new NotFoundException("Beneficiaria no encontrada.");
     }
@@ -265,8 +262,8 @@ export class BeneficiariasService {
     };
   }
 
-  async cambiarEstado(id: string, activo: boolean, entrada: CambiarEstadoDto) {
-    const resultado = await this.repository.cambiarEstado(id, activo, entrada);
+  async cambiarEstado(id: string, activo: boolean, entrada: CambiarEstadoDto, actorId: string) {
+    const resultado = await this.repository.cambiarEstado(id, activo, entrada, actorId);
     if (resultado.estado === "NO_ENCONTRADA") {
       throw new NotFoundException("Expediente no encontrado.");
     }

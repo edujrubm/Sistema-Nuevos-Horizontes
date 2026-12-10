@@ -34,15 +34,20 @@ test("La infraestructura de formularios no importa repositorios privados de Lega
   }
 });
 
-test("Beneficiarias y Ficha Inicial exigen sesión a nivel de controlador", () => {
+test("Los controladores de dominio están cubiertos por el guard global de sesión", () => {
   require("reflect-metadata");
-  const { GUARDS_METADATA } = require("@nestjs/common/constants");
+  const { MODULE_METADATA } = require("@nestjs/common/constants");
+  const { APP_GUARD } = require("@nestjs/core");
   const { JwtAuthGuard } = require("../dist/modules/seguridad/guards/jwt-auth.guard");
-  const { BeneficiariasController } = require("../dist/modules/beneficiarias/beneficiarias.controller");
-  const { FichaInicialController } = require("../dist/modules/ficha-inicial/ficha-inicial.controller");
+  const { SeguridadModule } = require("../dist/modules/seguridad/seguridad.module");
+  const { DomainModule } = require("../dist/modules/domain.module");
 
-  for (const controller of [BeneficiariasController, FichaInicialController]) {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
-    assert.ok(guards.includes(JwtAuthGuard), controller.name);
-  }
+  const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, SeguridadModule) ?? [];
+  assert.ok(
+    providers.some((provider) => provider.provide === APP_GUARD && provider.useExisting === JwtAuthGuard),
+    "SeguridadModule debe registrar JwtAuthGuard como guard global",
+  );
+
+  const imports = Reflect.getMetadata(MODULE_METADATA.IMPORTS, DomainModule) ?? [];
+  assert.ok(imports.includes(SeguridadModule), "DomainModule debe cargar SeguridadModule");
 });

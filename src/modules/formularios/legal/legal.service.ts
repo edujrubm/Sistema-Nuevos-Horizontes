@@ -4,6 +4,7 @@ import {
   CrearReferenciaDto,
   DetalleReferenciaDto,
   EditarReferenciaDto,
+  RegistrarDerivacionInternaDto,
 } from "./dto/referencia-legal.dto";
 import { TransicionDto } from "../../../common/dto/version.dto";
 import { validarReferenciaCompleta } from "./validation/validar-referencia";
@@ -35,6 +36,15 @@ export class LegalService {
     }
 
     return state;
+  }
+
+  async listarDestinosInternos() {
+    return { data: await this.repository.listarDestinosInternos() };
+  }
+
+  async registrarDerivacionInterna(beneficiariaId: string, entrada: RegistrarDerivacionInternaDto, actorId: string) {
+    const derivacion = await this.repository.registrarDerivacionInterna(beneficiariaId, entrada, actorId);
+    return { data: derivacion };
   }
 
   create(beneficiaryId: string, input: CrearReferenciaDto) {

@@ -1,7 +1,7 @@
 export const CAMPOS_OTROS_FICHA: Readonly<Record<string, readonly string[]>> = {
   identificacion: ["otroTipoDocumento"],
   residencia: ["otroDetalleResidencial"],
-  "datos-generales": ["otraEtnia", "otroNivelEscolaridad"],
+  "datos-generales": ["otraEtnia", "otroNivelEscolaridad", "otraOcupacion"],
   salud: ["otraDiscapacidad"],
   agresores: ["otroTipoDocumento"],
   "tipos-violencia": ["otra"],

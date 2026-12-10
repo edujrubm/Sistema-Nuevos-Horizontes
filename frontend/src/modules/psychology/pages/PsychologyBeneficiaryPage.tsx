@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
 import {
@@ -259,14 +264,20 @@ export function PsychologyBeneficiaryPage() {
     queryFn: ({ signal }) => getBeneficiary(beneficiaryId, signal),
     enabled: Boolean(beneficiaryId),
   });
-  const formsQuery = useQuery({
+  const formsQuery = useInfiniteQuery({
     queryKey: ["psychology-forms", beneficiaryId],
-    queryFn: ({ signal }) =>
+    queryFn: ({ pageParam, signal }) =>
       listAreaForms(
         beneficiaryId,
-        { tipo: psychologyWomanType, limit: 25 },
+        {
+          tipo: psychologyWomanType,
+          limit: 25,
+          ...(pageParam ? { cursor: pageParam } : {}),
+        },
         signal,
       ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.page.nextCursor ?? undefined,
     enabled: Boolean(beneficiaryId),
   });
   const typesQuery = useQuery({
@@ -382,9 +393,9 @@ export function PsychologyBeneficiaryPage() {
         />
       ) : (
         <AreaFormList
-          forms={formsQuery.data?.data ?? []}
-          loading={formsQuery.isLoading || typesQuery.isLoading}
-          error={apiMessage(formsQuery.error ?? typesQuery.error)}
+          forms={formsQuery.data?.pages.flatMap((page) => page.data) ?? []}
+          loading={formsQuery.isLoading}
+          error={apiMessage(formsQuery.error)}
           draftStateCode={draftStateCode}
           discardingId={
             discardMutation.isPending
@@ -392,7 +403,9 @@ export function PsychologyBeneficiaryPage() {
               : undefined
           }
           discardError={apiMessage(discardMutation.error)}
-          hasMore={formsQuery.data?.page.hasMore ?? false}
+          hasMore={formsQuery.hasNextPage}
+          loadingMore={formsQuery.isFetchingNextPage}
+          onLoadMore={() => void formsQuery.fetchNextPage()}
           onOpen={(form: AreaForm) => setSelectedFormId(form.id)}
           onPrepareDiscard={() => discardMutation.reset()}
           onDiscard={async (form, reason) => {

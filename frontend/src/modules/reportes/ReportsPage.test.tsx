@@ -60,6 +60,7 @@ describe("ReportsPage", () => {
     expect(await screen.findByText(/Mujeres atendidas en general en \d{4}/)).toBeInTheDocument();
     expect(screen.getByText("Mujeres atendidas por primera vez")).toBeInTheDocument();
     expect(screen.getByText("Acciones en primeras atenciones")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Seguimiento" })).not.toBeInTheDocument();
     expect(apiMocks.getAdministrationReport).toHaveBeenCalledWith(
       expect.stringMatching(/^\d{4}$/),
       "",

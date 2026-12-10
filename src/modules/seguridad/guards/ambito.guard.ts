@@ -47,13 +47,23 @@ export class AmbitoGuard implements CanActivate {
     // Obtener el expediente desde la ruta.
     const expedienteId = request.params[ambito.expedienteParam];
 
-    if (typeof expedienteId !== "string" || !/^[1-9]\d*$/.test(expedienteId)) {
+    if (typeof expedienteId !== "string" || !/^[1-9]\d{0,18}$/.test(expedienteId) || BigInt(expedienteId) > 9223372036854775807n) {
       throw new ForbiddenException("Expediente inválido");
     }
 
     // Verificar que el rol pertenezca al área requerida.
     if (usuario.id_area === null || usuario.id_area !== String(ambito.areaId)) {
-      throw new ForbiddenException("No pertenece al área requerida");
+      const adicionales: Array<{ autorizado: boolean }> = await this.dataSource.query(
+        `SELECT EXISTS (
+          SELECT 1 FROM new_horizons.usuario_rol_asignacion a
+          JOIN new_horizons.rol r ON r.id_rol=a.rol_id
+          WHERE a.usuario_id=$1::bigint AND a.area_id=$2::bigint
+            AND r.id_area=a.area_id AND a.revocado_en IS NULL
+            AND a.vigente_desde<=CURRENT_TIMESTAMP
+            AND (a.vigente_hasta IS NULL OR a.vigente_hasta>CURRENT_TIMESTAMP)
+        ) AS autorizado`, [usuario.id_usuario, ambito.areaId],
+      );
+      if (adicionales[0]?.autorizado !== true) throw new ForbiddenException("No pertenece al área requerida");
     }
 
     // Verificar asignación vigente.
@@ -76,7 +86,7 @@ export class AmbitoGuard implements CanActivate {
         [usuario.id_empleado, expedienteId, ambito.areaId],
       );
 
-    if (!resultado[0]?.autorizado) {
+    if (resultado[0]?.autorizado !== true) {
       throw new ForbiddenException(
         "No tiene una asignación vigente al expediente",
       );

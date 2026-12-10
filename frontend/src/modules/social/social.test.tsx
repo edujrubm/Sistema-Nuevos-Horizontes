@@ -130,7 +130,7 @@ describe("Social: páginas propias", () => {
       expect(save).toHaveBeenCalledWith(
         "20",
         3,
-        expect.objectContaining({ dependenciaEconomica: null }),
+        expect.objectContaining({ dependenciaEconomica: null, composicionFamiliar: "Composición sintética modificada" }),
         "2026-11-13T15:00:00.000Z",
         "1",
       ),
@@ -185,7 +185,7 @@ describe("Social: páginas propias", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Adjuntar PDF firmado" }),
+      screen.getByRole("link", { name: "Adjuntar documento" }),
     ).toHaveAttribute(
       "href",
       "/beneficiarias/100/documentos?tipo=SOCIAL&formularioId=20",
@@ -279,19 +279,14 @@ describe("Social: páginas propias", () => {
       screen.queryByRole("button", { name: "Guardar borrador" }),
     ).not.toBeInTheDocument();
   });
-  it("listado conserva enlaces propios y el riesgo sin catálogo", async () => {
+  it("el listado abre la ficha propia de Trabajo Social", async () => {
     vi.spyOn(socialApi, "list").mockResolvedValue({
       datos: [draft],
       pagina: 1,
       limite: 20,
       total: 1,
     });
-    vi.spyOn(socialApi, "summary").mockResolvedValue({
-      totalFichas: 1,
-      totalRiesgos: null,
-    });
     const router = mount("/beneficiarias/100/social", true);
-    expect(await screen.findByText("Pendiente de catálogo")).toBeVisible();
     await userEvent.click(
       await screen.findByRole("button", { name: "Continuar" }),
     );

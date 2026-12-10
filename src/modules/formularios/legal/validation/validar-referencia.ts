@@ -7,6 +7,16 @@ export function validarReferenciaCompleta(detalle: Record<string, unknown>) {
       mensaje: "Indica la institución o el destino de la referencia.",
     },
     {
+      campo: "detalle.origen",
+      valor: detalle.origen,
+      mensaje: "Indica de dónde proviene la referencia.",
+    },
+    {
+      campo: "detalle.recomendaciones",
+      valor: detalle.recomendaciones,
+      mensaje: "Escribe las recomendaciones de la referencia.",
+    },
+    {
       campo: "detalle.motivoReferencia",
       valor: detalle.motivoReferencia,
       mensaje: "Escribe el motivo de la referencia.",

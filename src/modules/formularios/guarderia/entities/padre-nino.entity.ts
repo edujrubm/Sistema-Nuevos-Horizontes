@@ -13,10 +13,7 @@ export class PadreNinoEntity {
   @Column({ name: "nino_id", type: "bigint" }) ninoId!: string;
   @Column({ name: "tipo_vinculo", type: "text" })
   tipoVinculo!: TipoVinculoPadre;
-  @Column({ type: "text", nullable: true }) nombre!: string | null;
-  @Column({ type: "text", nullable: true }) cui!: string | null;
-  @Column({ type: "text", nullable: true }) telefono!: string | null;
-  @Column({ type: "text", nullable: true }) direccion!: string | null;
+  @Column({ name: "persona_id", type: "bigint" }) personaId!: string;
   @Column({
     name: "creado_en",
     type: "timestamptz",

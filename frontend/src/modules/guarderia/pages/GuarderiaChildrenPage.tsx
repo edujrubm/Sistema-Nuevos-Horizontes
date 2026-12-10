@@ -57,7 +57,7 @@ export function GuarderiaChildrenPage() {
               {query.datos.datos.map((child) => (
                 <li key={child.ninoId}>
                   <div>
-                    <strong>{child.nombre}</strong>
+                    <strong>{child.nombre ?? "Registro infantil"}</strong>
                     <small>
                       {child.inscrito
                         ? "Inscripción confirmada"
@@ -70,7 +70,7 @@ export function GuarderiaChildrenPage() {
                         Ver fichas
                       </Link>
                     )}
-                    {caps.crearFicha && (
+                    {caps.crearFicha && child.puedeInscribir !== false && (
                       <Link
                         className="button secondary"
                         to={`${base}/nueva?ninoId=${child.ninoId}&paginaHijos=${page}`}

@@ -63,13 +63,16 @@ test("Guardería: responsables auditados y versionados en Neon", {
     Object.assign(process.env, {
       NODE_ENV: "test",
       AUDIT_ACTOR_USERNAME: "qa.coordinador_guarderia",
-      AREA_TEST_NOMBRE: "Guardería",
       FORM_DRAFT_STATE_CODE: "BORRADOR",
     });
 
     const [actor] = await manager.query(
-      `SELECT id_usuario::text AS usuario, id_empleado::text AS empleado
-       FROM new_horizons.usuario WHERE nombre_usuario=$1`,
+      `SELECT u.id_usuario::text AS usuario, e.id_empleado::text AS empleado,
+              r.id_area::text AS area
+       FROM new_horizons.usuario u
+       JOIN new_horizons.empleado e ON e.id_empleado=u.id_empleado
+       JOIN new_horizons.rol r ON r.id_rol=e.rol_id
+       WHERE u.nombre_usuario=$1`,
       [process.env.AUDIT_ACTOR_USERNAME],
     );
     const [caso] = await manager.query(
@@ -114,7 +117,14 @@ test("Guardería: responsables auditados y versionados en Neon", {
       }),
     });
     const pagina = { pagina: 1, limite: 10 };
-    const inicial = await repo.listar(caso.beneficiaria, ficha.id, pagina);
+    const usuario = { id_usuario: actor.usuario };
+    await manager.query(
+      `INSERT INTO new_horizons.asignacion_expediente
+         (expediente_id, empleado_id, area_id, asignado_por)
+       VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+      [caso.expediente, actor.empleado, actor.area, actor.usuario],
+    );
+    const inicial = await repo.listar(caso.beneficiaria, ficha.id, pagina, usuario);
     assert.equal(inicial.total, 0);
 
     const alta = {
@@ -125,7 +135,7 @@ test("Guardería: responsables auditados y versionados en Neon", {
       motivo: "Alta sintética",
       version: inicial.version,
     };
-    const guardado = await repo.guardar(caso.beneficiaria, ficha.id, alta);
+    const guardado = await repo.guardar(caso.beneficiaria, ficha.id, alta, usuario);
     assert.ok(guardado.version > inicial.version);
 
     const edicion = {
@@ -135,14 +145,14 @@ test("Guardería: responsables auditados y versionados en Neon", {
       version: guardado.version,
     };
     const responsableId = guardado.responsable.id;
-    const editado = await repo.guardar(caso.beneficiaria, ficha.id, edicion, responsableId);
+    const editado = await repo.guardar(caso.beneficiaria, ficha.id, edicion, usuario, responsableId);
     assert.ok(editado.version > guardado.version);
     await assert.rejects(
-      repo.guardar(caso.beneficiaria, ficha.id, { ...edicion, telefono: "55550002" }, responsableId),
+      repo.guardar(caso.beneficiaria, ficha.id, { ...edicion, telefono: "55550002" }, usuario, responsableId),
       { codigo: "VERSION_DESACTUALIZADA" },
     );
 
-    const lista = await repo.listar(caso.beneficiaria, ficha.id, pagina);
+    const lista = await repo.listar(caso.beneficiaria, ficha.id, pagina, usuario);
     assert.equal(lista.total, 1);
     assert.equal(lista.version, editado.version);
     assert.equal(lista.datos[0].id, responsableId);
@@ -164,11 +174,10 @@ test("Guardería: responsables auditados y versionados en Neon", {
        WHERE f.correlativo='SYN-FI-003'`,
     );
     assert.ok(otroCaso && otroCaso.beneficiaria !== caso.beneficiaria);
-    await assert.rejects(repo.listar(otroCaso.beneficiaria, ficha.id, pagina), {
+    await assert.rejects(repo.listar(otroCaso.beneficiaria, ficha.id, pagina, usuario), {
       codigo: "REGISTRO_NO_ENCONTRADO",
     });
-    process.env.AREA_TEST_NOMBRE = "Legal";
-    await assert.rejects(repo.listar(caso.beneficiaria, ficha.id, pagina), {
+    await assert.rejects(repo.listar(caso.beneficiaria, ficha.id, pagina, {}), {
       codigo: "AREA_NO_AUTORIZADA",
     });
 

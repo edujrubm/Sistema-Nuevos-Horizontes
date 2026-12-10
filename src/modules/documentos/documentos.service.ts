@@ -11,29 +11,22 @@ import { AmbitoLocalService } from "../../common/registros-area/ambito-local.ser
 import { TransicionDto } from "../../common/dto/version.dto";
 import { DocumentosRepository } from "./repositories/documentos.repository";
 import { DocumentosListaDto } from "./documentos-lista.dto";
+import { DescargaAutorizacionRepository } from "./repositories/descarga-autorizacion.repository";
+import { UsuarioAutenticado } from "../seguridad/guards/jwt-auth.guard";
 @Injectable()
 export class DocumentosService {
   constructor(
     readonly repo: RegistroAreaRepository,
     readonly ambito: AmbitoLocalService,
     readonly repository: DocumentosRepository,
+    readonly descarga: DescargaAutorizacionRepository,
   ) {}
-  private async comprobar(formularioId: string) {
-    const f = await this.repo.formulario(formularioId);
-    const area = await this.repository.areaNombre(f.area_id);
-    if (!area) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    this.ambito.comprobar(area);
-    if (f.tipo === "GUARDERIA") {
-      const inscrito = await this.repository.inscrito(f.nino_id);
-      if (!inscrito) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    }
-    return f;
-  }
   private presentar(d: Record<string, unknown>): Record<string, unknown> {
     // Una lista explícita evita publicar columnas internas o retiradas del esquema.
     const campos = [
       "id",
-      "formulario_id",
+      "expediente_id",
+      "area_id",
       "categoria",
       "mime",
       "tamano_bytes",
@@ -59,54 +52,65 @@ export class DocumentosService {
     );
     return { ...camel(publico), estado: d.anulado_en ? "ANULADO" : "VIGENTE" };
   }
-  async obtener(id: string) {
-    const d = await this.repository.documento(id);
-    if (!d) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-    await this.comprobar(d.formulario_id);
-    return this.presentar({ ...d });
-  }
-  async contexto(id: string) {
-    await this.repo.expediente(id);
-    const area = this.ambito.area();
+  async contexto(id: string, usuario: UsuarioAutenticado) {
+    const [autorizados, carga, areas, anulables] = await Promise.all([
+      this.descarga.formularios(id, usuario),
+      this.descarga.formularios(id, usuario, "gestionar"),
+      this.descarga.areas(id, usuario),
+      this.descarga.areas(id, usuario, "anular"),
+    ]);
+    const idsCarga = new Set(carga.map(({ id }) => id));
+    const idsConsultables = [...new Set([...autorizados, ...carga].map(({ id }) => id))];
+    const contexto = await this.repository.contexto(id, idsConsultables, areas.map(({ id }) => id));
+    const confirmada = process.env.FORM_CONFIRMED_STATE_CODE || "CONFIRMADO";
+    const formularios = contexto.formularios.map((ficha: { id: string; tipo: string; estadoCodigo: string }) => ({
+      ...ficha,
+      puedeCargar: idsCarga.has(ficha.id) && (ficha.tipo !== "SOCIAL" || ficha.estadoCodigo === confirmada),
+    }));
     return {
-      ...(await this.repository.contexto(id, area)),
-      area,
+      ...contexto,
+      formularios,
+      area: [...new Set([...autorizados, ...areas, ...carga].map(({ area }) => area))].join(", "),
       capacidades: {
-        cargar: true,
-        anular: process.env.AREA_TEST_ROL === "COORDINACION",
+        cargar: formularios.some((ficha: { puedeCargar: boolean }) => ficha.puedeCargar),
+        anular: anulables.length > 0,
       },
+      areasAnulables: anulables.map(({ id }) => id),
     };
   }
-  async listar(id: string, q: DocumentosListaDto) {
-    await this.repo.expediente(id);
-    const result = await this.repository.listar(id, q, this.ambito.area());
+  async listar(id: string, q: DocumentosListaDto, usuario: UsuarioAutenticado) {
+    const autorizadas = await this.descarga.areas(id, usuario);
+    const result = await this.repository.listar(id, q, autorizadas.map(({ id }) => id));
     return {
       ...result,
       datos: result.datos.map((d) => this.presentar({ ...d })),
     };
   }
-  async versiones(id: string) {
-    const d = await this.obtener(id);
-    const result = await this.repository.versiones(id, String(d.formularioId));
+  async consultarAutenticado(id: string, usuario: UsuarioAutenticado) {
+    await this.descarga.exigir(id, usuario, "consultar");
+    const documento = await this.repository.documento(id);
+    if (!documento) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
+    return this.presentar({ ...documento });
+  }
+  async versionesAutenticadas(id: string, usuario: UsuarioAutenticado) {
+    await this.descarga.exigir(id, usuario, "consultar");
+    const historial = await this.repository.versiones(id);
     return {
-      ...result,
-      datos: result.datos.map((row: Record<string, unknown>) =>
-        this.presentar(row),
-      ),
+      ...historial,
+      datos: historial.datos.map((fila: Record<string, unknown>) => this.presentar(fila)),
     };
   }
-  async anular(id: string, dto: TransicionDto) {
-    this.ambito.coordinacion();
+  async anular(id: string, dto: TransicionDto, usuario: UsuarioAutenticado) {
     if (!dto.motivo?.trim()) throw new ErrorApi("CAMPO_OBLIGATORIO");
-    const d = await this.obtener(id);
     return this.presentar({
-      ...(await this.repository.anular(id, String(d.formularioId), dto)),
+      ...(await this.repository.anular(id, dto, usuario)),
     });
   }
-  async archivo(id: string) {
+  async archivo(id: string, usuario?: UsuarioAutenticado) {
+    if (!usuario) throw new ErrorApi("AREA_NO_AUTORIZADA");
+    await this.descarga.exigir(id, usuario);
     const d = await this.repository.documento(id);
     if (!d) throw new ErrorApi("ARCHIVO_NO_ENCONTRADO");
-    await this.comprobar(d.formulario_id);
     if (d.anulado_en) throw new ErrorApi("DOCUMENTO_ANULADO");
     const root = resolve(
         process.env.DOCUMENTOS_DIR || "test-results/documentos-privados",

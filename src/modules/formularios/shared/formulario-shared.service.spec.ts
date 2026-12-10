@@ -5,7 +5,7 @@ import { FormularioSharedService } from "./formulario-shared.service";
 
 describe("FormularioSharedService", () => {
   const repository = {
-    obtener: jest.fn(),
+    obtenerAutorizado: jest.fn(),
     crear: jest.fn(),
     actualizar: jest.fn(),
     confirmar: jest.fn(),
@@ -24,7 +24,7 @@ describe("FormularioSharedService", () => {
         fechaAtencion: "2026-10-31T15:00:00-06:00",
         profesionalId: "2",
         detalle: {},
-      }),
+      }, "4"),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: "INVALID_FORM_SUBJECT" }),
     });
@@ -38,7 +38,7 @@ describe("FormularioSharedService", () => {
         fechaAtencion: "2026-10-31T15:00:00-06:00",
         profesionalId: "2",
         detalle: { temperaturaC: 37 },
-      }),
+      }, "4"),
     ).rejects.toMatchObject({
       codigo: "DATOS_INVALIDOS",
       errores: [{ campo: "detalle.temperaturaC", mensaje: expect.any(String) }],
@@ -46,14 +46,14 @@ describe("FormularioSharedService", () => {
   });
 
   it("traduce la concurrencia a VERSION_CONFLICT", async () => {
-    repository.obtener.mockResolvedValue({ tipo: "SOCIAL" });
+    repository.obtenerAutorizado.mockResolvedValue({ tipo: "SOCIAL" });
     repository.actualizar.mockResolvedValue({ estado: "CONFLICTO_VERSION" });
     await expect(
       service.actualizar("10", {
         version: 1,
         motivo: "Corrección sintética",
         detalle: { diagnosticoSocial: "Contenido sintético" },
-      }),
+      }, "4"),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -67,7 +67,7 @@ describe("FormularioSharedService", () => {
       service.descartar("10", {
         version: 2,
         motivo: "  Se inició para la persona equivocada.  ",
-      }),
+      }, "4"),
     ).resolves.toEqual({
       data: expect.objectContaining({ id: "10", estado: "DESCARTADO" }),
     });
@@ -75,6 +75,7 @@ describe("FormularioSharedService", () => {
       "10",
       2,
       "Se inició para la persona equivocada.",
+      "4",
     );
   });
   it("identifica el profesional inexistente al crear", async () => {
@@ -85,7 +86,7 @@ describe("FormularioSharedService", () => {
         fechaAtencion: "2026-11-13T10:00:00-06:00",
         profesionalId: "99999",
         detalle: {},
-      }),
+      }, "4"),
     ).rejects.toMatchObject({
       codigo: "DATOS_INVALIDOS",
       errores: [{ campo: "profesionalId", mensaje: expect.any(String) }],
@@ -93,7 +94,7 @@ describe("FormularioSharedService", () => {
   });
 
   it("identifica el profesional inexistente al editar", async () => {
-    repository.obtener.mockResolvedValue({ tipo: "LEGAL" });
+    repository.obtenerAutorizado.mockResolvedValue({ tipo: "LEGAL" });
     repository.actualizar.mockResolvedValue({
       estado: "PROFESIONAL_NO_ENCONTRADO",
     });
@@ -102,7 +103,7 @@ describe("FormularioSharedService", () => {
         version: 1,
         motivo: "Prueba sintética",
         profesionalId: "99999",
-      }),
+      }, "4"),
     ).rejects.toMatchObject({
       codigo: "DATOS_INVALIDOS",
       errores: [{ campo: "profesionalId", mensaje: expect.any(String) }],
@@ -116,7 +117,7 @@ describe("FormularioSharedService", () => {
         fechaAtencion: "2026-11-13T10:00:00-06:00",
         profesionalId: "1",
         detalle: { inicioProcesoFecha: "2026-02-31", juzgado: 123 },
-      }),
+      }, "4"),
     ).rejects.toMatchObject({
       codigo: "DATOS_INVALIDOS",
       errores: [

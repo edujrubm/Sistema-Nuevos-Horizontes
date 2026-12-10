@@ -2,7 +2,21 @@
 
 La API no aplica scripts al arrancar: synchronize y migrationsRun permanecen
 desactivados. El esquema base institucional aprobado se prepara por separado;
-las migraciones incrementales de este directorio van de 003 a 046.
+las migraciones incrementales de este directorio van de 003 a 057.
+
+La 057 aplica D-23: carga los cuatro períodos de agresión aprobados cuando faltan,
+sin modificar opciones ni referencias existentes. El manifiesto reconoce los
+nombres 047–050 usados anteriormente por estos cuatro scripts de Admisión.
+
+La 056 aplica D-22: permite `seguimiento.detalle` como JSONB narrativo de la
+Ficha Inicial. No crea entradas evolutivas ni modifica textos existentes.
+
+La 055 aplica D-19: la fecha única de apoyo previo se guarda en la columna
+histórica `fecha_inicio`; se conserva `fecha_fin` sin exigirla ni alterarla.
+
+La 054 implementa D-17: como máximo un documento DPI/CUI por beneficiaria.
+Se detiene si existen varios, sin elegir ni borrar registros. Conserva los
+documentos alternativos y no impone unicidad global del número entre personas.
 
 La 045 permite reutilizar un correo en cuentas históricas inactivas y limita
 las fuentes generales de mujeres y primera atención a fichas iniciales
@@ -14,6 +28,16 @@ La operación manual requiere una creadora activa y contexto de auditoría.
 La instalación se detiene ante beneficiarias sin inicial vigente. Ante una
 dependencia protegida, PostgreSQL revierte el descarte completo. El servicio
 automático requiere integrar su autorización antes de desplegar este flujo.
+
+Las migraciones 047 y 048 conservan los hashes de los scripts de asignaciones
+ya aplicados en el ensayo de Seguridad. En un ambiente con esas estructuras
+se debe conciliar el historial contra los hashes antes de ejecutar novedades.
+La 049 incorpora la autorización de Administración adicional vigente sin
+cambiar el rol principal ni las asignaciones existentes.
+La 050 registra el área de destino en nuevas derivaciones internas.
+Las filas históricas sin destino validado no conceden acceso.
+La 051 registra la firma al confirmar con la cuenta y fecha de la base.
+Conserva la evidencia histórica y bloquea nuevos vínculos de firma a documentos.
 
 Para una instalación vacía, obtener siempre el orden ejecutable con:
 

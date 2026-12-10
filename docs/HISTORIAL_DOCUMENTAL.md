@@ -28,10 +28,18 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-09 — Integración de main en módulos de atención
+
+- Alcance: fusión de `origin/main` en `27b6450`. Incorpora Admisión y Seguridad y concilia 21 archivos en conflicto. Conserva la identidad histórica de Medicina, la recuperación ante respuestas inciertas y la validación de contexto infantil de Guardería. Integra paginación, firma por cuenta y autorización y auditoría de `main`.
+- Decisiones: D-02, D-24 y D-27. Se renumeran a D-25–D-31 las siete entradas del Frente C que colisionaban con D-17–D-23 de Admisión.
+- Verificación: control integrado y ensayos locales de Admisión, Guardería, DPI y transporte documental. Véase `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Push: sin publicación. Destino eventual `origin/refactorizacion/modulos-atencion`.
+- Pendientes: pruebas de Neon y recorridos autorizados de las rutas pendientes del Frente C.
+
 ### 2026-12-08 — Publicación del avance del Frente C
 
 - Alcance: correcciones de compatibilidad, validación de fichas y recuperación ante respuestas inciertas en módulos de atención, Guardería, Albergue y Documentos. Incluye ajustes de autenticación en rutas del Frente C y evidencia de las pruebas de Hoja Evolutiva.
-- Decisiones: D-19 para Medicina y D-23 para Guardería. El alcance de Ficha Inicial de Guardería está documentado y su integración sigue pendiente.
+- Decisiones: D-27 para Medicina y D-31 para Guardería. El alcance de Ficha Inicial de Guardería está documentado y su integración sigue pendiente.
 - Verificación: en el último cambio de Albergue pasaron 19 pruebas de React en seis archivos y `pnpm run typecheck:web`. Las pruebas previas y los límites de verificación en Neon constan en `VERIFICACION_CALIDAD.md`.
 - Rama: `refactorizacion/modulos-atencion`.
 - Push: publicado en `origin/refactorizacion/modulos-atencion` en `094facd`. Último commit funcional de la entrega `e4609f7`.
@@ -44,16 +52,86 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - D-01: Codex aplicó 045/046 durante la ventana de ensayo de 00:40 a 00:46 en `America/Guatemala`. Proyecto `nuevos-horizontes-validacion-aislada` (`orange-fog-06139695`), rama `validacion`, base `nh_validacion_aislada`. Fuente `refactorizacion/modulos-atencion` en `145fda7` con scripts heredados de `e5c465f`; manifiesto SHA-256 `b2396ea0224d47b7a9f923abb89b5d5adb429889a4dbab4bc02995f825733a8c`.
 - Scripts: `045_correo_activo_reportes_iniciales.sql`, SHA-256 `6d1236f5c821fdbec03d23f6c842a7d74246969079cca4a050447a5a18c33f9f`; `046_descarte_ficha_inicial.sql`, SHA-256 `f1832797eb482040940327c7bc8bc6aa9ddea92afca2b6de14ee9e0e2d284003`. Se comprobó que no estaban presentes antes de aplicar y se verificaron sus efectos después.
 - Recuperación del laboratorio: instalación versionada hasta 044 y regeneración de semillas sintéticas. No se tomó un respaldo de datos institucionales porque el laboratorio no contiene datos institucionales. No se ensayó una restauración en esta ronda.
-- Verificación y límites: `VERIFICACION_CALIDAD.md`; decisiones D-18/D-19 y dependencias con A/B.
+- Verificación y límites: `VERIFICACION_CALIDAD.md`; decisiones D-26/D-27 y dependencias con A/B.
 - Rama: `refactorizacion/modulos-atencion`. Destino eventual `origin/refactorizacion/modulos-atencion`, pendiente de revisión. Sin push.
 
 ### 2026-12-08 — Primeras correcciones del Frente C
 
 - Alcance: consulta interna de Evolución para Social por expediente y área, sesión en Documentos y transporte autenticado de PDF, y actualización de las pruebas de Legal, Guardería y Social. Se registraron los contratos pendientes con A/B.
-- Decisiones: D-02, D-03, D-09 y D-17. Los cambios no incluyeron migraciones ni reasignación de permisos.
+- Decisiones: D-02, D-03, D-09 y D-25. Los cambios no incluyeron migraciones ni reasignación de permisos.
 - Verificación: compilaciones API/web, prueba transaccional con rollback en Neon aislado, pruebas de autenticación documental y suites dirigidas. Evidencia y límites en `VERIFICACION_CALIDAD.md`.
 - Rama: `refactorizacion/modulos-atencion`. Commits de módulo `547fe6e`, `2ef5391`, `f54999c`, `9546e6d`, `31fc758`.
 - Publicación: pendiente de revisión. Destino eventual `origin/refactorizacion/modulos-atencion`. Sin fusión ni push a `main`.
+
+### 2026-12-08 — Integración de main en Ficha Inicial
+
+- Alcance: incorpora la autorización y auditoría por cuenta autenticada de main junto con la captura estructurada de Admisión. Los cuatro scripts de Admisión pasan de 047–050 a 054–057 conservando sus hashes y nombres históricos en el manifiesto.
+- Decisiones: D-01, D-02, D-04, D-16, D-17, D-19, D-22 y D-23.
+- Verificación: control integrado, inventario de 55 migraciones y dos ensayos de Admisión y DPI en PostgreSQL desechable aprobados.
+- Rama: `refactorizacion/ficha_inicial`. Push: no solicitado. Aplicación en ambientes compartidos pendiente de conciliación.
+
+### 2026-12-08 — Captura estructurada y narrativas previas a confirmación
+
+- Alcance: backend de Beneficiarias/Ficha Inicial; demografía por catálogo, período/vínculo de riesgo, reapertura documental, captura parcial y narrativas canónicas. Seguimiento se conserva en JSONB de secciones. Repositorio de escritura separado de la reconstrucción de lectura, conservando la transacción de página.
+- Decisiones: D-04, D-17, D-19, D-20, D-21, D-22 y D-23. Nuevas migraciones 049/050 preparadas; sin despliegue compartido.
+- Verificación: API compilada; ensayo PostgreSQL 16 desechable completo aprobado, incluyendo hijos, concurrencia, auditoría y rollback. Control integrado: 121 pruebas backend aprobadas; persisten 23 fallos frontend de la línea base. Detalle en VERIFICACION_CALIDAD.md.
+- Rama: `refactorizacion/ficha_inicial`; cambios locales sin commit. Push: no solicitado ni ejecutado, sin destino de publicación en esta entrega.
+- Pendientes: confirmación integral excluida por el usuario; Seguridad/actor automático e integración frontend fuera del alcance; despliegue de 047–050 pendiente. No se declara cerrado el bloque A integral.
+
+### 2026-12-08 — Agresores y referencias de Ficha Inicial
+
+- Alcance: entidades de persona relacionada, perfil y fotografía del agresor; origen y destinos de referencias. Se conserva el contrato individual actual y la transacción de página.
+- Verificación: API compilada, 33 pruebas unitarias aprobadas y ensayo PostgreSQL desechable completo aprobado para alta, edición, reapertura y retiro lógico. Revisión del bloque A registrada en PLANES_TECNICOS.md; no se declara cerrado.
+- Rama: `refactorizacion/ficha_inicial`, cambios locales sin commit ni push. Sin aplicación de migraciones ni escritura en base compartida en esta entrega.
+- Pendientes: confirmación integral y restantes desajustes de campos enumerados en el plan; Seguridad e interfaz se coordinan por separado.
+
+### 2026-12-07 — Compatibilidad y ensayo local del backend de Admisión
+
+- Alcance: documentos y residencia de Beneficiarias, nombres consolidados de Ficha Inicial, edición básica de identidad, motivo opcional del descarte y desregistro del proceso automático pendiente de actor. Se conserva el trabajo local previo. No constituye el cierre del bloque A.
+- Decisiones: D-16, D-17; Seguridad se integra en el frente paralelo.
+- Verificación: API compilada; ensayo de repositorios en PostgreSQL 16 con esquema y migraciones completos aprobado. Backend: 120 pruebas aprobadas. Control integrado fallido por 23 pruebas frontend de Legal/Social/Guardería; detalle en VERIFICACION_CALIDAD.md.
+- Rama: `refactorizacion/ficha_inicial`; cambios locales sin commit ni push. No se publica en este alcance.
+- Pendientes: relaciones estructuradas completas, fotografía/confirmación integral, integración de autorización y actor automático; no se aplicó 047 a ambiente compartido.
+
+### 2026-12-07 — Semilla sintética de Beneficiarias aplicada
+
+- Autorización: usuario responsable del proyecto, confirmación explícita de la semilla actual con DPI ficticios y del usuario auditor activo; D-18.
+- Destino verificado: `nuevos_horizontes_refactor_pruebas_20261207`, conexión de desarrollo configurada; no se utilizó la base histórica ni se aplicaron migraciones.
+- Responsable de ejecución: Codex; actor de auditoría activo verificado `manuel_dominguez`. Ventana: 22:44:04–22:44:07, `America/Guatemala`.
+- Fuente: rama `refactorizacion/ficha_inicial`, HEAD `a556286`, árbol local en desarrollo. Archivo `database/seeds/001_persona1_datos_sinteticos.sql`, SHA-256 `4d63d8ecce5b0c858135be008a9cfb99608517355fe0701f8f3915cea3dc3b2d`.
+- Ejecución: `psql` con `ON_ERROR_STOP=1`, base objetivo y actor explícitos; transacción terminada con `COMMIT`. Antes de la carga los seis conteos de la semilla estaban en cero.
+- Resultado verificado por lectura posterior: 5 perfiles, 5 expedientes, 5 Fichas Iniciales en borrador con el actor esperado, 5 DPI ficticios, 5 fotografías y 30 secciones narrativas. Se observaron 60 entradas de auditoría de la carga con el actor y motivo esperados.
+- Límites: las fichas siguen en borrador; no se confirmó atención ni se crearon cuentas. No se repitió la semilla para probar idempotencia en la base compartida. Sin commit ni push de esta ejecución.
+### 2026-12-08 — Traspaso local de B.1 y captura de fichas
+
+- Alcance: inventario, aplicación parcial de la matriz, asignaciones vigentes, firma por cuenta, Guardería, captura de Ficha Inicial, Medicina y Psicología, y API de correcciones.
+- Decisiones: D-04 y acuerdos de autorización registrados en `DECISIONES_Y_DUDAS.md`. Plan de continuidad en `PLANES_TECNICOS.md` y evidencia en `VERIFICACION_CALIDAD.md`.
+- Rama y publicación: trabajo sin confirmar en `main`, base `e5c465f`. Este traspaso no incluye commit ni push. Las entradas de Neon de este historial corresponden a operaciones anteriores.
+- Pendientes: completar Ficha Inicial y Psicología, integrar correcciones en la interfaz y terminar la comprobación por operación de B.1.
+
+### 2026-12-08 — Neon: protecciones de asignaciones adicionales
+
+- Ambiente: `nuevos_horizontes_refactor_pruebas_20261207`. Responsable: Julio Tzicap; aplicación por asistente autorizada expresamente en chat.
+- Origen: main e5c465f con cambios locales; script `protecciones-asignaciones.sql` fuera del manifiesto, SHA-256 `9b12d31c18aa01cca4136a58da554394198b636fe3b27b4a72c7dd81532601e1`. No reaplicar; pendiente versionar con numeración coordinada y evidencia completa D-01.
+- Previo: inspección de funciones existentes `auditar` e `impedir_borrado`; ensayo DDL con rollback aprobado. Respaldo y ventana no acreditados; el script no forma parte del manifiesto y no se validó mediante su verificador.
+- Resultado: aplicado. Triggers comprobados: `auditoria`, `sin_borrado`, `validar_asignacion`. Se exige actor activo con capacidad `asignar:roles_ambitos`, autor coherente y área compatible; se conserva la asignación histórica y se permite únicamente revocación auditada. El rol principal heredado no se modifica.
+- No se insertaron asignaciones ni se modificaron cuentas, expedientes o datos clínicos. Pendiente prueba funcional de triggers con datos aislados y cierre de integración B; la existencia de triggers no acredita sus resultados en todos los casos.
+
+### 2026-12-08 — Neon: creación persistente de asignaciones de Seguridad
+
+- Ambiente: `nuevos_horizontes_refactor_pruebas_20261207`. Responsable: Julio Tzicap; ejecución por asistente con autorización expresa posterior al ensayo revertido.
+- Origen: main e5c465f y script local `asignaciones-seguridad-propuesta.sql`, SHA-256 `c1fc5c7cc58438672e5dbffeec8359207bc472ab49e600550b3850c56c312953`. Pendiente incorporar copia exacta al inventario con numeración coordinada; no reaplicar.
+- Previo: ausencia de tabla comprobada; ensayo anterior con rollback exitoso. Respaldo y ventana no acreditados. El script aún no pertenece al manifiesto; verificador de inventario no aplicado a este archivo.
+- Resultado: aplicada con COMMIT. Verificación posterior: `to_regclass` devuelve `new_horizons.usuario_rol_asignacion`. Se crean la tabla, sus restricciones y tres índices; sin backfill ni cambios de catálogos, usuarios o expedientes.
+- Incidencias y siguiente acción: estructura básica creada; completar evidencia de índices y restricciones, auditoría y políticas de asignación, integración ORM y pruebas antes de habilitar el flujo. No acredita cierre de B ni preparación productiva.
+
+### 2026-12-08 — Neon: ensayo revertido de estructura de asignaciones
+
+- Ambiente: `nuevos_horizontes_refactor_pruebas_20261207`. Responsable: Julio Tzicap, ejecución autorizada en chat mediante asistente.
+- Origen: main, e5c465f, con cambios locales. Borrador fuera del manifiesto: `asignaciones-seguridad-propuesta.sql`, SHA-256 `4a9878ba021950149646c830db908005911026a7fc7230d872165a131fed6134`.
+- Operación: ejecución literal del borrador con BEGIN/ROLLBACK; no se cambió a COMMIT. No se invocó aplicación de migración ni verificador del manifiesto, al no formar parte del inventario. Respaldo/ventana para despliegue persistente no acreditados; no se realizó despliegue persistente.
+- Resultado: PostgreSQL aceptó el DDL y revirtió la transacción. Consulta posterior `to_regclass` devolvió NULL: la tabla no quedó creada. No se insertaron usuarios ni registros institucionales.
+- Pendiente: completar auditoría, restricciones, pruebas y revisión antes de incorporar una migración definitiva. Este ensayo no cierra B ni acredita funcionamiento productivo.
 
 ### 2026-12-07 — Instalación en Neon aislado y primeras pruebas
 

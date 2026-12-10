@@ -16,6 +16,11 @@ jest.mock("@nestjs/jwt", () => ({
   JwtService: class JwtService {},
 }));
 
+jest.mock("@nestjs/swagger", () => ({
+  ApiBody: () => () => {},
+  ApiTags: () => () => {},
+}));
+
 describe("Seguridad - Login HTTP protegido", () => {
   let app: INestApplication;
   let url: string;

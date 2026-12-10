@@ -11,62 +11,55 @@ test('Documentos: un niño ausente nunca amplía la consulta de inscripción',as
 
 test('Documentos: el contrato público excluye claves privadas y metadatos retirados',()=>{
  const {DocumentosService}=require('../dist/modules/documentos/documentos.service');
- const service=new DocumentosService({}, {}, {});
+ const service=new DocumentosService({}, {}, {}, {});
  for(const anulado_en of [null,new Date('2026-11-24T12:00:00Z')]){
   const result=service.presentar({id:'67',formulario_id:'2',version_registro:3,anulado_en,
    autor_nombre:'Profesional ficticio',motivo_cambio:'Corrección ficticia',objeto_privado:'privado',
    estado_revision_codigo:'REVISADO',revisado_por:'1',revisado_en:new Date(),columna_interna_futura:'privado'});
-  assert.equal(result.formularioId,'2');assert.equal(result.versionRegistro,3);
+  assert.equal(result.versionRegistro,3);
   assert.equal(result.autorNombre,'Profesional ficticio');assert.equal(result.motivoCambio,'Corrección ficticia');
   assert.equal(result.estado,anulado_en?'ANULADO':'VIGENTE');
-  for(const key of ['objetoPrivado','estadoRevisionCodigo','revisadoPor','revisadoEn','columnaInternaFutura'])assert.equal(Object.hasOwn(result,key),false);
+  for(const key of ['formularioId','objetoPrivado','estadoRevisionCodigo','revisadoPor','revisadoEn','columnaInternaFutura'])assert.equal(Object.hasOwn(result,key),false);
  }
 });
 
-test('Documentos: la descarga verifica el formulario de los metadatos que utiliza', async () => {
+test('Documentos: la descarga autoriza el documento antes de leer sus metadatos', async () => {
   const { createHash } = require('node:crypto');
   const { tmpdir } = require('node:os');
   const { DocumentosService } = require('../dist/modules/documentos/documentos.service');
-  const { AmbitoLocalService } = require('../dist/common/registros-area/ambito-local.service');
   const dir = fs.mkdtempSync(path.join(tmpdir(), 'nh-pdf-unit-'));
-  const previous = {
-    DOCUMENTOS_DIR: process.env.DOCUMENTOS_DIR,
-    NODE_ENV: process.env.NODE_ENV,
-    AREA_TEST_NOMBRE: process.env.AREA_TEST_NOMBRE,
-  };
+  const previous = process.env.DOCUMENTOS_DIR;
   try {
-    Object.assign(process.env, { DOCUMENTOS_DIR: dir, NODE_ENV: 'test', AREA_TEST_NOMBRE: 'Legal' });
+    process.env.DOCUMENTOS_DIR = dir;
     const pdf = fs.readFileSync('test/fixtures/documento.pdf');
     const pdfPath = path.join(dir, 'documento.pdf');
     fs.writeFileSync(pdfPath, pdf);
     const metadatos = {
-      formulario_id: '24',
       objeto_privado: 'documento.pdf',
       tamano_bytes: pdf.length,
       sha256: createHash('sha256').update(pdf).digest('hex'),
     };
     const consultas = [];
+    const usuario = { id_usuario: '1' };
     const servicio = new DocumentosService(
-      { async formulario(id) { consultas.push(['formulario', id]); return { area_id: '8', tipo: 'LEGAL' }; } },
-      new AmbitoLocalService(),
+      {},
+      {},
       {
         async documento(id) { consultas.push(['documento', id]); return metadatos; },
-        async areaNombre(id) { consultas.push(['area', id]); return 'Legal'; },
       },
+      { async exigir(id, actor) { consultas.push(['autorización', id, actor]); } },
     );
 
-    assert.deepEqual(await servicio.archivo('67'), pdf);
-    assert.deepEqual(consultas, [['documento', '67'], ['formulario', '24'], ['area', '8']]);
+    assert.deepEqual(await servicio.archivo('67', usuario), pdf);
+    assert.deepEqual(consultas, [['autorización', '67', usuario], ['documento', '67']]);
 
     const alterado = Buffer.from(pdf);
     alterado[0] ^= 1;
     fs.writeFileSync(pdfPath, alterado);
-    await assert.rejects(servicio.archivo('67'), { codigo: 'INTEGRIDAD_DOCUMENTO_NO_VERIFICADA' });
+    await assert.rejects(servicio.archivo('67', usuario), { codigo: 'INTEGRIDAD_DOCUMENTO_NO_VERIFICADA' });
   } finally {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
+    if (previous === undefined) delete process.env.DOCUMENTOS_DIR;
+    else process.env.DOCUMENTOS_DIR = previous;
     fs.rmSync(dir, { recursive: true });
   }
 });
@@ -81,11 +74,15 @@ test('Documentos: los PDF y directorios nuevos se crean con acceso exclusivo del
   const previous = process.env.DOCUMENTOS_DIR;
   const pdf = fs.readFileSync('test/fixtures/documento.pdf');
   let registered;
+  const usuario = { id_usuario: '1' };
   const service = new CargaPdfService({
-    async registrar(_beneficiaria, _dto, metadata) {
+    async registrar(_beneficiaria, _dto, metadata, actor) {
+      assert.equal(actor, usuario);
       registered = metadata;
     },
-  }, { area: () => 'Legal' });
+  }, { async exigirCarga(formulario, beneficiaria, actor) {
+    assert.deepEqual([formulario, beneficiaria, actor], ['2', '1', usuario]);
+  } });
   try {
     process.env.DOCUMENTOS_DIR = directory;
     await service.cargar('1', { formularioId: '2', categoria: 'Prueba' }, {
@@ -93,7 +90,7 @@ test('Documentos: los PDF y directorios nuevos se crean con acceso exclusivo del
       originalname: 'documento.pdf',
       mimetype: 'application/pdf',
       size: pdf.length,
-    });
+    }, usuario);
 
     const file = path.join(directory, registered.key);
     assert.equal(fs.statSync(directory).mode & 0o077, 0);

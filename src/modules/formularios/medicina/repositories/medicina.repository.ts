@@ -167,7 +167,7 @@ export class MedicinaRepository {
             'cui', CASE WHEN identidad.tipo_documento = 'DPI_CUI' THEN identidad.documento END,
             'fecha_nacimiento', identidad.fecha_nac
           )) AS "identidadAlAtender",
-          fa.firma_documento_id::text AS "firmaDocumentoId",
+          fa.firmado_por_usuario_id::text AS "firmadoPorUsuarioId", fa.firmado_en AS "firmadoEn",
           jsonb_build_object(
             'id', profesional.id_empleado::text,
             'nombre', profesional.nombre

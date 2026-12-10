@@ -7,13 +7,15 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from "@nestjs/common";
 import { ParseBigIntIdPipe } from "../../../common/pipes/parse-bigint-id.pipe";
 import { ListaDto } from "../../../common/dto/pagina.dto";
 import { GuardarResponsableGuarderiaDto } from "./dto/responsable-guarderia.dto";
 import { GuarderiaResponsablesService } from "./guarderia-responsables.service";
 
-import { JwtAuthGuard } from "../../seguridad/guards/jwt-auth.guard";
+import { SoloSesion } from "../../seguridad/decorators/solo-sesion.decorator";
+import { JwtAuthGuard, RequestAutenticado } from "../../seguridad/guards/jwt-auth.guard";
 
 @Controller(
   "v1/guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables",
@@ -21,26 +23,35 @@ import { JwtAuthGuard } from "../../seguridad/guards/jwt-auth.guard";
 @UseGuards(JwtAuthGuard)
 export class GuarderiaResponsablesController {
   constructor(private readonly service: GuarderiaResponsablesService) {}
-  @Get() listar(
+  @Get()
+  @SoloSesion()
+  listar(
     @Param("beneficiariaId", ParseBigIntIdPipe) beneficiaria: string,
     @Param("formularioId", ParseBigIntIdPipe) ficha: string,
     @Query() filtro: ListaDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.service.listar(beneficiaria, ficha, filtro);
+    return this.service.listar(beneficiaria, ficha, filtro, request.usuario!);
   }
-  @Post() crear(
+  @Post()
+  @SoloSesion()
+  crear(
     @Param("beneficiariaId", ParseBigIntIdPipe) beneficiaria: string,
     @Param("formularioId", ParseBigIntIdPipe) ficha: string,
     @Body() dto: GuardarResponsableGuarderiaDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.service.guardar(beneficiaria, ficha, dto);
+    return this.service.guardar(beneficiaria, ficha, dto, request.usuario!);
   }
-  @Patch(":responsableId") editar(
+  @Patch(":responsableId")
+  @SoloSesion()
+  editar(
     @Param("beneficiariaId", ParseBigIntIdPipe) beneficiaria: string,
     @Param("formularioId", ParseBigIntIdPipe) ficha: string,
     @Param("responsableId", ParseBigIntIdPipe) responsable: string,
     @Body() dto: GuardarResponsableGuarderiaDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.service.guardar(beneficiaria, ficha, dto, responsable);
+    return this.service.guardar(beneficiaria, ficha, dto, request.usuario!, responsable);
   }
 }

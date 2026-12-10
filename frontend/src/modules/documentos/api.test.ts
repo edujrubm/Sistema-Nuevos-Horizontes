@@ -7,6 +7,7 @@ import {
 } from "./api";
 import {
   clearAuthSession,
+  currentAccessToken,
   writeAuthSession,
 } from "@/modules/auth/auth-storage";
 
@@ -15,9 +16,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function prepararSesionSintetica() {
+function prepararSesionSintetica(accessToken = "token-sintetico") {
   writeAuthSession({
-    accessToken: "token-sintetico",
+    accessToken,
     expiresAt: Date.now() + 60_000,
     mustChangePassword: false,
     user: {
@@ -133,9 +134,22 @@ describe("Transporte documental", () => {
     expect(fetch).toHaveBeenCalledWith(
       "/api/v1/documentos/9/archivo",
       expect.objectContaining({
-        headers: { Authorization: "Bearer token-sintetico" },
+        headers: expect.any(Headers),
       }),
     );
+    const headers = fetch.mock.calls[0][1].headers as Headers;
+    expect(headers.get("Authorization")).toBe("Bearer token-sintetico");
+    expect(headers.get("Accept")).toBe("application/pdf");
+  });
+  it("conserva la sesión renovada cuando una descarga anterior recibe 401", async () => {
+    prepararSesionSintetica();
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      prepararSesionSintetica("token-renovado");
+      return new Response(null, { status: 401 });
+    }));
+
+    await expect(descargarDocumento("9")).rejects.toMatchObject({ estado: 401 });
+    expect(currentAccessToken()).toBe("token-renovado");
   });
   it("codifica búsquedas sin modificar la ruta ni los IDs", async () => {
     const fetch = vi

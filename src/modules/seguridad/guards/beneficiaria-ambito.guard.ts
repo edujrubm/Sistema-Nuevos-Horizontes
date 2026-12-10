@@ -26,14 +26,24 @@ export class BeneficiariaAmbitoGuard implements CanActivate {
 
     if (
       typeof beneficiariaId !== "string" ||
-      !/^[1-9]\d*$/.test(beneficiariaId)
+      !/^[1-9]\d{0,18}$/.test(beneficiariaId) ||
+      BigInt(beneficiariaId) > 9223372036854775807n
     ) {
       throw new ForbiddenException("Identificador de beneficiaria inválido");
     }
 
-    // Acceso institucional de Directora.
-    // PermisosGuard debe ejecutarse antes de este Guard.
-    if (usuario.tipo_rol === "directora") {
+    // El acceso al expediente completo depende de la capacidad aprobada,
+    // no de un nombre de rol ni de una identidad enviada por el cliente.
+    const accesoCompleto: Array<{ autorizado: boolean }> = await this.dataSource.query(
+      `SELECT EXISTS (
+        SELECT 1 FROM new_horizons.rol_permisos_por_recurso rp
+        JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+        JOIN new_horizons.recursos r ON r.id_recursos=rp.id_recursos
+        WHERE rp.id_rol=$1::bigint AND p.tipo_permisos=$2 AND r.tipo_recursos=$3
+      ) AS autorizado`,
+      [usuario.id_rol, "consultar", "expediente_completo"],
+    );
+    if (accesoCompleto[0]?.autorizado === true) {
       return true;
     }
 
@@ -64,7 +74,7 @@ export class BeneficiariaAmbitoGuard implements CanActivate {
         [beneficiariaId, usuario.id_empleado, usuario.id_area],
       );
 
-    if (!resultado[0]?.autorizado) {
+    if (resultado[0]?.autorizado !== true) {
       throw new ForbiddenException(
         "No tiene acceso al expediente de esta beneficiaria",
       );

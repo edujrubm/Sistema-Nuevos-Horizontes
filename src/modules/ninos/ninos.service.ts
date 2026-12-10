@@ -30,16 +30,16 @@ function respuesta(nino: NinoEntity) {
 export class NinosService {
   constructor(private readonly repository: NinosRepository) {}
 
-  async listar(beneficiariaId: string) {
+  async listar(beneficiariaId: string, actorId: string) {
     return {
-      data: (await this.repository.listarPorBeneficiaria(beneficiariaId)).map(
+      data: (await this.repository.listarPorBeneficiaria(beneficiariaId, actorId)).map(
         respuesta,
       ),
     };
   }
 
-  async consultar(id: string) {
-    const nino = await this.repository.buscarPorId(id);
+  async consultar(id: string, actorId: string) {
+    const nino = await this.repository.buscarPorId(id, actorId);
     if (!nino) throw new NotFoundException("Hija o hijo no encontrado.");
     return { data: respuesta(nino) };
   }

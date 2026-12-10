@@ -28,7 +28,7 @@ La cabecera conserva **lugar de atención**, **fecha de entrevista** y **número
 
 ### Inventario detallado de la ficha inicial
 
-1. **Identificación:** nombre; DPI/CUI o inscripción; país de emisión; fecha de nacimiento; país, departamento y municipio de origen; nacionalidad; y, cuando sea menor de edad, persona acompañante, parentesco y DPI/CUI. No se captura una edad declarada separada.
+1. **Identificación:** nombre; DPI/CUI o inscripción; país de emisión; fecha de nacimiento; país, departamento y municipio de origen; país de nacionalidad seleccionado de forma independiente; nacionalidad declarada; y, cuando sea menor de edad, persona acompañante, parentesco y DPI/CUI. No se captura una edad declarada separada.
 2. **Residencia y contacto:** país, departamento y municipio de residencia como selecciones independientes; dirección actual; teléfono de casa y celular; dirección alternativa; persona enlace, relación y teléfonos; clasificación urbana o rural; colonia, barrio popular, asentamiento, zona, aldea, caserío, cantón u otro.
 3. **Datos generales:** estado civil; etnia; ocupación seleccionada del catálogo `ocupacion`; estudio actual; lugar, dirección y teléfono de trabajo o estudio; persona de contacto y cargo; lectura y escritura.
 4. **Escolaridad y salud:** nivel de escolaridad; enfermedad permanente; enfermedad indicada; tratamiento y otros padecimientos.

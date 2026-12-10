@@ -33,7 +33,8 @@ export interface FichaMedica {
   edadAlAtender: number | null;
   version: number;
   identidadAlAtender: Record<string, unknown>;
-  firmaDocumentoId: string | null;
+  firmadoPorUsuarioId: string | null;
+  firmadoEn: Date | null;
   profesional: {
     id: string;
     nombre: string;

@@ -231,7 +231,7 @@ describe("AdmissionWizardPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("impide combinar Ninguna con una discapacidad declarada", async () => {
+  it("mantiene una sola selección de discapacidad vigente", async () => {
     apiMocks.getAdmission.mockResolvedValue(
       admission([
         {
@@ -251,17 +251,84 @@ describe("AdmissionWizardPage", () => {
 
     renderWizard();
 
-    const visual = await screen.findByLabelText("Discapacidad visual");
-    const ninguna = screen.getByLabelText("Ninguna");
-    const auditiva = screen.getByLabelText("Discapacidad auditiva");
+    const disability = await screen.findByLabelText("Discapacidad");
+    fireEvent.change(disability, {
+      target: { value: "Discapacidad visual" },
+    });
+    expect(disability).toHaveValue("Discapacidad visual");
 
-    fireEvent.click(visual);
-    expect(visual).toBeChecked();
-    fireEvent.click(ninguna);
-    expect(ninguna).toBeChecked();
-    expect(visual).not.toBeChecked();
-    fireEvent.click(auditiva);
-    expect(auditiva).toBeChecked();
-    expect(ninguna).not.toBeChecked();
+    fireEvent.change(disability, { target: { value: "Ninguna" } });
+    expect(disability).toHaveValue("Ninguna");
+
+    fireEvent.change(disability, {
+      target: { value: "Discapacidad auditiva" },
+    });
+    expect(disability).toHaveValue("Discapacidad auditiva");
+  });
+
+  it("muestra la entrevistadora como dato derivado y no la reenvía al guardar", async () => {
+    apiMocks.confirmAdmission.mockResolvedValue(admission());
+    apiMocks.getAdmission.mockResolvedValue(
+      admission([
+        { seccion: "identificacion", contenido: { dato: "capturado" } },
+        { seccion: "residencia", contenido: { dato: "capturado" } },
+        { seccion: "datos-generales", contenido: { dato: "capturado" } },
+        { seccion: "salud", contenido: { dato: "capturado" } },
+        { seccion: "agresores", contenido: { dato: "capturado" } },
+        { seccion: "motivo-consulta", contenido: { dato: "capturado" } },
+        { seccion: "tipos-violencia", contenido: { dato: "capturado" } },
+        { seccion: "objetos-agresion", contenido: { dato: "capturado" } },
+        { seccion: "situaciones-riesgo", contenido: { dato: "capturado" } },
+        { seccion: "referencias", contenido: { dato: "capturado" } },
+        { seccion: "apoyo-recibido", contenido: { dato: "capturado" } },
+        {
+          seccion: "analisis-riesgo",
+          contenido: { analisis: "Historia y análisis" },
+        },
+        { seccion: "plan-seguridad", contenido: { plan: "Plan vigente" } },
+        {
+          seccion: "entrevista-inicial",
+          contenido: { detalle: "Evaluación y entrevista" },
+        },
+        { seccion: "seguimiento", contenido: { detalle: "Seguimiento" } },
+        {
+          seccion: "observaciones",
+          contenido: {
+            detalle: "Observación previa",
+            entrevistador: "Persona creadora",
+          },
+        },
+        { seccion: "episodio-reciente", contenido: { relato: "Alias previo" } },
+        { seccion: "evaluacion", contenido: { detalle: "Alias previo" } },
+      ]),
+    );
+    renderWizard();
+
+    expect(
+      await screen.findByText("Nombre de quien entrevista: Persona creadora"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Nombre de quien entrevista"),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Observaciones finales"), {
+      target: { value: "Observación actualizada" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar ficha" }));
+
+    await waitFor(() =>
+      expect(apiMocks.saveAdmissionPage).toHaveBeenCalledWith(
+        "1",
+        "entrevista-cierre",
+        expect.objectContaining({
+          secciones: {
+            "analisis-riesgo": { analisis: "Historia y análisis" },
+            "plan-seguridad": { plan: "Plan vigente" },
+            "entrevista-inicial": { detalle: "Evaluación y entrevista" },
+            seguimiento: { detalle: "Seguimiento" },
+            observaciones: { detalle: "Observación actualizada" },
+          },
+        }),
+      ),
+    );
   });
 });

@@ -118,7 +118,7 @@ export function SocialEditorPage() {
             className="button secondary"
             to={`/beneficiarias/${beneficiariaId}/documentos?tipo=SOCIAL&formularioId=${editor.record!.id}`}
           >
-            Adjuntar PDF firmado
+            Adjuntar documento
           </Link>
         </div>
       )}

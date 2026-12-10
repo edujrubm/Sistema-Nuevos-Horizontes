@@ -7,6 +7,8 @@ import { JwtAuthGuard } from "./jwt-auth.guard";
 import { Usuario } from "../entities/usuario.entity";
 import { Empleado } from "../entities/empleado.entity";
 import { Rol } from "../entities/rol.entity";
+import { PUBLICO_KEY } from "../decorators/publico.decorator";
+import { PERMITIR_CAMBIO_CONTRASENA_PENDIENTE } from "../decorators/permitir-cambio-contrasena-pendiente.decorator";
 
 // Evitar cargar el paquete ESM durante las pruebas unitarias.
 jest.mock("@nestjs/jwt", () => ({
@@ -220,7 +222,9 @@ describe("JwtAuthGuard - Seguridad", () => {
       .mockResolvedValueOnce([{ id_sesion: sid }])
       .mockResolvedValueOnce([{ debe_cambiar_contrasena: true }]);
 
-    reflector.getAllAndOverride.mockReturnValue(true);
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === PERMITIR_CAMBIO_CONTRASENA_PENDIENTE,
+    );
 
     const { contexto } = crearContexto("Bearer token");
 
@@ -242,5 +246,13 @@ describe("JwtAuthGuard - Seguridad", () => {
 
     expect(empleadoRepository.findOne).not.toHaveBeenCalled();
     expect(rolRepository.findOne).not.toHaveBeenCalled();
+  });
+
+  it("permite únicamente la excepción pública explícita sin consultar la base", async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) => key === PUBLICO_KEY);
+    const { contexto } = crearContexto();
+    await expect(guard.canActivate(contexto)).resolves.toBe(true);
+    expect(jwtService.verifyAsync).not.toHaveBeenCalled();
+    expect(dataSource.query).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,9 @@ import {
   Matches,
   ValidateIf,
 } from "class-validator";
+import { IsPgId } from "../../../common/validation/pg-id.validator";
+
+const FECHA_CALENDARIO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Datos mínimos de la cabecera y de la primera página de la admisión. */
 export class IniciarFichaInicialDto {
@@ -36,12 +39,13 @@ export class IniciarFichaInicialDto {
   @IsString()
   @Length(2, 40)
   otroTipoDocumento?: string;
-  @IsDefined() @IsDateString({ strict: true }) fechaNacimiento!: string;
-  @IsOptional() @Matches(/^\d+$/) paisCuiId?: string;
+  @IsDefined() @IsDateString({ strict: true }) @Matches(FECHA_CALENDARIO) fechaNacimiento!: string;
+  @IsOptional() @IsPgId() nacionalidadPaisId?: string;
+  @IsOptional() @IsPgId() paisCuiId?: string;
   @IsOptional() @Matches(/^\d+$/) tipoAcompananteId?: string;
-  @IsDefined() @Matches(/^\d+$/) paisOrigenId!: string;
-  @IsDefined() @Matches(/^\d+$/) departamentoOrigenId!: string;
-  @IsDefined() @Matches(/^\d+$/) municipioOrigenId!: string;
+  @IsDefined() @IsPgId() paisOrigenId!: string;
+  @IsDefined() @IsPgId() departamentoOrigenId!: string;
+  @IsDefined() @IsPgId() municipioOrigenId!: string;
   @IsOptional() @IsString() @Length(2, 100) lugar?: string;
-  @IsDefined() @IsDateString({ strict: true }) fechaEntrevista!: string;
+  @IsDefined() @IsDateString({ strict: true }) @Matches(FECHA_CALENDARIO) fechaEntrevista!: string;
 }

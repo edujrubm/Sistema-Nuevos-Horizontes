@@ -3,7 +3,9 @@ import { DocumentosRepository } from "./documentos.repository";
 import { Injectable } from "@nestjs/common";
 import { ErrorApi } from "../../../common/errors/error-api";
 import { RegistroAreaRepository } from "../../../common/registros-area/registro-area.repository";
-import { AmbitoLocalService } from "../../../common/registros-area/ambito-local.service";
+import { auditedTransaction } from "../../../common/database/audited-transaction";
+import { UsuarioAutenticado } from "../../seguridad/guards/jwt-auth.guard";
+import { DescargaAutorizacionRepository } from "./descarga-autorizacion.repository";
 import { CargaPdfDto } from "../carga-pdf.dto";
 
 /** Serializa versiones de una ficha y conserva el contexto auditado en la misma transacción. */
@@ -11,15 +13,17 @@ import { CargaPdfDto } from "../carga-pdf.dto";
 export class CargaPdfRepository {
   constructor(
     readonly repo: RegistroAreaRepository,
-    readonly ambito: AmbitoLocalService,
+    readonly autorizacion: DescargaAutorizacionRepository,
     readonly documentos: DocumentosRepository,
   ) {}
   registrar(
     beneficiaria: string,
     dto: CargaPdfDto,
     metadata: { key: string; sha256: string; tamanoBytes: number },
+    usuario: UsuarioAutenticado,
   ) {
-    return this.repo.transaction(
+    return auditedTransaction(
+      this.repo.data,
       dto.motivoCambio ?? "Carga de PDF del área",
       async (m, actor) => {
         const f = await this.repo.formulario(dto.formularioId, m, true);
@@ -27,8 +31,8 @@ export class CargaPdfRepository {
           throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
         const area = await this.documentos.areaNombre(f.area_id, m);
         if (!area) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
-        this.ambito.comprobar(area);
-        // Social adjunta la copia firmada después de confirmar la ficha.
+        await this.autorizacion.exigirCarga(dto.formularioId, beneficiaria, usuario, m);
+        // Los anexos de Trabajo Social corresponden a fichas confirmadas.
         if (
           f.tipo === "SOCIAL" &&
           f.estado_codigo !==
@@ -49,7 +53,8 @@ export class CargaPdfRepository {
           );
           if (
             !anterior ||
-            anterior.formulario_id !== f.id ||
+            anterior.expediente_id !== f.expediente_id ||
+            anterior.area_id !== f.area_id ||
             anterior.anulado_en
           )
             throw new ErrorApi("RELACION_INCOMPATIBLE");
@@ -61,7 +66,8 @@ export class CargaPdfRepository {
           nombreDocumento ??= anterior.nombre_documento;
         }
         const doc = await m.getRepository(DocumentoArea).save({
-          formulario_id: f.id,
+          expediente_id: f.expediente_id,
+          area_id: f.area_id,
           categoria: dto.categoria,
           objeto_privado: metadata.key,
           mime: "application/pdf",
@@ -93,6 +99,7 @@ export class CargaPdfRepository {
           descripcion: doc.descripcion,
         };
       },
+      usuario.id_usuario,
     );
   }
 }

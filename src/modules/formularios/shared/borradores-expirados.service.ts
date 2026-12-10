@@ -27,7 +27,12 @@ export class BorradoresExpiradosService
   async onApplicationBootstrap() {
     await this.descartarVencidos();
     this.temporizador = setInterval(() => {
-      void this.descartarVencidos();
+      void this.descartarVencidos().catch((error: unknown) => {
+        this.logger.error(
+          "No fue posible descartar borradores vencidos.",
+          error,
+        );
+      });
     }, INTERVALO_REVISION_MS);
     this.temporizador.unref();
   }
@@ -50,38 +55,33 @@ export class BorradoresExpiradosService
       "actor_pruebas_persona1",
     );
 
-    try {
-      const filas = await this.dataSource.transaction(async (manager) => {
-        const [actor] = await manager.query<Array<{ id: string }>>(
-          `SELECT id_usuario::text AS id
-           FROM new_horizons.usuario WHERE nombre_usuario=$1`,
-          [usuario],
+    const filas = await this.dataSource.transaction(async (manager) => {
+      const [actor] = await manager.query<Array<{ id: string }>>(
+        `SELECT id_usuario::text AS id
+         FROM new_horizons.usuario WHERE nombre_usuario=$1`,
+        [usuario],
+      );
+      if (!actor)
+        throw new Error(
+          "No existe el actor técnico para el descarte automático.",
         );
-        if (!actor)
-          throw new Error(
-            "No existe el actor técnico para el descarte automático.",
-          );
 
-        await manager.query(
-          "SELECT set_config('new_horizons.actor_id',$1,true),set_config('new_horizons.motivo',$2,true)",
-          [actor.id, MOTIVO_DESCARTE],
-        );
-        return manager.query<Array<{ id: string }>>(
-          `UPDATE new_horizons.formulario_area
-           SET estado_codigo=$1,motivo_cambio=$2
-           WHERE estado_codigo=$3
-             AND actualizado_en <= clock_timestamp() - INTERVAL '7 days'
-           RETURNING id::text AS id`,
-          [descartado, MOTIVO_DESCARTE, borrador],
-        );
-      });
+      await manager.query(
+        "SELECT set_config('new_horizons.actor_id',$1,true),set_config('new_horizons.motivo',$2,true)",
+        [actor.id, MOTIVO_DESCARTE],
+      );
+      return manager.query<Array<{ id: string }>>(
+        `UPDATE new_horizons.formulario_area
+         SET estado_codigo=$1,motivo_cambio=$2
+         WHERE estado_codigo=$3
+           AND actualizado_en <= clock_timestamp() - INTERVAL '7 days'
+         RETURNING id::text AS id`,
+        [descartado, MOTIVO_DESCARTE, borrador],
+      );
+    });
 
-      if (filas.length > 0)
-        this.logger.log(`Se descartaron ${filas.length} borradores vencidos.`);
-      return filas.length;
-    } catch (error) {
-      this.logger.error("No fue posible descartar borradores vencidos.", error);
-      return 0;
-    }
+    if (filas.length > 0)
+      this.logger.log(`Se descartaron ${filas.length} borradores vencidos.`);
+    return filas.length;
   }
 }

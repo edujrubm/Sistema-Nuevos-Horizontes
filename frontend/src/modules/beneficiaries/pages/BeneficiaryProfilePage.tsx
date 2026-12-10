@@ -4,9 +4,14 @@ import { Link, useParams } from "react-router-dom";
 
 import {
   createBeneficiaryChild,
+  deactivateBeneficiary,
   getBeneficiary,
+  getRestrictedNarratives,
+  narrativeTitles,
   listBeneficiaryChildren,
+  reactivateBeneficiary,
 } from "../api/beneficiaries-api";
+import { useCan } from "@/modules/auth/AuthContext";
 import { ApiError } from "@/shared/api/api-error";
 import { PageHeader } from "@/shared/components/PageHeader";
 
@@ -24,8 +29,16 @@ function yesNoUnknown(value?: boolean | null) {
 
 export function BeneficiaryProfilePage() {
   const { id = "" } = useParams();
+  const perfilCompartido = useCan("consultar", "perfil_compartido");
+  const expedienteCompleto = useCan("consultar", "expediente_completo");
+  const canInactivate = useCan("inactivar", "expedientes");
+  const canReactivate = useCan("restaurar", "expedientes");
   const queryClient = useQueryClient();
   const [showChildForm, setShowChildForm] = useState(false);
+  const [statusAction, setStatusAction] = useState<
+    "inactivar" | "reactivar" | null
+  >(null);
+  const [statusReason, setStatusReason] = useState("");
   const [childForm, setChildForm] = useState({
     nombre: "",
     cui: "",
@@ -79,6 +92,36 @@ export function BeneficiaryProfilePage() {
   });
   const createChildError =
     createChild.error instanceof ApiError ? createChild.error.body : undefined;
+  const changeStatus = useMutation({
+    mutationFn: () => {
+      if (!beneficiary?.expediente || !statusAction)
+        throw new Error("El estado del expediente no está disponible.");
+      const input = {
+        version: beneficiary.expediente.version,
+        motivo: statusReason.trim(),
+      };
+      return statusAction === "inactivar"
+        ? deactivateBeneficiary(id, input)
+        : reactivateBeneficiary(id, input);
+    },
+    onSuccess: async () => {
+      setStatusAction(null);
+      setStatusReason("");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["beneficiary", id] }),
+        queryClient.invalidateQueries({ queryKey: ["beneficiaries"] }),
+      ]);
+    },
+  });
+  const changeStatusError =
+    changeStatus.error instanceof ApiError
+      ? changeStatus.error.body
+      : changeStatus.isError
+        ? {
+            mensaje: "No fue posible cambiar el estado del expediente.",
+            errores: [],
+          }
+        : undefined;
 
   if (beneficiaryQuery.isLoading)
     return (
@@ -107,6 +150,7 @@ export function BeneficiaryProfilePage() {
   }
 
   const ficha = beneficiary.fichaInicial;
+  const expediente = beneficiary.expediente;
   const childrenError =
     childrenQuery.error instanceof ApiError
       ? childrenQuery.error.body
@@ -155,6 +199,7 @@ export function BeneficiaryProfilePage() {
           Evolución
         </Link>
       </nav>
+      {(perfilCompartido || expedienteCompleto) && <NarrativasRestringidas key={id} id={id} />}
       <div className="profile-summary">
         <article className="panel profile-card">
           <div className="card-heading">
@@ -163,13 +208,87 @@ export function BeneficiaryProfilePage() {
               <p>Información de identificación autorizada.</p>
             </div>
             <span
-              className={`status ${beneficiary.expediente?.activo === false ? "inactive" : "active"}`}
+              className={`status ${expediente?.activo === false ? "inactive" : "active"}`}
             >
-              {beneficiary.expediente?.activo === false
+              {expediente?.activo === false
                 ? "Expediente inactivo"
                 : "Expediente activo"}
             </span>
           </div>
+          {expediente &&
+            ((expediente.activo && canInactivate) ||
+              (!expediente.activo && canReactivate)) && (
+              <div className="card-actions">
+                <button
+                  className="button secondary"
+                  type="button"
+                  onClick={() => {
+                    changeStatus.reset();
+                    setStatusReason("");
+                    setStatusAction(
+                      expediente.activo ? "inactivar" : "reactivar",
+                    );
+                  }}
+                >
+                  {expediente.activo
+                    ? "Inactivar expediente"
+                    : "Reactivar expediente"}
+                </button>
+              </div>
+            )}
+          {statusAction && (
+            <form
+              className="child-create-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (statusReason.trim().length >= 3) changeStatus.mutate();
+              }}
+            >
+              <label className="field" htmlFor="status-change-reason">
+                Motivo
+                <textarea
+                  id="status-change-reason"
+                  value={statusReason}
+                  minLength={3}
+                  maxLength={500}
+                  required
+                  onChange={(event) => setStatusReason(event.target.value)}
+                />
+              </label>
+              {changeStatusError && (
+                <div className="alert error" role="alert">
+                  <strong>{changeStatusError.mensaje}</strong>
+                  {changeStatusError.errores.map((item) => (
+                    <span key={`${item.campo}-${item.mensaje}`}>
+                      {item.mensaje}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="card-actions">
+                <button
+                  className="button secondary"
+                  type="button"
+                  onClick={() => setStatusAction(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="button primary"
+                  type="submit"
+                  disabled={
+                    changeStatus.isPending || statusReason.trim().length < 3
+                  }
+                >
+                  {changeStatus.isPending
+                    ? "Guardando…"
+                    : statusAction === "inactivar"
+                      ? "Confirmar inactivación"
+                      : "Confirmar reactivación"}
+                </button>
+              </div>
+            </form>
+          )}
           <dl className="detail-grid">
             <div>
               <dt>Nombre completo</dt>
@@ -459,6 +578,46 @@ export function BeneficiaryProfilePage() {
           </>
         )}
       </article>
+    </section>
+  );
+}
+
+function NarrativasRestringidas({ id }: { id: string }) {
+  const [visible, setVisible] = useState(false);
+  const consulta = useMutation({
+    mutationFn: () => getRestrictedNarratives(id, AbortSignal.timeout(20_000)),
+  });
+
+  return (
+    <section className="panel">
+      <button
+        type="button"
+        className="button secondary"
+        aria-expanded={visible}
+        disabled={consulta.isPending}
+        onClick={() => {
+          if (visible) {
+            setVisible(false);
+            consulta.reset();
+          } else {
+            setVisible(true);
+            consulta.mutate();
+          }
+        }}
+      >
+        {visible ? "Ocultar narrativas" : "Consultar narrativas de la ficha inicial"}
+      </button>
+      {visible && consulta.isPending && <p role="status">Consultando narrativas…</p>}
+      {visible && consulta.isError && (
+        <p role="alert">Las narrativas no están disponibles para este expediente.</p>
+      )}
+      {visible && consulta.data?.data.length === 0 && <p>No hay narrativas registradas.</p>}
+      {visible && consulta.data?.data.map(({ seccion, contenido }) => (
+        <article key={seccion}>
+          <h3>{narrativeTitles[seccion]}</h3>
+          {Object.entries(contenido).map(([campo, texto]) => <p key={campo}>{texto}</p>)}
+        </article>
+      ))}
     </section>
   );
 }

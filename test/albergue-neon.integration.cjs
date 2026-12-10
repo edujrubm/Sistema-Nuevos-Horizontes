@@ -95,7 +95,12 @@ test(
         const repo = new AlbergueRepository(transaccionPrueba, config);
         const consultas = new AlbergueConsultasRepository(transaccionPrueba);
         const [actor] = await runner.query(
-          "SELECT id_usuario::text AS id FROM new_horizons.usuario WHERE nombre_usuario=$1",
+          `SELECT u.id_usuario::text AS id, e.id_empleado::text AS empleado,
+                  r.id_area::text AS area
+           FROM new_horizons.usuario u
+           JOIN new_horizons.empleado e ON e.id_empleado=u.id_empleado
+           JOIN new_horizons.rol r ON r.id_rol=e.rol_id
+           WHERE u.nombre_usuario=$1`,
           ["qa.coordinador_albergue"],
         );
         const [ficha] = await runner.query(
@@ -156,6 +161,16 @@ test(
           beneficiariaId: ficha.beneficiaria,
         });
         assert.equal(estancia.fechaEgreso, null);
+        await assert.rejects(
+          repo.registrarEgreso(estancia.id, "Sin asignación", actor.id),
+          { status: 403 },
+        );
+        await runner.query(
+          `INSERT INTO new_horizons.asignacion_expediente
+             (expediente_id, empleado_id, area_id, asignado_por)
+           VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+          [ficha.expediente, actor.empleado, actor.area, actor.id],
+        );
         await assert.rejects(
           repo.crearEstancia({ beneficiariaId: ficha.beneficiaria }),
           {
@@ -222,7 +237,7 @@ test(
           ),
         );
         await assert.rejects(
-          repo.registrarEgreso(estancia.id, "Egreso de prueba"),
+          repo.registrarEgreso(estancia.id, "Egreso de prueba", actor.id),
           {
             codigo: "SALIDA_TEMPORAL_EXISTENTE",
           },
@@ -234,7 +249,7 @@ test(
         });
         assert((await repo.registrarRetorno(estancia.id)).entrada);
         assert(
-          (await repo.registrarEgreso(estancia.id, "Egreso sintético"))
+          (await repo.registrarEgreso(estancia.id, "Egreso sintético", actor.id))
             .fechaEgreso,
         );
         await assert.rejects(repo.registrarRetorno(estancia.id), {

@@ -4,6 +4,10 @@ import { TokenRecuperacionService } from "./servicios/token-recuperacion.service
 import { GestionVerificacionCorreoService } from "./servicios/gestion-verificacion-correo.service";
 import { VerificacionCorreoService } from "./servicios/verificacion-correo.service";
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { UsuarioRolAsignacion } from "./entities/usuario-rol-asignacion.entity";
+import { AsignacionesService } from "./servicios/asignaciones.service";
+import { AsignacionesController } from "./asignaciones.controller";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { JwtModule } from "@nestjs/jwt";
 import { ConfigModule, ConfigService } from "@nestjs/config";
@@ -25,7 +29,7 @@ import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Usuario, Empleado, Rol]),
+    TypeOrmModule.forFeature([Usuario, Empleado, Rol, UsuarioRolAsignacion]),
 
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -47,8 +51,11 @@ import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
     AmbitoGuard,
     BeneficiariaAmbitoGuard,
   ],
-  controllers: [SeguridadController],
+  controllers: [SeguridadController, AsignacionesController],
   providers: [
+    AsignacionesService,
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
+    { provide: APP_GUARD, useExisting: PermisosGuard },
     SeguridadService,
     ControlIntentosService,
     IdentificacionLoginService,

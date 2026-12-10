@@ -116,7 +116,7 @@ describe("Documentos funcionales", () => {
     });
     page("20");
     await screen.findByText(
-      "Carga vinculada a la ficha social #20. Adjunta el PDF firmado en papel.",
+      "Carga vinculada a la ficha social #20.",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "+ Agregar documento" }),

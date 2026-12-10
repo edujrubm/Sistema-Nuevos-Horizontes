@@ -51,7 +51,9 @@ export class RegistroAreaRepository {
 
   async formulario(id: string, manager = this.data.manager, lock = false) {
     const rows = await manager.query(
-      `SELECT f.*, e.beneficiaria_id FROM new_horizons.formulario_area f JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id WHERE f.id=$1${lock ? " FOR UPDATE OF f" : ""}`,
+      `SELECT f.*, t.area_id, e.beneficiaria_id FROM new_horizons.formulario_area f
+         JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo
+         JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id WHERE f.id=$1${lock ? " FOR UPDATE OF f" : ""}`,
       [id],
     );
     if (!rows.length) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");

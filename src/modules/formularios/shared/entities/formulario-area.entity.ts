@@ -24,6 +24,8 @@ export class FormularioAreaEntity {
   motivoCambio!: string | null;
   @Column({ name: "identidad_al_atender", type: "jsonb" })
   identidadAlAtender!: Record<string, unknown>;
-  @Column({ name: "firma_documento_id", type: "bigint", nullable: true })
-  firmaDocumentoId!: string | null;
+  @Column({ name: "firmado_por_usuario_id", type: "bigint", nullable: true })
+  firmadoPorUsuarioId!: string | null;
+  @Column({ name: "firmado_en", type: "timestamptz", nullable: true })
+  firmadoEn!: Date | null;
 }

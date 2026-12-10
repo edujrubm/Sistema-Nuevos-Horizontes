@@ -17,16 +17,6 @@ export const CATALOGOS_PERMITIDOS: Record<string, CatalogoPermitido> = {
     id: "nivel_estudio_id",
     etiqueta: "nombre",
   },
-  "tipos-acompanante": {
-    tabla: "tipo_acompanante",
-    id: "tipo_acompanante_id",
-    etiqueta: "nombre",
-  },
-  "estados-estudio": {
-    tabla: "estado_estudio",
-    id: "estado_estudio_id",
-    etiqueta: "nombre",
-  },
   "tipos-violencia": {
     tabla: "tipo_violencia",
     id: "tipo_violencia_id",

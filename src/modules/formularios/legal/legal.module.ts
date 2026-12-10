@@ -1,4 +1,5 @@
 import { SeguridadModule } from "../../seguridad/seguridad.module";
+import { FormularioSharedModule } from "../shared/formulario-shared.module";
 import { Module, OnModuleInit } from "@nestjs/common";
 import { LegalController } from "./legal.controller";
 import { TypeOrmModule } from "@nestjs/typeorm";
@@ -22,6 +23,7 @@ import { validarReferenciaCompleta } from "./validation/validar-referencia";
 @Module({
   imports: [
     SeguridadModule,
+    FormularioSharedModule,
     FormularioExtensionesModule,
     TypeOrmModule.forFeature([
       FormularioAreaEntity,

@@ -19,4 +19,4 @@ exclusivamente `MEDICINA_NINEZ`. La consulta no reclasifica una ficha histórica
 actual y cada variante expone únicamente sus campos aplicables.
 
 Las rutas exigen sesión. Su exposición institucional requiere autorización efectiva por
-expediente y área conforme a D-17.
+expediente y área conforme a D-25.

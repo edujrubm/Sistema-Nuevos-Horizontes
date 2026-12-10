@@ -1,15 +1,17 @@
 import { DataSource, EntityManager } from "typeorm";
 import { Logger } from "@nestjs/common";
 import { ErrorApi, codigoTecnico, falloConexion } from "../errors/error-api";
+import { establecerActorAutenticado } from "./actor-autenticado";
 
 /** Ejecuta escrituras y auditoría dentro de la misma transacción. */
 export async function auditedTransaction<T>(
   data: DataSource,
   motivo: string,
   fn: (manager: EntityManager, actor: string) => Promise<T>,
+  actorAutenticado?: string,
 ): Promise<T> {
   // La identidad técnica solo está habilitada en entornos locales.
-  if (!["development", "test"].includes(process.env.NODE_ENV || "")) {
+  if (!actorAutenticado && !["development", "test"].includes(process.env.NODE_ENV || "")) {
     throw new ErrorApi("CONFIGURACION_INCOMPLETA");
   }
   const runner = data.createQueryRunner();
@@ -17,6 +19,14 @@ export async function auditedTransaction<T>(
   try {
     await runner.connect();
     await runner.startTransaction();
+    if (actorAutenticado) {
+      // El llamador obtiene esta identidad de la sesión, nunca del DTO.
+      await establecerActorAutenticado(runner.manager, actorAutenticado, motivo);
+      const result = await fn(runner.manager, actorAutenticado);
+      commitIntentado = true;
+      await runner.commitTransaction();
+      return result;
+    }
     const username = process.env.AUDIT_ACTOR_USERNAME;
 
     if (!username?.trim()) {

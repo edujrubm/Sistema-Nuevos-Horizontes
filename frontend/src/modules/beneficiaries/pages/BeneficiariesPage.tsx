@@ -2,13 +2,19 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { listBeneficiaries } from "../api/beneficiaries-api";
+import {
+  listBeneficiaries,
+  searchBeneficiaryMatches,
+  type BeneficiariesResponse,
+} from "../api/beneficiaries-api";
 import { ApiError } from "@/shared/api/api-error";
 import { PageHeader } from "@/shared/components/PageHeader";
 
 export function BeneficiariesPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const cui = search.replace(/\D/g, "");
+  const searchByCui = /^[\d\s-]+$/.test(search) && cui.length === 13;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setSearch(searchInput.trim()), 350);
@@ -17,7 +23,16 @@ export function BeneficiariesPage() {
 
   const query = useInfiniteQuery({
     queryKey: ["beneficiaries", search],
-    queryFn: ({ pageParam, signal }) => listBeneficiaries(search, pageParam, signal),
+    queryFn: async ({ pageParam, signal }) => {
+      if (searchByCui) {
+        const response = await searchBeneficiaryMatches({ cui }, signal);
+        return {
+          ...response,
+          page: { nextCursor: null, hasMore: false },
+        } satisfies BeneficiariesResponse;
+      }
+      return listBeneficiaries(search, pageParam, signal);
+    },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.page.nextCursor ?? undefined,
   });
@@ -34,15 +49,19 @@ export function BeneficiariesPage() {
       />
 
       <div className="panel search-panel">
-        <label htmlFor="beneficiary-search">Buscar por nombre</label>
+        <label htmlFor="beneficiary-search">Buscar por nombre o DPI/CUI</label>
         <input
           id="beneficiary-search"
           type="search"
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Escribe al menos una parte del nombre"
+          placeholder="Nombre o DPI/CUI completo"
         />
-        <small>La consulta se actualiza automáticamente. El DPI/CUI no se expone en la dirección del navegador.</small>
+        <small>
+          La consulta se actualiza automáticamente. Para buscar por DPI/CUI,
+          escribe sus 13 dígitos; el documento se envía en el cuerpo de la
+          solicitud y no se expone en la dirección del navegador.
+        </small>
       </div>
 
       {query.isLoading && <p className="status-message" role="status">Cargando beneficiarias…</p>}

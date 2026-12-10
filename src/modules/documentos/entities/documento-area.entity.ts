@@ -8,7 +8,8 @@ export class DocumentoArea {
     generatedIdentity: "ALWAYS",
   })
   id!: string;
-  @Column({ type: "bigint" }) formulario_id!: string;
+  @Column({ type: "bigint" }) expediente_id!: string;
+  @Column({ type: "bigint" }) area_id!: string;
   @Column({ type: "text" }) categoria!: string;
   @Column({ type: "text" }) objeto_privado!: string;
   @Column({ type: "text" }) mime!: string;

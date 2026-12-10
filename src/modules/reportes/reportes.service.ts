@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  ForbiddenException,
 } from "@nestjs/common";
 import {
   CAMPOS_OTROS_FICHA,
@@ -31,6 +32,10 @@ export class ReportesService {
   }
 
   async listarPersonas(filtro: ListarReportePersonasDto) {
+    // El plan institucional mantiene Seguimiento fuera de alcance hasta su definición.
+    if (filtro.tipo === "SEGUIMIENTO") {
+      throw new ForbiddenException("El listado de seguimiento aún no está habilitado.");
+    }
     const periodo = resolverPeriodo(filtro);
     const rows = await this.repository.listarPersonas(periodo.inicio, periodo.finExclusivo, filtro);
     const data = rows.slice(0, filtro.limite);

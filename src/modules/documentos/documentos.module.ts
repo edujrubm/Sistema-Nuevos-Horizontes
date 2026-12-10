@@ -10,6 +10,7 @@ import { RegistroAreaModule } from "../../common/registros-area/registro-area.mo
 import { DocumentosController } from "./documentos.controller";
 import { SeguridadModule } from "../seguridad/seguridad.module";
 import { CargaPdfService } from "./carga-pdf.service";
+import { DescargaAutorizacionRepository } from "./repositories/descarga-autorizacion.repository";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { CargaPdfService } from "./carga-pdf.service";
   ],
   controllers: [DocumentosController],
   providers: [
+    DescargaAutorizacionRepository,
     CargaPdfService,
     DocumentosService,
     DocumentosRepository,
