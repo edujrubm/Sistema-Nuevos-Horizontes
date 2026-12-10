@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+
+import { useAuth } from "@/modules/auth/AuthContext";
 import {
   useInfiniteQuery,
   useMutation,
@@ -323,9 +325,7 @@ export function PsychologyBeneficiaryPage() {
   );
   const draftStateCode =
     typesQuery.data?.estados.codigos.borrador ?? "BORRADOR";
-  const professionalId = import.meta.env.DEV
-    ? import.meta.env.VITE_DEV_PROFESSIONAL_ID
-    : undefined;
+  const professionalId = useAuth().session?.user.employeeId;
 
   if (selectedFormId) {
     return (
@@ -379,6 +379,24 @@ export function PsychologyBeneficiaryPage() {
         </div>
       )}
 
+      {typesQuery.isError && (
+        <div className="alert error" role="alert">
+          <strong>No fue posible cargar las variantes de Psicología.</strong>
+          <span>
+            {apiMessage(typesQuery.error) ??
+              "Revisa la conexión o el acceso al catálogo y reintenta."}
+          </span>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={typesQuery.isFetching}
+            onClick={() => void typesQuery.refetch()}
+          >
+            Reintentar catálogo
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={psychologyTypes}
@@ -411,8 +429,16 @@ export function PsychologyBeneficiaryPage() {
           onDiscard={async (form, reason) => {
             await discardMutation.mutateAsync({ form, reason });
           }}
-          createDisabled={createUncertain}
-          createDisabledReason="Consulta las fichas antes de crear otra."
+          createDisabled={
+            createUncertain ||
+            typesQuery.isError ||
+            (!typesQuery.isLoading && psychologyTypes.length === 0)
+          }
+          createDisabledReason={
+            typesQuery.isError
+              ? "No se pudo consultar el catálogo de Psicología."
+              : "El catálogo de Psicología no está listo para crear fichas."
+          }
           onCreate={() => setCreating(true)}
           onRetry={() => {
             void formsQuery.refetch();

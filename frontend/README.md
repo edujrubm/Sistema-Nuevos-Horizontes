@@ -17,12 +17,12 @@ pnpm build:web
 Durante desarrollo, Vite sirve el cliente en `http://localhost:5173` y redirige
 las solicitudes `/api` a NestJS en `http://localhost:3000`.
 
-## Contexto profesional durante desarrollo
+## Contexto profesional desde la sesión
 
-La creación de formularios clínicos exige el identificador del profesional
-responsable. Mientras autenticación no publique ese contexto, puede definirse
-`VITE_DEV_PROFESSIONAL_ID` únicamente en el entorno local de Vite. El valor se
-considera público, no debe ser un secreto y nunca se usa en builds de producción.
+La creación de formularios clínicos toma el identificador del profesional de la
+sesión autenticada (`employeeId`). No requiere una variable de Vite ni un valor
+fijo por entorno. El cliente lo envía como dato de autoría y el backend conserva
+la responsabilidad de validar y autorizar la operación.
 
 ## Motivos de auditoría en formularios clínicos
 
