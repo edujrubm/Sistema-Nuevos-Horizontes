@@ -1,5 +1,11 @@
 # Verificación y calidad
 
+## Guardado por autor y control de versiones en Docker — 2026-12-09
+
+- La cuenta sintética autora abrió y guardó un borrador de Psicología de mujeres y otro de niñez con HTTP 200. El guardado cambió la fecha, incrementó una vez la versión y conservó la autoría en PostgreSQL. La API devolvió 404 a otra área y 409 ante la versión anterior.
+- El autor abrió un borrador de Referencia Legal con HTTP 200. El guardado por el endpoint compartido devolvió 403 y dejó la fila intacta; este flujo excluye esa variante. Falta verificar el guardado por el endpoint propio de referencias, que permanece cerrado por defecto en el inventario B.1.
+- Las escrituras se limitaron a datos sintéticos de Docker local.
+
 ## Detalle de formularios por área y estado en Docker — 2026-12-09
 
 - Se hicieron 54 consultas HTTP de detalle por ID a través del proxy de Vite, sobre un confirmado y un borrador sintéticos de cada una de nueve variantes: tres de Medicina, dos de Psicología, Legal, Referencia Legal, Social y Guardería.
