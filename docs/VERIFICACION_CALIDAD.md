@@ -1,5 +1,12 @@
 # Verificación y calidad
 
+## Control integrado de la rama — 2026-12-09
+
+- `pnpm check` finalizó correctamente: manifiesto de 55 migraciones válido y cinco pruebas de inventario aprobadas. El propio control declara el estado de la BD como NO_VERIFICADO.
+- TypeScript web y compilaciones de API y web finalizaron sin errores.
+- Backend: 43 suites aprobadas, tres omitidas; 216 pruebas aprobadas y ocho omitidas. Frontend: 49 archivos aprobados, tres omitidos; 318 pruebas aprobadas y tres omitidas.
+- Esta verificación cubre código y contratos automatizados; no acredita Neon ni cambia las dependencias institucionales abiertas de A, B y E.
+
 ## Recorrido reversible de Albergue en Docker — 2026-12-09
 
 - `test/albergue-neon.integration.cjs` admite `NH_ALBERGUE_DOCKER_TEST_URL_FILE`, limitado al PostgreSQL local de Frente C. Usa SYN-FI-003 como borrador rechazado y SYN-FI-002 como ficha confirmada por la semilla. Se conserva el modo de Neon aislado.
@@ -45,12 +52,15 @@
 - Una transacción de prueba en Docker retiró temporalmente sólo `descargar:documentos_area` para Medicina. El repositorio autorizó consultar el mismo documento y rechazó descargar con 403. Tras el rollback, volvió a autorizar la descarga. La separación se probó en repositorio y no mediante HTTP con una cuenta permanente. Pasaron seis pruebas de arquitectura y 26 de React.
 - La carga multipart de un PDF sintético y su segunda versión devolvieron 201 por el proxy de Vite. El historial devolvió las dos versiones y PostgreSQL confirmó el mismo expediente y área. Se rechazaron la carga desde otra área y la ficha de otro expediente con 403, y el contenido inválido con 415.
 - Coordinación de Medicina, con una asignación sintética de cinco minutos, anuló la segunda versión con 201. El profesional sin capacidad recibió 403 y una versión de registro incorrecta recibió 409. El archivo anulado devolvió 409, el anterior conservó su descarga con 200 y el historial conservó ambas versiones.
-- Quedan pendientes la auditoría de descarga y el recorrido de carga y versionado desde la interfaz. D-03 mantiene pendiente el almacenamiento institucional.
+- Desde Chrome, Medicina cargó un PDF sintético mediante React/Vite: la API devolvió 201, la pantalla mostró el éxito y PostgreSQL conservó la fila como versión 1 asociada al expediente y al área. La prueba no acredita el versionamiento desde la interfaz ni el almacenamiento privado institucional.
+- Quedan pendientes la auditoría de descarga y el recorrido de versionado desde la interfaz. D-03 mantiene pendiente el almacenamiento institucional.
 
 ## Capacidad de captura de Trabajo Social en React — 2026-12-09
 
 - El listado y el editor de Trabajo Social consumen la capacidad efectiva `gestionar:fichas_sociales` devuelta por sesión para mostrar captura, edición y confirmación. La autorización de ámbito y caso sigue en la API.
-- Pasaron 25 pruebas dirigidas de React, incluida la regresión del editor en un contexto de sólo lectura con la capacidad efectiva. Una prueba quedó omitida. Pasó el chequeo de tipos web. Falta repetir el recorrido de captura desde Chrome.
+- Pasaron 25 pruebas dirigidas de React, incluida la regresión del editor en un contexto de sólo lectura con la capacidad efectiva. Una prueba quedó omitida. Pasó el chequeo de tipos web.
+- En Chrome, la cuenta sintética de Trabajo Social capturó las cinco secciones, guardó el borrador 47 y lo reabrió tras recargar. La confirmación desde la interfaz dejó la ficha en modo de solo lectura; PostgreSQL conservó CONFIRMADO, versión 3 y la firma de la cuenta autora.
+- La cuenta sintética de Coordinación pudo consultar las fichas listadas. El acceso directo al borrador ajeno devolvió 404 y la pantalla indicó que el registro no se encontró. La API confirmó los estados 200 del listado y 404 del detalle.
 
 ## Captura de ficha Legal desde Chrome — 2026-12-09
 
