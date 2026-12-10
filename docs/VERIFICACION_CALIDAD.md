@@ -4,7 +4,8 @@
 
 - Se probaron 24 solicitudes HTTP a listado, metadatos, versiones y descarga del PDF sintético. Medicina y Dirección obtuvieron una fila, metadatos, una versión y el PDF con cabecera válida y `Cache-Control: no-store`. Coordinación de Medicina, Legal y Secretaría obtuvieron listados filtrados sin el documento y 403 en las tres rutas por ID. Sin sesión, las cuatro rutas devolvieron 401.
 - Una transacción de prueba en Docker retiró temporalmente sólo `descargar:documentos_area` para Medicina. El repositorio autorizó consultar el mismo documento y rechazó descargar con 403. Tras el rollback, volvió a autorizar la descarga. La separación se probó en repositorio y no mediante HTTP con una cuenta permanente. Pasaron seis pruebas de arquitectura y 26 de React.
-- Quedan pendientes la auditoría de descarga y las pruebas de carga y versionado desde el navegador. D-03 mantiene pendiente el almacenamiento institucional.
+- La carga multipart de un PDF sintético y su segunda versión devolvieron 201 por el proxy de Vite. El historial devolvió las dos versiones y PostgreSQL confirmó el mismo expediente y área. Se rechazaron la carga desde otra área y la ficha de otro expediente con 403, y el contenido inválido con 415.
+- Quedan pendientes la auditoría de descarga y el recorrido de carga y versionado desde la interfaz. D-03 mantiene pendiente el almacenamiento institucional.
 
 ## Correcciones personales de Legal y Trabajo Social en Docker — 2026-12-09
 
