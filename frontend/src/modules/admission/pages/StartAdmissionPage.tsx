@@ -77,7 +77,7 @@ type FormValues = z.infer<typeof schema>;
 export function StartAdmissionPage() {
   const navigate = useNavigate();
   const [showDuplicateSearch, setShowDuplicateSearch] = useState(false);
-  const [duplicateCui, setDuplicateCui] = useState("");
+  const [duplicateSearchInput, setDuplicateSearchInput] = useState("");
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -131,8 +131,8 @@ export function StartAdmissionPage() {
       }),
   });
   const duplicateSearch = useMutation({
-    mutationFn: (cui: string) =>
-      searchBeneficiaryMatches({ cui: cui.replace(/\D/g, "") }),
+    mutationFn: (filters: { nombre?: string; cui?: string }) =>
+      searchBeneficiaryMatches(filters),
   });
   const apiError =
     mutation.error instanceof ApiError ? mutation.error.body : undefined;
@@ -140,7 +140,12 @@ export function StartAdmissionPage() {
     duplicateSearch.error instanceof ApiError
       ? duplicateSearch.error.body
       : undefined;
-  const normalizedDuplicateCui = duplicateCui.replace(/\D/g, "");
+  const duplicateSearchValue = duplicateSearchInput.trim();
+  const duplicateSearchIsCui = /^[\d\s-]+$/.test(duplicateSearchValue);
+  const normalizedDuplicateCui = duplicateSearchValue.replace(/\D/g, "");
+  const duplicateSearchIsValid = duplicateSearchIsCui
+    ? normalizedDuplicateCui.length === 13
+    : duplicateSearchValue.length >= 2;
 
   return (
     <section>
@@ -169,7 +174,7 @@ export function StartAdmissionPage() {
             aria-labelledby="duplicate-search-title"
           >
             <div className="section-heading">
-              <h2 id="duplicate-search-title">Buscar por DPI/CUI</h2>
+              <h2 id="duplicate-search-title">Buscar por nombre o DPI/CUI</h2>
               <p>
                 Comprueba si la beneficiaria ya tiene expediente antes de
                 iniciar una ficha nueva.
@@ -179,30 +184,38 @@ export function StartAdmissionPage() {
               className="inline-search-form"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (normalizedDuplicateCui.length === 13)
-                  duplicateSearch.mutate(normalizedDuplicateCui);
+                if (!duplicateSearchIsValid) return;
+                duplicateSearch.mutate(
+                  duplicateSearchIsCui
+                    ? { cui: normalizedDuplicateCui }
+                    : { nombre: duplicateSearchValue },
+                );
               }}
             >
               <div className="field">
-                <label htmlFor="duplicate-cui">DPI/CUI</label>
+                <label htmlFor="duplicate-search-input">
+                  Nombre o DPI/CUI
+                </label>
                 <input
-                  id="duplicate-cui"
-                  inputMode="numeric"
+                  id="duplicate-search-input"
                   autoComplete="off"
-                  value={duplicateCui}
-                  maxLength={13}
+                  value={duplicateSearchInput}
                   onChange={(event) => {
-                    setDuplicateCui(event.target.value);
+                    setDuplicateSearchInput(event.target.value);
                     duplicateSearch.reset();
                   }}
-                  aria-describedby="duplicate-cui-helper"
+                  aria-describedby="duplicate-search-helper"
                 />
-                <small id="duplicate-cui-helper">
-                  Puedes escribirlo con o sin espacios o guiones.
+                <small id="duplicate-search-helper">
+                  Escribe al menos dos caracteres del nombre o los 13 dígitos
+                  del DPI/CUI. El documento se envía en el cuerpo de la
+                  solicitud.
                 </small>
-                {duplicateCui && normalizedDuplicateCui.length !== 13 && (
+                {duplicateSearchValue && !duplicateSearchIsValid && (
                   <span className="field-error">
-                    El DPI/CUI debe contener 13 dígitos.
+                    {duplicateSearchIsCui
+                      ? "El DPI/CUI debe contener exactamente 13 dígitos."
+                      : "Escribe al menos dos caracteres del nombre."}
                   </span>
                 )}
               </div>
@@ -210,8 +223,7 @@ export function StartAdmissionPage() {
                 className="button primary"
                 type="submit"
                 disabled={
-                  duplicateSearch.isPending ||
-                  normalizedDuplicateCui.length !== 13
+                  duplicateSearch.isPending || !duplicateSearchIsValid
                 }
               >
                 {duplicateSearch.isPending ? "Buscando…" : "Buscar"}
@@ -224,13 +236,13 @@ export function StartAdmissionPage() {
             )}
             {duplicateSearch.data?.data.length === 0 && (
               <div className="alert success" role="status">
-                <strong>No se encontró un expediente con este DPI/CUI.</strong>
+                <strong>No se encontraron coincidencias.</strong>
                 <span>Puedes continuar con el registro inicial.</span>
               </div>
             )}
             {!!duplicateSearch.data?.data.length && (
               <div className="alert warning" role="alert">
-                <strong>Ya existe una beneficiaria con este DPI/CUI.</strong>
+                <strong>Ya existe una beneficiaria con estos datos.</strong>
                 <span>
                   Abre el expediente existente en lugar de crear un registro
                   duplicado.

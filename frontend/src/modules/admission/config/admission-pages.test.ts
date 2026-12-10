@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { admissionPages, requiredSectionKeys } from "./admission-pages";
 
 describe("admissionPages", () => {
-  it("representa las ocho páginas y las dieciocho secciones del contrato", () => {
+  it("representa las ocho páginas y las dieciséis secciones canónicas", () => {
     expect(admissionPages).toHaveLength(8);
-    expect(requiredSectionKeys).toHaveLength(18);
-    expect(new Set(requiredSectionKeys).size).toBe(18);
+    expect(requiredSectionKeys).toHaveLength(16);
+    expect(new Set(requiredSectionKeys).size).toBe(16);
+    expect(requiredSectionKeys).not.toContain("episodio-reciente");
+    expect(requiredSectionKeys).not.toContain("evaluacion");
   });
 
   it("usa exactamente los identificadores de página aceptados por la API", () => {
@@ -60,7 +62,7 @@ describe("admissionPages", () => {
     ).toBe("select");
     expect(
       fields?.find((field) => field.name === "situacionSocioeconomica")?.type,
-    ).toBe("checkboxGroup");
+    ).toBe("singleChoice");
     expect(
       fields?.find((field) => field.name === "nivelEscolaridadDeclarado")
         ?.options,
@@ -90,12 +92,14 @@ describe("admissionPages", () => {
     expect(health).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "enGestacion" }),
-        expect.objectContaining({ name: "tiempoGestacionSemanas" }),
         expect.objectContaining({
           name: "tiposDiscapacidad",
-          type: "checkboxGroup",
+          type: "singleChoice",
         }),
       ]),
+    );
+    expect(health?.some((field) => field.name === "tiempoGestacionSemanas")).toBe(
+      false,
     );
     expect(
       references
@@ -163,5 +167,46 @@ describe("admissionPages", () => {
         "referencias.origen",
       ]),
     );
+  });
+
+  it("usa una sola opción para cada selección catalogada", () => {
+    const groups = admissionPages.flatMap((page) =>
+      page.sections.flatMap((section) =>
+        section.fields.filter((field) =>
+          [
+            "situacionSocioeconomica",
+            "tiposDiscapacidad",
+            "seleccion",
+            "factores",
+            "vinculosAgresores",
+            "referenciasInternas",
+            "externas",
+          ].includes(field.name),
+        ),
+      ),
+    );
+
+    expect(groups.length).toBeGreaterThan(0);
+    expect(groups.every((field) => field.type === "singleChoice")).toBe(true);
+  });
+
+  it("usa los cuatro campos residenciales separados", () => {
+    const residence = admissionPages
+      .find((page) => page.key === "residencia")
+      ?.sections[0].fields;
+
+    expect(residence?.map((field) => field.name)).toEqual(
+      expect.arrayContaining([
+        "colonia",
+        "barrioPopular",
+        "asentamiento",
+        "zona",
+      ]),
+    );
+    expect(
+      residence?.some((field) =>
+        ["coloniaBarrio", "asentamientoZona"].includes(field.name),
+      ),
+    ).toBe(false);
   });
 });

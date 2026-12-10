@@ -6,8 +6,9 @@ import type { Ficha, Pagina } from "@/shared/types/api";
 
 export interface GuarderiaChild {
   ninoId: string;
-  nombre: string;
+  nombre: string | null;
   inscrito: boolean;
+  puedeInscribir?: boolean;
   fechaNac: string | null;
   expedienteId: string;
 }

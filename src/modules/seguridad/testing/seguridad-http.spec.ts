@@ -36,6 +36,7 @@ import { DocumentosService } from "../../documentos/documentos.service";
 import { CargaPdfService } from "../../documentos/carga-pdf.service";
 
 jest.mock("@nestjs/swagger", () => ({
+  ApiBody: () => () => {}, ApiConsumes: () => () => {}, ApiOkResponse: () => () => {}, ApiProduces: () => () => {},
   ApiOperation: () => () => {}, ApiTags: () => () => {}, ApiParam: () => () => {},
   ApiBadRequestResponse: () => () => {}, ApiConflictResponse: () => () => {}, ApiInternalServerErrorResponse: () => () => {},
   ApiProperty: () => () => {}, ApiPropertyOptional: () => () => {},

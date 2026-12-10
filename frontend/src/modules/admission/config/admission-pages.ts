@@ -11,10 +11,9 @@ export interface AdmissionField {
     | "tel"
     | "number"
     | "select"
-    | "checkboxGroup";
+    | "singleChoice";
   hint?: string;
   options?: Array<{ value: string; label: string }>;
-  exclusiveOptions?: string[];
   catalog?:
     | "countries"
     | "departments"
@@ -207,8 +206,10 @@ export const admissionPages: AdmissionPageDefinition[] = [
               { value: "RURAL", label: "Área rural" },
             ],
           },
-          { name: "coloniaBarrio", label: "Colonia o barrio popular" },
-          { name: "asentamientoZona", label: "Asentamiento o zona" },
+          { name: "colonia", label: "Colonia" },
+          { name: "barrioPopular", label: "Barrio popular" },
+          { name: "asentamiento", label: "Asentamiento" },
+          { name: "zona", label: "Zona" },
           { name: "aldea", label: "Aldea" },
           { name: "caserio", label: "Caserío" },
           { name: "canton", label: "Cantón" },
@@ -301,7 +302,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "situacionSocioeconomica",
             label: "Situación socioeconómica",
-            type: "checkboxGroup",
+            type: "singleChoice",
             options: [
               "Con ingresos propios",
               "Sin ingresos propios",
@@ -309,8 +310,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Ingresos informales",
               "Otros ingresos",
             ].map((label) => ({ value: label, label })),
-            exclusiveOptions: ["Sin ingresos propios"],
-            hint: "Puedes seleccionar más de una opción cuando corresponda.",
+            hint: "Selecciona la opción vigente.",
           },
           {
             name: "estudiaActualmente",
@@ -389,16 +389,9 @@ export const admissionPages: AdmissionPageDefinition[] = [
             ],
           },
           {
-            name: "tiempoGestacionSemanas",
-            label: "Tiempo de gestación (semanas)",
-            type: "number",
-            showWhen: { field: "enGestacion", equals: "GESTACION" },
-            hint: "Registra las semanas de gestación informadas al momento de la atención.",
-          },
-          {
             name: "tiposDiscapacidad",
             label: "Discapacidad",
-            type: "checkboxGroup",
+            type: "singleChoice",
             options: [
               "Discapacidad física",
               "Discapacidad visual",
@@ -407,7 +400,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Otra discapacidad",
               "Ninguna",
             ].map((label) => ({ value: label, label })),
-            exclusiveOptions: ["Ninguna"],
           },
           {
             name: "otraDiscapacidad",
@@ -521,7 +513,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "seleccion",
             label: "Motivo de la visita",
-            type: "checkboxGroup",
+            type: "singleChoice",
             required: true,
             options: [
               "Orientación",
@@ -552,8 +544,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
         fields: [
           {
             name: "seleccion",
-            label: "Selecciona todas las opciones que correspondan",
-            type: "checkboxGroup",
+            label: "Tipo de violencia",
+            type: "singleChoice",
             required: true,
             options: [
               "Física",
@@ -585,8 +577,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
         fields: [
           {
             name: "seleccion",
-            label: "Selecciona todas las opciones que correspondan",
-            type: "checkboxGroup",
+            label: "Objeto o medio de agresión",
+            type: "singleChoice",
             options: [
               "Manos",
               "Pies",
@@ -618,8 +610,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
         fields: [
           {
             name: "factores",
-            label: "Factores declarados",
-            type: "checkboxGroup",
+            label: "Factor declarado",
+            type: "singleChoice",
             options: [
               "Vive con quien agrede",
               "La golpea frecuentemente",
@@ -661,7 +653,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "vinculosAgresores",
             label: "¿Quién la ha estado agrediendo?",
-            type: "checkboxGroup",
+            type: "singleChoice",
             options: [
               "Padre",
               "Esposo",
@@ -776,8 +768,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
           },
           {
             name: "referenciasInternas",
-            label: "Referencias internas",
-            type: "checkboxGroup",
+            label: "Referencia interna",
+            type: "singleChoice",
             options: [
               "Psicología",
               "Trabajo Social",
@@ -786,7 +778,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Albergue",
               "Guardería",
             ].map((label) => ({ value: label, label })),
-            hint: "Selecciona las áreas internas a las que se deriva el caso.",
+            hint: "Selecciona la referencia interna vigente.",
           },
         ],
       },
@@ -833,8 +825,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
           },
           {
             name: "externas",
-            label: "¿A dónde fue referida externamente?",
-            type: "checkboxGroup",
+            label: "Referencia externa",
+            type: "singleChoice",
             options: [
               "Juzgado de familia",
               "Juzgado de paz",
@@ -861,7 +853,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "CAIMUS",
               "DMM",
             ].map((label) => ({ value: label, label })),
-            exclusiveOptions: ["Ninguna"],
           },
         ],
       },
@@ -873,21 +864,14 @@ export const admissionPages: AdmissionPageDefinition[] = [
     shortTitle: "Cierre",
     sections: [
       {
-        key: "episodio-reciente",
-        title: "Último episodio violento",
+        key: "analisis-riesgo",
+        title: "Historia del último episodio",
         fields: [
           {
-            name: "relato",
-            label: "Historia del episodio reciente",
+            name: "analisis",
+            label: "Historia del último episodio violento",
             type: "textarea",
           },
-        ],
-      },
-      {
-        key: "analisis-riesgo",
-        title: "Análisis de riesgo",
-        fields: [
-          { name: "analisis", label: "Análisis realizado", type: "textarea" },
         ],
       },
       {
@@ -896,17 +880,12 @@ export const admissionPages: AdmissionPageDefinition[] = [
         fields: [{ name: "plan", label: "Plan acordado", type: "textarea" }],
       },
       {
-        key: "evaluacion",
-        title: "Evaluación del estado actual",
-        fields: [{ name: "detalle", label: "Evaluación", type: "textarea" }],
-      },
-      {
         key: "entrevista-inicial",
-        title: "Entrevista inicial",
+        title: "Evaluación del estado actual",
         fields: [
           {
             name: "detalle",
-            label: "Síntesis de entrevista",
+            label: "Evaluación del estado actual",
             type: "textarea",
           },
         ],
@@ -925,10 +904,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
       {
         key: "observaciones",
         title: "Observaciones",
-        fields: [
-          { name: "detalle", label: "Observaciones finales", type: "textarea" },
-          { name: "entrevistador", label: "Nombre de quien entrevista" },
-        ],
+        fields: [{ name: "detalle", label: "Observaciones finales", type: "textarea" }],
       },
     ],
   },

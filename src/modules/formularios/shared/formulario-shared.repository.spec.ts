@@ -22,7 +22,7 @@ describe("FormularioSharedRepository", () => {
 
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("f.estado_codigo <> $2"),
-      ["7", "DESCARTADO", "4", 26],
+      ["7", "DESCARTADO", "4", "BORRADOR", "CONFIRMADO", 26],
     );
   });
 

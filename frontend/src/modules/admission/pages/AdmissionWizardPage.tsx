@@ -37,6 +37,22 @@ function fieldValueIsPresent(value: unknown) {
   return value !== undefined && value !== null;
 }
 
+function selectedOption(value: unknown) {
+  return Array.isArray(value) && typeof value[0] === "string" ? value[0] : "";
+}
+
+function sectionPayload(section: string, value: Record<string, unknown> = {}) {
+  const payload = { ...value };
+  // Omitir campos antiguos o derivados permite que la API preserve su historial.
+  const nonEditableFields: Record<string, string[]> = {
+    salud: ["tiempoGestacionSemanas"],
+    residencia: ["coloniaBarrio", "asentamientoZona"],
+    observaciones: ["entrevistador"],
+  };
+  for (const field of nonEditableFields[section] ?? []) delete payload[field];
+  return payload;
+}
+
 export function AdmissionWizardPage() {
   const { id = "" } = useParams();
   const location = useLocation();
@@ -188,7 +204,7 @@ export function AdmissionWizardPage() {
       secciones: Object.fromEntries(
         page.sections.map((section) => [
           section.key,
-          values[section.key] ?? {},
+          sectionPayload(section.key, values[section.key]),
         ]),
       ),
       ...(page.key === "familia" && { hijos: children }),
@@ -292,28 +308,6 @@ export function AdmissionWizardPage() {
           }),
       },
     }));
-  }
-
-  function toggleFieldOption(
-    section: string,
-    field: string,
-    option: string,
-    exclusiveOptions: string[] = [],
-  ) {
-    const current = values[section]?.[field];
-    const selected = Array.isArray(current)
-      ? current.filter((item): item is string => typeof item === "string")
-      : [];
-    const optionIsExclusive = exclusiveOptions.includes(option);
-    const next = selected.includes(option)
-      ? selected.filter((item) => item !== option)
-      : optionIsExclusive
-        ? [option]
-        : [
-            ...selected.filter((item) => !exclusiveOptions.includes(item)),
-            option,
-          ];
-    updateField(section, field, next);
   }
 
   function addChild() {
@@ -733,6 +727,15 @@ export function AdmissionWizardPage() {
               {section.description && (
                 <p className="section-description">{section.description}</p>
               )}
+              {section.key === "observaciones" && (
+                <p className="section-description">
+                  Nombre de quien entrevista:{" "}
+                  {String(
+                    values.observaciones?.entrevistador ??
+                      "se obtiene de la cuenta creadora",
+                  )}
+                </p>
+              )}
               <div className="form-grid">
                 {section.fields.map((field) => {
                   const visible = fieldIsVisible(section.key, field);
@@ -775,6 +778,33 @@ export function AdmissionWizardPage() {
                             ) || undefined
                           }
                         />
+                      ) : field.type === "singleChoice" ? (
+                        <select
+                          id={`${section.key}-${field.name}`}
+                          value={selectedOption(
+                            values[section.key]?.[field.name],
+                          )}
+                          onChange={(event) =>
+                            updateField(
+                              section.key,
+                              field.name,
+                              event.target.value ? [event.target.value] : [],
+                            )
+                          }
+                          required={field.required && visible}
+                          aria-invalid={
+                            missingRequiredFields.includes(
+                              `${section.key}.${field.name}`,
+                            ) || undefined
+                          }
+                        >
+                          <option value="">Seleccionar</option>
+                          {optionsForField(field).map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
                       ) : field.type === "select" ? (
                         <select
                           id={`${section.key}-${field.name}`}
@@ -802,45 +832,6 @@ export function AdmissionWizardPage() {
                             </option>
                           ))}
                         </select>
-                      ) : field.type === "checkboxGroup" ? (
-                        <div
-                          className="checkbox-group"
-                          id={`${section.key}-${field.name}`}
-                          role="group"
-                          aria-required={field.required && visible}
-                          aria-invalid={
-                            missingRequiredFields.includes(
-                              `${section.key}.${field.name}`,
-                            ) || undefined
-                          }
-                        >
-                          {field.options?.map((option) => {
-                            const selected = values[section.key]?.[field.name];
-                            return (
-                              <label
-                                className="checkbox-choice"
-                                key={option.value}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={
-                                    Array.isArray(selected) &&
-                                    selected.includes(option.value)
-                                  }
-                                  onChange={() =>
-                                    toggleFieldOption(
-                                      section.key,
-                                      field.name,
-                                      option.value,
-                                      field.exclusiveOptions,
-                                    )
-                                  }
-                                />
-                                <span>{option.label}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
                       ) : (
                         <input
                           id={`${section.key}-${field.name}`}

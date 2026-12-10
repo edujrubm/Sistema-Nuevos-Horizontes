@@ -60,6 +60,11 @@ export interface CreateBeneficiaryChildInput {
   genero?: "F" | "M" | "O";
 }
 
+export interface ChangeBeneficiaryStatusInput {
+  version: number;
+  motivo: string;
+}
+
 export function listBeneficiaries(
   search: string,
   cursor?: string,
@@ -71,6 +76,26 @@ export function listBeneficiaries(
   return apiRequest<BeneficiariesResponse>(`/beneficiarias?${query}`, {
     signal,
   });
+}
+
+export function deactivateBeneficiary(
+  id: string,
+  input: ChangeBeneficiaryStatusInput,
+) {
+  return apiRequest<{ data: BeneficiaryDetail["expediente"] }>(
+    `/beneficiarias/${id}/inactivar`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export function reactivateBeneficiary(
+  id: string,
+  input: ChangeBeneficiaryStatusInput,
+) {
+  return apiRequest<{ data: BeneficiaryDetail["expediente"] }>(
+    `/beneficiarias/${id}/reactivar`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
 }
 
 export function getBeneficiary(id: string, signal?: AbortSignal) {

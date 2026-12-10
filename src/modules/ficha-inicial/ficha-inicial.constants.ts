@@ -19,6 +19,25 @@ export const SECCIONES_FICHA = [
   "observaciones",
 ] as const;
 
+export const SECCIONES_REQUERIDAS_FICHA = [
+  "identificacion",
+  "residencia",
+  "datos-generales",
+  "salud",
+  "agresores",
+  "motivo-consulta",
+  "tipos-violencia",
+  "objetos-agresion",
+  "situaciones-riesgo",
+  "referencias",
+  "apoyo-recibido",
+  "analisis-riesgo",
+  "plan-seguridad",
+  "entrevista-inicial",
+  "seguimiento",
+  "observaciones",
+] as const;
+
 export const esSeccionFicha = (
   valor: string,
 ): valor is (typeof SECCIONES_FICHA)[number] =>

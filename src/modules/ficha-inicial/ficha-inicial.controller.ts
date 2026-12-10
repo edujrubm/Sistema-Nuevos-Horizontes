@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiConflictResponse,
   ApiInternalServerErrorResponse,
   ApiOperation,
@@ -30,6 +31,18 @@ import { RequestAutenticado } from "../seguridad/guards/jwt-auth.guard";
 
 import { SoloSesion } from "../seguridad/decorators/solo-sesion.decorator";
 import { RequierePermiso } from "../seguridad/decorators/requiere-permiso.decorator";
+
+const EJEMPLO_ALTA = {
+  nombre: "Persona sintética de admisión",
+  fechaNacimiento: "1990-02-15",
+  fechaEntrevista: "2026-10-08",
+  nacionalidadPaisId: "1",
+  paisOrigenId: "1",
+  departamentoOrigenId: "22",
+  municipioOrigenId: "113",
+  lugar: "Sede de pruebas",
+};
+
 @Controller("v1")
 @ApiTags("Ficha inicial")
 export class FichaInicialController {
@@ -40,6 +53,20 @@ export class FichaInicialController {
   @ApiOperation({
     summary:
       "Inicia una ficha: crea beneficiaria, expediente y borrador en una sola transacción",
+    description: "Envía fechas en formato AAAA-MM-DD. Los identificadores del ejemplo corresponden al catálogo de laboratorio de Guatemala y Quetzaltenango. Consulta el país, el departamento y el municipio de tu ambiente en /api/v1/catalogos. Omite tipoAcompananteId, que corresponde al contrato retirado.",
+  })
+  @ApiBody({
+    type: IniciarFichaInicialDto,
+    examples: {
+      sinDocumento: {
+        summary: "Alta sintética sin documento",
+        value: { ...EJEMPLO_ALTA, tipoDocumento: "SIN_DOCUMENTO" },
+      },
+      dpiFicticio: {
+        summary: "Alta sintética con DPI/CUI",
+        value: { ...EJEMPLO_ALTA, tipoDocumento: "DPI_CUI", cui: "0000000099001", paisCuiId: "1" },
+      },
+    },
   })
   @ApiBadRequestResponse({
     description: "Datos obligatorios, formato o geografía incompletos",

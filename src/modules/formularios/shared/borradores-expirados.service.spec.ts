@@ -32,4 +32,17 @@ describe("BorradoresExpiradosService", () => {
       ],
     );
   });
+
+  it("propaga los errores de persistencia en lugar de devolver un éxito vacío", async () => {
+    const fallo = new Error("fallo de persistencia");
+    const dataSource = {
+      transaction: jest.fn().mockRejectedValue(fallo),
+    } as unknown as DataSource;
+    const config = {
+      get: jest.fn((_: string, fallback: string) => fallback),
+    } as unknown as ConfigService;
+    const service = new BorradoresExpiradosService(dataSource, config);
+
+    await expect(service.descartarVencidos()).rejects.toBe(fallo);
+  });
 });

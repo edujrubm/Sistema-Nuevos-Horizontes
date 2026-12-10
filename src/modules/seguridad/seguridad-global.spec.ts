@@ -12,6 +12,11 @@ jest.mock("@nestjs/jwt", () => ({
   JwtModule: { registerAsync: () => ({ module: class JwtModule {} }) },
 }));
 
+jest.mock("@nestjs/swagger", () => ({
+  ApiBody: () => () => {},
+  ApiTags: () => () => {},
+}));
+
 describe("Seguridad global", () => {
   it("registra autenticación antes de autorización para todas las rutas Nest", () => {
     const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, SeguridadModule) as Array<{ provide?: unknown; useExisting?: unknown }>;

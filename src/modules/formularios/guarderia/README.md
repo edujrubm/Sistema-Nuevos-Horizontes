@@ -10,7 +10,7 @@ La entidad padre_nino pertenece a entities/padre-nino.entity.ts dentro de este m
 
 ## Alcance
 
-- Listar niños del expediente y fichas; la ficha GUARDERIA confirmada identifica inscripción.
+- Listar niñas y niños del expediente y sus fichas confirmadas. La ficha `GUARDERIA` confirmada identifica la inscripción.
 - Capturar, reabrir y guardar la ficha con controles de versión, validación y auditoría según las reglas existentes.
 - Responsables adicionales: nombre, CUI, relación y teléfono. Su registro autoriza recogida/traslado conforme a la decisión aprobada; no se infiere esa autorización por paternidad.
 - Padre biológico y legal: datos personales opcionales, vínculo al niño y correcciones con motivo, versión e historial.
@@ -26,6 +26,8 @@ GET y POST /api/v1/guarderia/beneficiarias/:beneficiariaId/hijos/:ninoId/padres
 PATCH en la ruta anterior seguida de /:padreId
 
 La ficha utiliza también los endpoints del motor común de formularios.
+
+Con D-24, Coordinación de Guardería consulta las fichas confirmadas de su área, incluidas las capturadas por otras cuentas. El listado infantil devuelve `puedeInscribir` según la autorización vigente para inscribir en ese caso. Si el acceso es únicamente de historial, el listado incluye sólo a niñas y niños con ficha confirmada y usa la identidad declarada en la atención.
 
 ## Migraciones y pruebas
 

@@ -652,6 +652,7 @@ export class BeneficiariasRepository {
       if (expediente.activo === activo)
         return { estado: "SIN_CAMBIO" as const };
       expediente.activo = activo;
+      expediente.version += 1;
       expediente.inactivadoEn = activo ? null : new Date();
       expediente.motivoInactivacion = activo ? null : entrada.motivo;
       await repositorio.save(expediente);

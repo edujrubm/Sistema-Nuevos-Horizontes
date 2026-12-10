@@ -8,6 +8,7 @@ import { GuarderiaResponsablesService } from "./guarderia-responsables.service";
 import { GuarderiaResponsablesController } from "./guarderia-responsables.controller";
 import { Module, OnModuleInit } from "@nestjs/common";
 import { FormularioExtensionesModule } from "../shared/formulario-extensiones.module";
+import { FormularioSharedModule } from "../shared/formulario-shared.module";
 import { FormularioAdapterRegistry } from "../shared/formulario-adapter.registry";
 import {
   AreaFormularioEntity,
@@ -31,6 +32,7 @@ import { GuarderiaRepository } from "./repositories/guarderia.repository";
 @Module({
   imports: [
     FormularioExtensionesModule,
+    FormularioSharedModule,
     TypeOrmModule.forFeature([
       ExpedienteEntity,
       NinoEntity,

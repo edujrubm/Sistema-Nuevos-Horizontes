@@ -42,6 +42,12 @@ pendiente: deben elevar su pregunta al equipo responsable.
 
 ## Dudas abiertas
 
+### D-24 — Consulta de fichas confirmadas por Coordinación de área
+
+- Estado: confirmada por el usuario responsable del proyecto el 2026-12-08 e implementada localmente. Despliegue pendiente.
+- Resolución: Coordinación puede consultar todas las fichas confirmadas del área de su rol vigente, incluidas las de otras cuentas y las de expedientes sin asignación personal a la coordinación. Aplica a todas las áreas que registran fichas. La consulta se limita al área del tipo persistido y se aplica al listado y al detalle. Las operaciones sobre borradores, los datos independientes de niñez y la corrección siguen sus políticas propias.
+- Implementación: se reutiliza `consultar:fichas_area` y se actualiza su asignación en la semilla 003. El selector de Guardería devuelve `puedeInscribir` para conservar la separación entre historial y captura. El cliente pagina la consulta en Medicina y Psicología sin exigir el catálogo de captura. Archivos principales: `FormularioSharedRepository`, `GuarderiaRepository`, `GuarderiaController`, páginas de las tres áreas y pruebas de Admisión, B.1 y Medicina.
+
 ### D-23 — Opciones del período de agresión
 
 - Estado: confirmada; implementación local pendiente de despliegue.

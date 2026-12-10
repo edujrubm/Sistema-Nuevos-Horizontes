@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
 import {
@@ -140,9 +145,7 @@ function MedicineFormEditor({
               : "idle";
   const fieldErrors = [...apiFieldErrors(operationError), ...validationErrors];
   const form = formQuery.data?.data;
-  const canConfirm = Boolean(
-    String(value.detail.motivoConsulta ?? "").trim(),
-  );
+  const canConfirm = Boolean(String(value.detail.motivoConsulta ?? "").trim());
 
   function changeValue(nextValue: FormVariantValue) {
     setValue(nextValue);
@@ -230,19 +233,25 @@ export function MedicineBeneficiaryPage() {
     [typesQuery.data],
   );
   const medicineAreaId = medicineTypes[0]?.areaId;
-  const formsQuery = useQuery({
+  const formsQuery = useInfiniteQuery({
     queryKey: ["medicine-beneficiary-forms", beneficiaryId, medicineAreaId],
-    queryFn: ({ signal }) =>
+    queryFn: ({ pageParam, signal }) =>
       listAreaForms(
         beneficiaryId,
-        { areaId: medicineAreaId, limit: 25 },
+        {
+          areaId: medicineAreaId,
+          limit: 25,
+          ...(pageParam ? { cursor: pageParam } : {}),
+        },
         signal,
       ),
-    enabled: Boolean(beneficiaryId && medicineAreaId),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.page.nextCursor ?? undefined,
+    enabled: Boolean(beneficiaryId && (medicineAreaId || typesQuery.isError)),
   });
   const medicineForms = useMemo(
     () =>
-      (formsQuery.data?.data ?? []).filter(
+      (formsQuery.data?.pages.flatMap((page) => page.data) ?? []).filter(
         (form) =>
           form.ninoId === null && beneficiaryMedicineTypes.has(form.tipo),
       ),
@@ -327,8 +336,8 @@ export function MedicineBeneficiaryPage() {
       ) : (
         <AreaFormList
           forms={medicineForms}
-          loading={typesQuery.isLoading || formsQuery.isLoading}
-          error={apiMessage(typesQuery.error ?? formsQuery.error)}
+          loading={formsQuery.isLoading}
+          error={apiMessage(formsQuery.error)}
           draftStateCode={draftStateCode}
           discardingId={
             discardMutation.isPending
@@ -336,7 +345,9 @@ export function MedicineBeneficiaryPage() {
               : undefined
           }
           discardError={apiMessage(discardMutation.error)}
-          hasMore={formsQuery.data?.page.hasMore ?? false}
+          hasMore={formsQuery.hasNextPage}
+          loadingMore={formsQuery.isFetchingNextPage}
+          onLoadMore={() => void formsQuery.fetchNextPage()}
           createDisabled={!typesQuery.isLoading && medicineTypes.length === 0}
           createDisabledReason="El catálogo no publicó variantes médicas para beneficiarias."
           onOpen={(form) => setSelectedFormId(form.id)}

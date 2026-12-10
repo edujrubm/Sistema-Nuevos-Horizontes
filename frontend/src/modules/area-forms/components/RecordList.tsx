@@ -28,7 +28,9 @@ export function RecordList({
   load: (
     page: number,
     signal: AbortSignal,
-  ) => Promise<Pagina<Ficha> & { child?: { nombre: string } }>;
+  ) => Promise<
+    Pagina<Ficha> & { child?: { nombre: string | null; puedeInscribir?: boolean } }
+  >;
   open: (id: string) => string;
   create: string;
   canCreate: boolean;
@@ -93,7 +95,9 @@ export function RecordList({
               ? "No fue posible cargar las fichas."
               : undefined
         }
-        createDisabled={!canCreate}
+        createDisabled={
+          !canCreate || query.data?.child?.puedeInscribir === false
+        }
         onCreate={() => navigate(create)}
         onOpen={(form) => navigate(open(form.id))}
         onRetry={() => {

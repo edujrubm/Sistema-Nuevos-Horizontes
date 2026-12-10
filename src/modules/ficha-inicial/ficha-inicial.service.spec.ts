@@ -1,7 +1,10 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { BeneficiariasService } from "../beneficiarias/beneficiarias.service";
 
-import { SECCIONES_FICHA } from "./ficha-inicial.constants";
+import {
+  SECCIONES_FICHA,
+  SECCIONES_REQUERIDAS_FICHA,
+} from "./ficha-inicial.constants";
 import { FichaInicialService } from "./ficha-inicial.service";
 import { FichaInicialRepository } from "./repositories/ficha-inicial.repository";
 
@@ -276,9 +279,12 @@ describe("FichaInicialService", () => {
       "1",
       2,
       "Validar completitud",
-      SECCIONES_FICHA,
+      SECCIONES_REQUERIDAS_FICHA,
       "38",
     );
+    expect(SECCIONES_REQUERIDAS_FICHA).not.toContain("episodio-reciente");
+    expect(SECCIONES_REQUERIDAS_FICHA).not.toContain("evaluacion");
+    expect(SECCIONES_FICHA).toContain("episodio-reciente");
   });
 
   it("impide editar una ficha confirmada", async () => {

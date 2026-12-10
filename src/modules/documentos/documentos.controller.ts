@@ -1,4 +1,5 @@
 import type { Response } from "express";
+import { ApiBody, ApiConsumes, ApiOkResponse, ApiProduces } from "@nestjs/swagger";
 import { DocumentosService } from "./documentos.service";
 import { TransicionDto } from "../../common/dto/version.dto";
 import { LIMITE_PDF_BYTES } from "./limites";
@@ -17,7 +18,7 @@ import {
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ParseBigIntIdPipe as BigintIdPipe } from "../../common/pipes/parse-bigint-id.pipe";
-import { CargaPdfDto } from "./carga-pdf.dto";
+import { CargaPdfDto, CargaPdfOpenApiDto } from "./carga-pdf.dto";
 import { ArchivoPdf, CargaPdfService } from "./carga-pdf.service";
 import { SoloSesion } from "../seguridad/decorators/solo-sesion.decorator";
 import { RequestAutenticado } from "../seguridad/guards/jwt-auth.guard";
@@ -70,6 +71,8 @@ export class DocumentosController {
   // El servicio exige capacidad independiente y pertenencia al caso antes de leer bytes.
   @Get("documentos/:id/archivo")
   @SoloSesion()
+  @ApiProduces("application/pdf")
+  @ApiOkResponse({ schema: { type: "string", format: "binary" } })
   async archivo(
     @Param("id", BigintIdPipe) id: string,
     @Res() res: Response,
@@ -87,6 +90,8 @@ export class DocumentosController {
   // Ruta del PDF añadida a nuestro alcance; carga propia sin depender de otro módulo externo.
   @Post("beneficiarias/:id/documentos/cargas")
   @SoloSesion()
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({ type: CargaPdfOpenApiDto })
   @UseInterceptors(
     FileInterceptor("archivo", {
       limits: {
