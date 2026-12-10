@@ -4,7 +4,8 @@
 
 - A través del proxy de Vite se comprobó la solicitud de Social y se reutilizó la solicitud pendiente sembrada de Legal. En ambos casos, la coordinación ajena recibió 403 al aprobar y la coordinación del área aprobó con 201.
 - El autor recibió 403 al editar antes de aprobar, 200 al guardar una corrección autorizada y 403 al volver a editar después de la revocación. PostgreSQL conservó la cuenta firmante, incrementó una vez la versión y registró ambas autorizaciones como REVOCADA.
-- Quedan pendientes la expiración efectiva por tiempo, la comprobación de los eventos de auditoría y el recorrido desde la interfaz. Los cambios se limitaron a Docker local con datos sintéticos.
+- Se comprobaron ocho eventos en `revision_registro`: solicitud, aprobación, guardado y revocación por área. La auditoría identificó la cuenta autora y la de coordinación, conservó los motivos y registró el cambio de versión 5 a 6 en ambas fichas. El plazo calculado fue de 24 horas desde la aprobación en ambos casos.
+- Quedan pendientes el rechazo al intentar editar tras el vencimiento efectivo y el recorrido desde la interfaz. Los cambios se limitaron a Docker local con datos sintéticos.
 
 ## Confirmación de Psicología en Docker — 2026-12-09
 
