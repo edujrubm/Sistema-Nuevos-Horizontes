@@ -7,10 +7,7 @@ const RUTAS = {
     "GET /api/v1/entradas-evolutivas/{id}/revisiones",
   ],
   albergue: [
-    "GET /api/v1/albergue/estancias",
     "POST /api/v1/albergue/estancias",
-    "POST /api/v1/albergue/estancias/buscar",
-    "GET /api/v1/albergue/estancias/{id}",
     "POST /api/v1/albergue/estancias/{id}/salidas-temporales",
     "POST /api/v1/albergue/estancias/{id}/retornos",
     "POST /api/v1/albergue/estancias/{id}/nacimientos",
@@ -18,7 +15,6 @@ const RUTAS = {
     "GET /api/v1/albergue/salidas-temporales/pendientes",
     "GET /api/v1/albergue/movimientos",
     "GET /api/v1/albergue/estados",
-    "GET /api/v1/albergue/historial",
   ],
   beneficiarias: [
     "PATCH /api/v1/beneficiarias/{id}",

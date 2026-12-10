@@ -478,6 +478,13 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Evidencia: inventario del Frente C en `INTEGRACION_MODULOS.md` y pruebas registradas en `VERIFICACION_CALIDAD.md`.
 - Resolución: pendiente.
 
+#### Estancias de Albergue — lectura de Coordinación confirmada
+
+- Fecha y responsable: 2026-12-09, usuario responsable del proyecto.
+- Resolución: Coordinación puede consultar todas las estancias de Albergue sin asignación individual. Listado, búsqueda, detalle e historial usan la capacidad existente `gestionar:estancias_albergue`.
+- Pendiente: para el personal operativo, confirmar qué vínculo acredita la asignación y qué rutas y campos cubre `consultar:estancias_asignadas`.
+- Implementación: `src/modules/albergue/albergue.controller.ts`. El permiso de egreso conserva su política propia.
+
 ### D-26 — Salida de Albergue sin una persona asignada y catálogo de estados
 
 - Estado: pendiente. Responsable de decidir: equipo institucional de Albergue con Frente C.

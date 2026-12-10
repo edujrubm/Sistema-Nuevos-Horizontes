@@ -6,7 +6,7 @@ import { RUTAS_CERRADAS } from "../scripts/mcp-pruebas-api/rutas-cerradas.mjs";
 
 const accesoCerrado = "Denegada por el guard global con una sesión válida.";
 
-test("el escenario de cierre conserva las 29 operaciones y prueba los dos estados", async () => {
+test("el escenario de cierre conserva las 25 operaciones y prueba los dos estados", async () => {
   const inventario = RUTAS_CERRADAS.operaciones.map((op) => ({
     ...op,
     acceso: accesoCerrado,
@@ -29,12 +29,12 @@ test("el escenario de cierre conserva las 29 operaciones y prueba los dos estado
     "todas",
   );
 
-  assert.equal(resultado.verificaciones.length, 58);
+  assert.equal(resultado.verificaciones.length, 50);
   assert.equal(
     new Set(resultado.verificaciones.map(({ operacion }) => operacion)).size,
-    29,
+    25,
   );
-  assert.equal(observadas.length, 58);
+  assert.equal(observadas.length, 50);
   assert(observadas.every(({ ruta }) => !ruta.includes("{")));
   assert(
     resultado.verificaciones.every(({ resultado }) => resultado === "aprobada"),

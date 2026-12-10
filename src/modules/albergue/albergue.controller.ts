@@ -31,6 +31,7 @@ export class AlbergueController {
   constructor(private readonly albergueService: AlbergueService) {}
 
   @Get("estancias")
+  @RequierePermiso("gestionar", "estancias_albergue")
   async listarEstancias(
     @Query() q: ConsultaEstanciasDto,
     @Query("pagina") pagina = "1",
@@ -61,11 +62,13 @@ export class AlbergueController {
     return this.albergueService.crearEstancia(dto);
   }
   @Post("estancias/buscar")
+  @RequierePermiso("gestionar", "estancias_albergue")
   buscarEstancias(@Body() q: ConsultaEstanciasDto) {
     return this.albergueService.listarEstancias(q.pagina, q.limite, q);
   }
 
   @Get("estancias/:id")
+  @RequierePermiso("gestionar", "estancias_albergue")
   async obtenerEstancia(@Param("id", BigintIdPipe) id: string) {
     return this.albergueService.obtenerEstancia(id);
   }
@@ -137,7 +140,9 @@ export class AlbergueController {
   async listarEstados() {
     return this.albergueService.listarEstados();
   }
-  @Get("historial") historial(@Query() q: HistorialAlbergueDto) {
+  @Get("historial")
+  @RequierePermiso("gestionar", "estancias_albergue")
+  historial(@Query() q: HistorialAlbergueDto) {
     return this.albergueService.historial(q);
   }
 }

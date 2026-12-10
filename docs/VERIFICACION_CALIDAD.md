@@ -1,5 +1,13 @@
 # Verificación y calidad
 
+## Laboratorio Docker local del Frente C — 2026-12-09
+
+- PostgreSQL 16 en `nh-postgres-frente-c`, puerto local 5434. En `nh_frente_c_demo` se aplicaron los dos esquemas base y las 53 migraciones del plan oficial con detención ante errores. Se omitieron 025 y 029 conforme al manifiesto. La semilla oficial dejó 27 cuentas y cinco fichas de atención sintéticas antes del arranque.
+- Sobre `19ae027`, la API compiló y arrancó. A través del proxy de React, la ruta de login respondió 200 y Secretaría recibió HTTP 200 al iniciar sesión y consultar Beneficiarias, países y borradores. Estas comprobaciones HTTP no cubren captura ni reapertura desde navegador.
+- Coordinación de Albergue inició sesión con HTTP 200 y recibió HTTP 403 en estancias e historial. Falta verificar la política por operación y estancia con Seguridad antes de habilitar esas lecturas.
+- Tras confirmar D-25, la API devolvió 200 para listado, detalle e historial, y 201 para búsqueda con Coordinación. Respondió 403 al trabajador en listado y a Secretaría en detalle, y 401 sin sesión en historial.
+- La ejecución y los datos de prueba se limitaron a Docker local.
+
 ## Integración local de main en módulos de atención — 2026-12-09
 
 - `pnpm run check`: inventario de 55 migraciones, cinco pruebas de inventario, chequeo de tipos web, 216 pruebas del backend y 316 del frontend aprobadas y compilación de API y web. Se omitieron ocho pruebas del backend y tres del frontend que requieren configuración de integración.
@@ -519,10 +527,10 @@ Cotejo de Swagger local del 2026-12-09. La tabla contiene 101 combinaciones úni
 | GET `/v1/legal/derivaciones-internas/destinos` | LegalController.destinosInternos | gestionar:referencias | **200.** Verificar el catálogo de destinos con `gestionar:referencias` y denegación sin capacidad. |
 | POST `/v1/legal/beneficiarias/:id/derivaciones-internas` | LegalController.derivar | gestionar:referencias, área Legal y caso propio o asignado | **201.** Derivar desde Legal un caso propio o asignado a un destino permitido. Comparar destino inválido y caso ajeno. Verificar vínculo y actor de sesión. |
 | GET `/v1/beneficiarias/:id/ficha-inicial/narrativas` | FichaInicialController.consultarNarrativas | Sesión, capacidad, referencia y asignación del área. Dirección con consulta de expediente completo | **200.** Comprobar proyección por sección con capacidad, referencia y asignación coincidentes, el alcance de Dirección y los controles de ámbito. |
-| GET `/v1/albergue/estancias` | AlbergueController.listarEstancias | Denegada por defecto | **Cierre.** Listar con una estancia vigente y una egresada. |
+| GET `/v1/albergue/estancias` | AlbergueController.listarEstancias | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
 | POST `/v1/albergue/estancias` | AlbergueController.crearEstancia | Denegada por defecto | **Cierre.** Intentar crear una estancia para una beneficiaria elegible. |
-| POST `/v1/albergue/estancias/buscar` | AlbergueController.buscarEstancias | Denegada por defecto | **Cierre.** Buscar una estancia existente con el filtro del contrato. |
-| GET `/v1/albergue/estancias/:id` | AlbergueController.obtenerEstancia | Denegada por defecto | **Cierre.** Consultar una estancia existente por ID. |
+| POST `/v1/albergue/estancias/buscar` | AlbergueController.buscarEstancias | gestionar:estancias_albergue | **201** con Coordinación en Docker local. |
+| GET `/v1/albergue/estancias/:id` | AlbergueController.obtenerEstancia | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
 | POST `/v1/albergue/estancias/:id/salidas-temporales` | AlbergueController.registrarSalidaTemporal | Denegada por defecto | **Cierre.** Intentar registrar una salida de una estancia abierta. |
 | POST `/v1/albergue/estancias/:id/retornos` | AlbergueController.registrarRetorno | Denegada por defecto | **Cierre.** Intentar registrar el retorno de una estancia con salida temporal. |
 | POST `/v1/albergue/estancias/:id/egreso` | AlbergueController.registrarEgreso | confirmar_egreso:estancias_albergue, asignación vigente y estancia abierta sin salida temporal | **201.** Coordinación asignada egresa una estancia abierta sin salida pendiente. Repetir con personal asignado, coordinación sin asignación vigente y estancia con salida pendiente. Comprobar actor y evento único. |
@@ -531,7 +539,7 @@ Cotejo de Swagger local del 2026-12-09. La tabla contiene 101 combinaciones úni
 | GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | Denegada por defecto | **Cierre.** Consultar salidas pendientes con una salida abierta. |
 | GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | Denegada por defecto | **Cierre.** Consultar movimientos con una estancia que tenga eventos. |
 | GET `/v1/albergue/estados` | AlbergueController.listarEstados | Denegada por defecto | **Cierre.** Consultar el catálogo de estados. |
-| GET `/v1/albergue/historial` | AlbergueController.historial | Denegada por defecto | **Cierre.** Consultar el historial con eventos existentes. |
+| GET `/v1/albergue/historial` | AlbergueController.historial | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
 | GET `/v1/beneficiarias` | BeneficiariasController.listar | consultar:perfil_compartido | **200.** Con capacidad de perfil compartido, paginar y comparar total y proyección básica. Sin sesión, 401 ya comprobado mediante `denegacion_por_defecto`. |
 | POST `/v1/beneficiarias/buscar-coincidencias` | BeneficiariasController.buscarCoincidencias | consultar:perfil_compartido | **201.** Buscar coincidencia con los criterios admitidos, incluido un CUI ficticio completo. Probar ausencia de coincidencia y validar la proyección. |
 | GET `/v1/beneficiarias/:id` | BeneficiariasController.consultar | consultar:perfil_compartido | **200.** Comparar perfil básico y ausencia de campos restringidos. El 200 de Secretaría ya se comprobó mediante `admision_lectura`. |
