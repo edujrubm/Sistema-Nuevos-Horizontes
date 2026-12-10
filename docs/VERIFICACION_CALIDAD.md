@@ -47,6 +47,12 @@
 - Coordinación de Medicina, con una asignación sintética de cinco minutos, anuló la segunda versión con 201. El profesional sin capacidad recibió 403 y una versión de registro incorrecta recibió 409. El archivo anulado devolvió 409, el anterior conservó su descarga con 200 y el historial conservó ambas versiones.
 - Quedan pendientes la auditoría de descarga y el recorrido de carga y versionado desde la interfaz. D-03 mantiene pendiente el almacenamiento institucional.
 
+## Captura de ficha Legal desde Chrome — 2026-12-09
+
+- La cuenta de abogacía tenía `gestionar:fichas_legales` en la API, pero React mostraba el editor en solo lectura. El listado y editor de ficha Legal consumen ahora esa capacidad de sesión para las acciones de captura. El ámbito sigue comprobándose en el servidor.
+- En Chrome se completaron las cuatro páginas y se comprobó el borrador sintético persistido en Docker. Los nuevos intentos de iniciar sesión para reabrirlo y confirmarlo recibieron 429 por el límite normal de autenticación. Quedan pendientes esos dos pasos por interfaz.
+- Pasaron 39 pruebas dirigidas de React, una quedó omitida y pasó el chequeo de tipos web.
+
 ## Captura y confirmación de Legal y Trabajo Social en Docker — 2026-12-09
 
 - Las cuentas profesionales asignadas crearon sus borradores (201). La confirmación incompleta devolvió 400 y la cuenta de la otra área recibió 403. Tras guardar el detalle sintético (200), ambas confirmaciones devolvieron 201.
