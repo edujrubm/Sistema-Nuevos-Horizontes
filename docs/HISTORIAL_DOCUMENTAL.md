@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-10 — Sincronización previa al push de Frente C
+
+- Alcance: se incorporaron los commits remotos `f81726a` y `608612d` en la rama local mediante el merge `ce89edf`; se resolvió el conflicto de `INTEGRACION_MODULOS.md` preservando los contratos y pendientes de ambos lados.
+- Decisiones: se mantienen D-25 y D-28–D-33 pendientes según el alcance documentado; sin cambios de código ni base de datos.
+- Verificación: referencias remotas actualizadas, conflicto resuelto y `git diff --check` aprobado. No se ejecutaron pruebas de aplicación para esta integración documental.
+- Rama: `refactorizacion/modulos-atencion`. Push: pendiente a `origin/refactorizacion/modulos-atencion`.
+- Pendientes: confirmar estado limpio y publicar sin force-push.
+
 ### 2026-12-09 — Actualización del tablero del Frente C
 
 - Alcance: se vinculó en `PLANES_TECNICOS.md` la corrección parcial de cabeceras ORM con el commit `3c44876` y la evidencia existente; las tareas integrales permanecen abiertas.
