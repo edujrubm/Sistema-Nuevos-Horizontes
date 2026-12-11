@@ -20,16 +20,23 @@ const {
   GuarderiaResponsablesRepository,
 } = require("../dist/modules/formularios/guarderia/repositories/guarderia-responsables.repository");
 
-const archivoConexion = process.env.NH_GUARDERIA_TEST_URL_FILE;
+const archivoDocker = process.env.NH_GUARDERIA_DOCKER_TEST_URL_FILE;
+const archivoConexion = archivoDocker || process.env.NH_GUARDERIA_TEST_URL_FILE;
 
-test("Guardería: responsables auditados y versionados en Neon", {
+test("Guardería: responsables auditados y versionados en PostgreSQL aislado", {
   skip: !archivoConexion,
   timeout: 45000,
 }, async (context) => {
   const url = new URL(readFileSync(archivoConexion, "utf8").trim());
   assert.equal(url.protocol, "postgresql:");
-  assert.equal(url.pathname, "/nh_validacion_aislada");
-  assert.ok(url.hostname.endsWith(".neon.tech"));
+  const baseEsperada = archivoDocker ? "nh_frente_c_demo" : "nh_validacion_aislada";
+  assert.equal(url.pathname, `/${baseEsperada}`);
+  if (archivoDocker) {
+    assert.equal(url.hostname, "127.0.0.1");
+    assert.equal(url.port, "5434");
+  } else {
+    assert.ok(url.hostname.endsWith(".neon.tech"));
+  }
 
   const db = new DataSource({
     type: "postgres",
@@ -38,7 +45,7 @@ test("Guardería: responsables auditados y versionados en Neon", {
     database: url.pathname.slice(1),
     username: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
-    ssl: { rejectUnauthorized: true },
+    ssl: archivoDocker ? false : { rejectUnauthorized: true },
     synchronize: false,
     migrationsRun: false,
     entities: [
@@ -56,7 +63,7 @@ test("Guardería: responsables auditados y versionados en Neon", {
   await runner.connect();
   try {
     const [base] = await runner.query("SELECT current_database() AS nombre");
-    assert.equal(base.nombre, "nh_validacion_aislada");
+    assert.equal(base.nombre, baseEsperada);
     await runner.startTransaction();
     const manager = runner.manager;
 
@@ -81,8 +88,9 @@ test("Guardería: responsables auditados y versionados en Neon", {
        FROM new_horizons.ficha_atencion f
        JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id
        JOIN new_horizons.nino n ON n.expediente_id=e.id_expediente
-       WHERE f.correlativo='SYN-FI-004' AND f.estado='CONFIRMADA'
+       WHERE f.correlativo=$1 AND f.estado='CONFIRMADA'
        ORDER BY n.nino_id LIMIT 1`,
+      [archivoDocker ? "SYN-FI-001" : "SYN-FI-004"],
     );
     assert.ok(actor && caso, "El laboratorio debe tener la cuenta y la ficha sintéticas");
     await manager.query(

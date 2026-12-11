@@ -74,4 +74,60 @@ describe("FormularioSharedRepository", () => {
       ["15", "DESCARTADO", "Ficha iniciada por equivocación"],
     );
   });
+
+  it("rechaza contadores sin persistencia antes de abrir una transacción de alta", async () => {
+    const transaction = jest.fn();
+    const repository = new FormularioSharedRepository(
+      { transaction } as unknown as DataSource,
+      config,
+      registro,
+    );
+
+    await expect(repository.crear("7", {
+      tipo: "PSICOLOGIA_MUJER",
+      fechaAtencion: "2026-12-10T10:00:00-06:00",
+      profesionalId: "8",
+      detalle: { hijosVivosReportados: 0 },
+    }, "4")).rejects.toMatchObject({
+      codigo: "DATOS_INVALIDOS",
+      errores: [expect.objectContaining({ campo: "detalle.hijosVivosReportados" })],
+    });
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("rechaza contadores sin persistencia antes de actualizar el detalle", async () => {
+    const manager = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce([{
+          tipo: "PSICOLOGIA_MUJER",
+          estado: "BORRADOR",
+          version: 1,
+          activo: true,
+          areaId: "3",
+          area: "Psicología",
+          capturadoPor: "4",
+          profesionalId: "8",
+        }])
+        .mockResolvedValueOnce([{ autorizado: true }]),
+    } as unknown as EntityManager;
+    const dataSource = {
+      transaction: jest.fn((callback: (manager: EntityManager) => unknown) => callback(manager)),
+    } as unknown as DataSource;
+    const repository = new FormularioSharedRepository(dataSource, config, registro);
+
+    await expect(repository.actualizar("15", {
+      version: 1,
+      motivo: "Guardar ficha sintética",
+      detalle: { hijosFallecidosReportados: 1 },
+    }, "4")).rejects.toMatchObject({
+      codigo: "DATOS_INVALIDOS",
+      errores: [expect.objectContaining({ campo: "detalle.hijosFallecidosReportados" })],
+    });
+    expect(manager.query).toHaveBeenCalledTimes(2);
+    expect(manager.query).not.toHaveBeenCalledWith(
+      expect.stringContaining("UPDATE new_horizons.psicologia_mujer"),
+      expect.anything(),
+    );
+  });
 });

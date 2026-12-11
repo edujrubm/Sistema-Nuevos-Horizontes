@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+
+import { useAuth } from "@/modules/auth/AuthContext";
 import {
   useInfiniteQuery,
   useMutation,
@@ -331,9 +333,7 @@ export function MedicineChildPage() {
   );
   const draftStateCode =
     typesQuery.data?.estados.codigos.borrador ?? "BORRADOR";
-  const professionalId = import.meta.env.DEV
-    ? import.meta.env.VITE_DEV_PROFESSIONAL_ID
-    : undefined;
+  const professionalId = useAuth().session?.user.employeeId;
 
   if (selectedFormId) {
     return (
@@ -399,6 +399,24 @@ export function MedicineChildPage() {
         </div>
       )}
 
+      {typesQuery.isError && (
+        <div className="alert error" role="alert">
+          <strong>No fue posible cargar las variantes de Medicina.</strong>
+          <span>
+            {apiMessage(typesQuery.error) ??
+              "Revisa la conexión o el acceso al catálogo y reintenta."}
+          </span>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={typesQuery.isFetching}
+            onClick={() => void typesQuery.refetch()}
+          >
+            Reintentar catálogo
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={medicineTypes}
@@ -428,8 +446,19 @@ export function MedicineChildPage() {
               : undefined
           }
           discardError={apiMessage(discardMutation.error)}
-          createDisabled={createUncertain || (activeChildren.length === 0)}
-          createDisabledReason="Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
+          createDisabled={
+            createUncertain ||
+            activeChildren.length === 0 ||
+            typesQuery.isError ||
+            (!typesQuery.isLoading && medicineTypes.length === 0)
+          }
+          createDisabledReason={
+            activeChildren.length === 0
+              ? "Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
+              : typesQuery.isError
+                ? "No se pudo consultar el catálogo de Medicina."
+                : "El catálogo de Medicina no está listo para crear fichas."
+          }
           hasMore={formsQuery.hasNextPage}
           loadingMore={formsQuery.isFetchingNextPage}
           onLoadMore={() => void formsQuery.fetchNextPage()}

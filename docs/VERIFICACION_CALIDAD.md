@@ -1,5 +1,170 @@
 # Verificación y calidad
 
+## Merge de main y protección del detalle de Psicología — 2026-12-11
+
+- Se integró `origin/main` (`7b41da3`, PR #63) en `refactorizacion/modulos-atencion` con el merge `14b8611`; no hubo conflictos y el árbol quedó consistente.
+- `pnpm run check` aprobó: inventario de 55 migraciones válido y 5 pruebas; typecheck web; backend 44 suites/220 pruebas aprobadas (3 suites/8 omitidas); frontend 49 archivos/324 pruebas aprobadas (3 archivos/3 omitidas); builds API y web. El inventario reportó BD `NO_VERIFICADO`.
+- Psicología de mujeres ya no admite en la escritura los campos `hijosVivosReportados` y `hijosFallecidosReportados`, cuyas columnas retiró la migración 041. Alta y edición los rechazan con `DATOS_INVALIDOS` por campo antes de ejecutar SQL de detalle. Las pruebas dirigidas comprobaron 400, alta sin abrir transacción y edición sin emitir `UPDATE` del detalle.
+- Verificación dirigida: `pnpm exec jest --config jest.config.cjs --runInBand src/modules/formularios/shared/formulario-tipos.spec.ts src/modules/formularios/shared/formulario-shared.repository.spec.ts`, 2 suites/6 pruebas aprobadas.
+- La UI todavía muestra esos campos y comunica el error del API; el valor no se guarda. D-28 mantiene pendiente definir la fuente/persistencia. No se modificó el esquema ni se escribió en Neon.
+
+## Regresión PostgreSQL local del Frente C — 2026-12-10
+
+- `node --test test/admision-consolidada.integration.cjs` aprobó 4/4 escenarios en un contenedor PostgreSQL 16 efímero, instalado con el manifiesto y semillas sintéticas y eliminado al terminar. El bloque B.1 verificó el aislamiento del historial confirmado por área y la denegación de expedientes ajenos; no ejecutó escrituras autenticadas de Legal ni completa sus recorridos.
+- En `nh_frente_c_demo` (Docker local, puerto 5434), `test/medicina-neon.integration.cjs`, `test/albergue-neon.integration.cjs` y `test/guarderia-responsables-neon.integration.cjs` aprobaron 3/3. Cubrieron historial/cursor de Medicina, movimientos y egreso auditado de Albergue, y responsables versionados/auditados de Guardería. Las suites ejecutan sus cambios dentro de transacciones reversibles.
+- Ambas corridas usaron URLs temporales protegidas y datos ficticios; no consultaron ni escribieron en Neon. Estos resultados no verifican React, el control de acceso por todos los roles, documentos privados ni la integración de autenticación de `test/legal-orm.integration.cjs`.
+
+## Proyección de área en Legal y lectura ORM de C — 2026-12-10
+- La consulta compartida autorizada de Psicología se ejecutó en el mismo Docker local con la cuenta sintética de coordinación: devolvió 2 fichas `PSICOLOGIA_MUJER`, ambas con `areaId` derivado. No ocurrió `42703`; la prueba fue de repositorio/SQL, no de React o HTTP.
+
+- La respuesta del listado y detalle de referencias de `LegalRepository` ya deriva `areaId` desde `tipo_formulario` y no expone la relación interna. En Docker `nh_frente_c_demo`, lecturas TypeORM devolvieron 5 fichas Legal y 3 referencias, y el detalle de referencia conservó `areaId`. Social devolvió 5 fichas con área derivada. No se escribieron datos.
+- `pnpm run build:api` aprobó. `pnpm test` aprobó: 43 suites/216 pruebas; 3 suites y 8 pruebas omitidas.
+- La suite `test/legal-orm.integration.cjs` sigue bloqueada en su preparación HTTP: intenta crear la referencia sin iniciar sesión y recibe 401; por ello sus casos dependientes del hook fallan antes de ejecutarse. Se agregó `TipoFormularioEntity` a su DataSource para completar el metadato ORM, pero no se eliminó ni sorteó la autenticación. La adaptación de esa suite requiere una sesión de prueba válida conforme al contrato de B.
+- Las verificaciones usaron exclusivamente el Docker local; el `.env` sigue apuntando a Neon y no se usó para escrituras.
+
+## Control integrado tras sincronizar la rama — 2026-12-10
+
+- `pnpm run check` aprobó después de integrar los cambios remotos de Frente C: inventario de 55 migraciones válido y cinco pruebas de inventario aprobadas; el estado de BD permaneció `NO_VERIFICADO`.
+- Typecheck web aprobado. Backend: 43 suites aprobadas, 3 omitidas; 216 pruebas aprobadas, 8 omitidas. Frontend: 49 archivos aprobados, 3 omitidos; 324 pruebas aprobadas, 3 omitidas. Compilaciones API y web aprobadas.
+- El control no ejecuta los recorridos PostgreSQL ni demuestra autorización por rol. El `.env` local continúa apuntando a Neon; por seguridad no se iniciaron pruebas de escritura con esa configuración. El Docker local de Frente C no tiene expedientes sintéticos cargados.
+
+## Control integrado de la rama — 2026-12-09
+
+- `pnpm check` finalizó correctamente: manifiesto de 55 migraciones válido y cinco pruebas de inventario aprobadas. El propio control declara el estado de la BD como NO_VERIFICADO.
+- TypeScript web y compilaciones de API y web finalizaron sin errores.
+- Backend: 43 suites aprobadas, tres omitidas; 216 pruebas aprobadas y ocho omitidas. Frontend: 49 archivos aprobados, tres omitidos; 324 pruebas aprobadas y tres omitidas.
+- Esta verificación cubre código y contratos automatizados; no acredita Neon ni cambia las dependencias institucionales abiertas de A, B y E.
+
+## Nueva versión documental desde React — 2026-12-09
+
+- La suite de `DocumentsPage` ahora envía una segunda versión con PDF sintético y verifica el multipart: conserva la ficha y el identificador del documento anterior, incluye el motivo del cambio y el archivo. La suite dirigida aprobó 20 pruebas.
+- Alcance: prueba de interfaz React con API simulada. El recorrido real en Chrome del versionamiento, descarga desde navegador y almacenamiento institucional privado siguen pendientes; no se consideran verificados por esta prueba.
+
+## Compatibilidad ORM de la cabecera de formularios — 2026-12-09
+
+- PostgreSQL Docker confirmó que `formulario_area` no contiene `area_id` ni `identidad_al_atender`. La entidad ORM estaba modelando ambas columnas. Se ajustó la resolución del área a `tipo_formulario.area_id`; la identidad se mapea a las columnas individuales vigentes, pendiente de resolver en D-33 qué fuente debe llenarlas.
+- Consulta TypeORM de sólo lectura sobre datos sintéticos del Docker: se cargó la relación tipo/área y se recuperaron 5 fichas Legal, 5 Social y 4 Guardería; todos los resultados tenían `areaId` y área. No se escribió ni migró la base.
+- Jest API: 43 suites aprobadas, 216 pruebas aprobadas y 8 omitidas. Las pruebas unitarias no cubren la fotografía de identidad ni escrituras contra PostgreSQL; esas altas siguen pendientes de D-33.
+
+## Compatibilidad de Hoja Evolutiva y fixtures — 2026-12-09
+
+- La inspección de la 040 confirmó que el bloque 067 elimina `entrada_evolutiva.formulario_id` y convierte la identidad de la bitácora a expediente, área y niño. La 042 también elimina `formulario_area.area_id`. Las rutas públicas y altas de Evolución siguen usando ambas relaciones antiguas; la resolución del contrato queda pendiente en D-25 y puede producir 42703.
+- La preparación del laboratorio PostgreSQL 16 Docker llegó a aplicar el manifiesto y cargar `test/fixtures/registros-area.sql` sin modificar Neon ni las otras bases Docker. El intento directo de crear una entrada con `formulario_id` falló con 42703, conforme al esquema vigente.
+- `test/registros-area.integration.cjs` no constituye una E2E válida después de integrar Seguridad: ejecuta solicitudes sin credenciales y todas reciben 401. No se cambió Seguridad para hacer pasar esa suite. La autorización y adaptación del test dependen de B y del contrato D-25.
+- Las fixtures posteriores a la migración 042 de Legal, Social y `registros-area` se ajustaron para no insertar `formulario_area.area_id`, ni columnas `cui`/`consulta_medica.tipo` retiradas; incluyen las precondiciones sintéticas de ficha inicial y responsable. Legal cargó una ficha; Social cargó nueve entradas por expediente/área. Falta repetir la suite HTTP una vez resueltas autenticación y contrato público.
+- La fixture de Social se ejecutó hasta el final contra el esquema limpio completo en Docker 16: cargó 9 entradas directas, 8 de Trabajo Social y 1 de Legal. No se conectó a Neon.
+
+## Catálogo de formularios clínicos — 2026-12-09
+
+- Durante el login real de la cuenta sintética `qa.medico` en Docker, el contexto de sesión incluyó el identificador profesional. Sin embargo, `GET /api/v1/tipos-formulario` respondió 403; los logs locales confirman la ruta. El endpoint compartido no declara política de sesión ni permiso y el guard de Seguridad rechaza la ruta. No se modificó backend, permiso ni guard.
+- Medicina y Psicología ahora muestran el error del catálogo con acción de reintento. El alta no se abre ante error ni cuando no hay variantes disponibles; el panel mantiene su bloqueo de `Crear borrador` si los estados no están listos. Las fichas existentes siguen disponibles para consulta.
+- Resultado dirigido: cuatro suites de páginas de Medicina y Psicología aprobadas, 25 pruebas, cero fallos. Esto valida estados de interfaz bajo mocks; el flujo de captura real permanece bloqueado por la definición pendiente D-32 con Seguridad (Frente B).
+
+## Recorrido reversible de Albergue en Docker — 2026-12-09
+
+- `test/albergue-neon.integration.cjs` admite `NH_ALBERGUE_DOCKER_TEST_URL_FILE`, limitado al PostgreSQL local de Frente C. Usa SYN-FI-003 como borrador rechazado y SYN-FI-002 como ficha confirmada por la semilla. Se conserva el modo de Neon aislado.
+- Dos ejecuciones locales consecutivas aprobaron ingreso, nacimiento, historial, salidas con persona externa o cuenta interna, retorno, egreso, restricciones de estado y auditoría. El rollback retiró la estancia sintética. Sin variable de conexión, la prueba se omite.
+
+## Egreso concurrente de Albergue en Docker — 2026-12-09
+
+- Personal operativo con asignación recibió 403 al solicitar el egreso. Dos solicitudes concurrentes de Coordinación para la misma estancia sintética devolvieron 201 y 409 ESTANCIA_FINALIZADA. La consulta de detalle confirmó el cierre y PostgreSQL registró un solo evento de egreso con la cuenta y el motivo.
+- Se comprobó además que la estancia infantil vinculada quedó egresada. En una prueba separada de repositorio y transacción reversible en Docker, Coordinación sin asignación vigente recibió 403 y, al tener asignación con salida temporal abierta, recibió SALIDA_TEMPORAL_EXISTENTE. La estancia siguió abierta, sin evento de egreso, y el rollback retiró la estancia sintética.
+
+## Confirmación de ficha de Guardería en Docker — 2026-12-09
+
+- Coordinación creó una ficha con datos sintéticos en un expediente referido y asignado. Sin responsable identificado, la confirmación devolvió 400 con el campo `responsables`; PostgreSQL conservó el borrador, su versión y la firma vacía.
+- Tras registrar al responsable con nombre, DPI sintético, parentesco y teléfono, la confirmación devolvió 201. PostgreSQL registró el estado CONFIRMADO, la firma de la cuenta de Coordinación, la fecha y el evento de cambio de estado. Este ensayo usó HTTP y corresponde a la ficha de Guardería. D-31 regula por separado la Ficha Inicial.
+
+## Escritura de paternidad con identidad conocida en Docker — 2026-12-09
+
+- Coordinación creó un vínculo legal sintético con HTTP 201 y editó el teléfono con 200. PostgreSQL confirmó el vínculo con el niño seleccionado y el incremento de versión. La versión anterior fue rechazada con 409.
+- El personal operativo recibió 403, el cruce de otro expediente 404 y el alta sin nombre 400. Este último caso y la reutilización o edición de identidades compartidas siguen pendientes de D-30.
+
+## Ensayo reversible de responsables de Guardería en Docker — 2026-12-09
+
+- `test/guarderia-responsables-neon.integration.cjs` admite `NH_GUARDERIA_DOCKER_TEST_URL_FILE` y utiliza SYN-FI-001 con Coordinación asignada. El alta y edición conservaron la auditoría; se verificaron el rechazo de versión anterior, el cruce de expediente y la ausencia de autorización. El rollback retiró la ficha, el responsable y sus revisiones.
+- Pasaron los tres ensayos de Albergue, Medicina y responsables de Guardería en una ejecución secuencial sobre Docker. Se conserva la opción de Neon aislado para las tres pruebas.
+
+## Responsables y paternidad de Guardería en Docker — 2026-12-09
+
+- Control integrado de la rama: inventario válido y cinco pruebas de migraciones aprobadas, tipos web correctos, 216 pruebas de API y 316 de React aprobadas, ocho y tres omitidas respectivamente. Compilaron API y web.
+
+- En el expediente sintético asignado, Coordinación obtuvo 200 para responsables y paternidad. El personal operativo obtuvo 200 para responsables con exactamente nombre, CUI y parentesco, 403 para paternidad y 403 al intentar dar de alta un responsable. PostgreSQL conservó la versión de la ficha después del rechazo.
+- Coordinación obtuvo 404 al usar el identificador del niño o la ficha bajo otro expediente. Secretaría y Digitalización recibieron 403 en las lecturas del caso sintético correcto. D-31 sobre creación y consulta completa de Ficha Inicial conserva su verificación independiente.
+
+## Guardería y Hoja Evolutiva en Docker — 2026-12-09
+
+- El ensayo desechable de Admisión aprobó sus cuatro pruebas. React aprobó 138 pruebas de Guardería, Legal, Social y Admisión. Tres pruebas de servidor quedaron omitidas.
+- Con cuentas sintéticas, Coordinación de Guardería pudo buscar por nombre, listar sus borradores y consultar la niñez de dos expedientes. Personal operativo pudo buscar por nombre, recibió 403 en borradores y 404 en ambos listados infantiles. Digitalización recibió 403 en búsqueda y borradores y 404 en ambos listados infantiles. D-31 sigue pendiente: esta ronda no probó alta ni confirmación.
+- La lectura interna de Social se revalidó mediante su repositorio con siete entradas sintéticas y una entrada de Legal ya sembrada. Devolvió las cinco más recientes del primer expediente y una del segundo, separó el área y el rollback eliminó las entradas de prueba.
+- El endpoint público de Hoja Evolutiva devolvió 403 con Trabajo Social operativo y su coordinación. En Docker se confirmó que la tabla vigente vincula la entrada por expediente, área y niño. El servicio público lee y escribe mediante el vínculo retirado `entrada_evolutiva.formulario_id` y todavía usa un ámbito local. Antes de habilitarlo se requiere adaptar persistencia y autorización de sesión de acuerdo con D-25.
+
+## Consulta y descarga documental en Docker — 2026-12-09
+
+- Se probaron 24 solicitudes HTTP a listado, metadatos, versiones y descarga del PDF sintético. Medicina y Dirección obtuvieron una fila, metadatos, una versión y el PDF con cabecera válida y `Cache-Control: no-store`. Coordinación de Medicina, Legal y Secretaría obtuvieron listados filtrados sin el documento y 403 en las tres rutas por ID. Sin sesión, las cuatro rutas devolvieron 401.
+- Una transacción de prueba en Docker retiró temporalmente sólo `descargar:documentos_area` para Medicina. El repositorio autorizó consultar el mismo documento y rechazó descargar con 403. Tras el rollback, volvió a autorizar la descarga. La separación se probó en repositorio y no mediante HTTP con una cuenta permanente. Pasaron seis pruebas de arquitectura y 26 de React.
+- La carga multipart de un PDF sintético y su segunda versión devolvieron 201 por el proxy de Vite. El historial devolvió las dos versiones y PostgreSQL confirmó el mismo expediente y área. Se rechazaron la carga desde otra área y la ficha de otro expediente con 403, y el contenido inválido con 415.
+- Coordinación de Medicina, con una asignación sintética de cinco minutos, anuló la segunda versión con 201. El profesional sin capacidad recibió 403 y una versión de registro incorrecta recibió 409. El archivo anulado devolvió 409, el anterior conservó su descarga con 200 y el historial conservó ambas versiones.
+- Desde Chrome, Medicina cargó un PDF sintético mediante React/Vite: la API devolvió 201, la pantalla mostró el éxito y PostgreSQL conservó la fila como versión 1 asociada al expediente y al área. La prueba no acredita el versionamiento desde la interfaz ni el almacenamiento privado institucional.
+- Quedan pendientes la auditoría de descarga y el recorrido de versionado desde la interfaz. D-03 mantiene pendiente el almacenamiento institucional.
+
+## Capacidad de captura de Trabajo Social en React — 2026-12-09
+
+- El listado y el editor de Trabajo Social consumen la capacidad efectiva `gestionar:fichas_sociales` devuelta por sesión para mostrar captura, edición y confirmación. La autorización de ámbito y caso sigue en la API.
+- Pasaron 25 pruebas dirigidas de React, incluida la regresión del editor en un contexto de sólo lectura con la capacidad efectiva. Una prueba quedó omitida. Pasó el chequeo de tipos web.
+- En Chrome, la cuenta sintética de Trabajo Social capturó las cinco secciones, guardó el borrador 47 y lo reabrió tras recargar. La confirmación desde la interfaz dejó la ficha en modo de solo lectura; PostgreSQL conservó CONFIRMADO, versión 3 y la firma de la cuenta autora.
+- La cuenta sintética de Coordinación pudo consultar las fichas listadas. El acceso directo al borrador ajeno devolvió 404 y la pantalla indicó que el registro no se encontró. La API confirmó los estados 200 del listado y 404 del detalle.
+
+## Captura de ficha Legal desde Chrome — 2026-12-09
+
+- La cuenta de abogacía tenía `gestionar:fichas_legales` en la API, pero React mostraba el editor en solo lectura. El listado y editor de ficha Legal consumen ahora esa capacidad de sesión para las acciones de captura. El ámbito sigue comprobándose en el servidor.
+- En Chrome se completaron las cuatro páginas y se comprobó el borrador sintético persistido en Docker. Tras expirar el límite normal de autenticación, una sesión nueva reabrió el borrador y conservó su contenido tras recargar. La confirmación en Chrome devolvió 201 y PostgreSQL registró CONFIRMADO con la firma de la cuenta autora.
+- Pasaron 39 pruebas dirigidas de React, una quedó omitida y pasó el chequeo de tipos web.
+
+## Captura y confirmación de Legal y Trabajo Social en Docker — 2026-12-09
+
+- Las cuentas profesionales asignadas crearon sus borradores (201). La confirmación incompleta devolvió 400 y la cuenta de la otra área recibió 403. Tras guardar el detalle sintético (200), ambas confirmaciones devolvieron 201.
+- PostgreSQL confirmó la firma de la cuenta profesional, la fecha de firma y exactamente un evento de transición de BORRADOR a CONFIRMADO por formulario. Las fichas sintéticas quedan en el laboratorio. Falta repetir el recorrido desde la interfaz de React.
+
+## Correcciones personales de Legal y Trabajo Social en Docker — 2026-12-09
+
+- A través del proxy de Vite se comprobó la solicitud de Social y se reutilizó la solicitud pendiente sembrada de Legal. En ambos casos, la coordinación ajena recibió 403 al aprobar y la coordinación del área aprobó con 201.
+- El autor recibió 403 al editar antes de aprobar, 200 al guardar una corrección autorizada y 403 al volver a editar después de la revocación. PostgreSQL conservó la cuenta firmante, incrementó una vez la versión y registró ambas autorizaciones como REVOCADA.
+- Se comprobaron ocho eventos en `revision_registro`: solicitud, aprobación, guardado y revocación por área. La auditoría identificó la cuenta autora y la de coordinación, conservó los motivos y registró el cambio de versión 5 a 6 en ambas fichas. El plazo calculado fue de 24 horas desde la aprobación en ambos casos.
+- Quedan pendientes el rechazo al intentar editar tras el vencimiento efectivo y el recorrido desde la interfaz. Los cambios se limitaron a Docker local con datos sintéticos.
+
+## Confirmación de Psicología en Docker — 2026-12-09
+
+- Se intentó confirmar un borrador sintético de mujeres y otro de niñez con su autor y con una cuenta de coordinación ajena a la captura. Las cuatro solicitudes devolvieron HTTP 403. Ambos registros conservaron el estado BORRADOR, la versión 4 y la firma vacía.
+- El repositorio exige autoría y tiene validaciones de confirmación para Guardería, Legal, Social y Medicina. Psicología queda detrás de la denegación de variantes sin validación de contenido clínico. El plan mantiene esta confirmación pendiente. Falta acordar en D-04 la validación de cada variante antes de habilitarla.
+
+## Guardado por autor y control de versiones en Docker — 2026-12-09
+
+- La cuenta sintética autora abrió y guardó un borrador de Psicología de mujeres y otro de niñez con HTTP 200. El guardado cambió la fecha, incrementó una vez la versión y conservó la autoría en PostgreSQL. La API devolvió 404 a otra área y 409 ante la versión anterior.
+- El autor abrió un borrador de Referencia Legal con HTTP 200. El guardado por el endpoint compartido devolvió 403 y dejó la fila intacta; este flujo excluye esa variante. Falta verificar el guardado por el endpoint propio de referencias, que permanece cerrado por defecto en el inventario B.1.
+- Las escrituras se limitaron a datos sintéticos de Docker local.
+
+## Detalle de formularios por área y estado en Docker — 2026-12-09
+
+- Se hicieron 54 consultas HTTP de detalle por ID a través del proxy de Vite, sobre un confirmado y un borrador sintéticos de cada una de nueve variantes: tres de Medicina, dos de Psicología, Legal, Referencia Legal, Social y Guardería.
+- Coordinación del área recibió 200 para los nueve confirmados y 404 para los nueve borradores ajenos. Una coordinación de otra área recibió 404 en los 18 casos y el acceso sin sesión recibió 401 en los 18 casos.
+- Alcance: consulta de detalle y aislamiento de las cuentas y registros probados. Quedan pendientes la lectura del borrador por su autor y los flujos de escritura, confirmación y corrección.
+
+## Lecturas de coordinación por expediente en Docker — 2026-12-09
+
+- Sobre `e99774b`, cuatro cuentas sintéticas de coordinación iniciaron sesión a través del proxy de Vite. Medicina y Psicología consultaron el listado compartido con los tipos `MEDICINA_MUJER` y `PSICOLOGIA_MUJER`; Legal y Trabajo Social usaron sus listados propios.
+- Ocho solicitudes devolvieron HTTP 200. Cada coordinación recibió dos fichas en SYN-FI-001 y cero en SYN-FI-002. La prueba cubrió esos listados mediante HTTP. Quedan por verificar otras variantes, persistencia, confirmación y correcciones.
+
+## Laboratorio Docker local del Frente C — 2026-12-09
+
+- PostgreSQL 16 en `nh-postgres-frente-c`, puerto local 5434. En `nh_frente_c_demo` se aplicaron los dos esquemas base y las 53 migraciones del plan oficial con detención ante errores. Se omitieron 025 y 029 conforme al manifiesto. La semilla oficial dejó 27 cuentas y cinco fichas de atención sintéticas antes del arranque.
+- Sobre `19ae027`, la API compiló y arrancó. A través del proxy de React, la ruta de login respondió 200 y Secretaría recibió HTTP 200 al iniciar sesión y consultar Beneficiarias, países y borradores. Estas comprobaciones HTTP no cubren captura ni reapertura desde navegador.
+- Coordinación de Albergue inició sesión con HTTP 200 y recibió HTTP 403 en estancias e historial. Falta verificar la política por operación y estancia con Seguridad antes de habilitar esas lecturas.
+- Tras confirmar D-25, la API devolvió 200 para listado, detalle e historial, y 201 para búsqueda con Coordinación. Respondió 403 al trabajador en listado y a Secretaría en detalle, y 401 sin sesión en historial.
+- Con el frontend actualizado en 5176 y su proxy a la API de 3003, Coordinación recibió 200 en login, estancias e historial. Resumen, movimientos y salidas pendientes devolvieron 403. Pasaron 19 pruebas de React de Albergue en seis archivos.
+- Tras la ampliación confirmada, el proxy de Vite devolvió 200 a Coordinación en resumen, movimientos, salidas pendientes, estancias e historial. Para las mismas cinco rutas devolvió 403 al trabajador y 401 sin sesión. La compilación API y las tres pruebas del inventario aprobaron.
+- La ejecución y los datos de prueba se limitaron a Docker local.
+
 ## Integración local de main en módulos de atención — 2026-12-09
 
 - `pnpm run check`: inventario de 55 migraciones, cinco pruebas de inventario, chequeo de tipos web, 216 pruebas del backend y 316 del frontend aprobadas y compilación de API y web. Se omitieron ocho pruebas del backend y tres del frontend que requieren configuración de integración.
@@ -21,6 +186,16 @@ Las pantallas de beneficiarias y niñez requieren consultar el listado tras perd
 ## Frente C — guardado incierto en Medicina
 
 Los editores de beneficiarias y niñez mantienen la captura y bloquean el reenvío si falta la confirmación de guardado o la API informa un resultado incierto. La regresión en el editor de beneficiarias simuló ambos códigos y una recarga fallida antes de recuperar la versión vigente. Se comprobó que salió una sola escritura. Pasaron 13 pruebas dirigidas y el chequeo de tipos. La prueba de interfaz usó una API simulada.
+
+## Captura y confirmación de Medicina en Docker — 2026-12-09
+
+- Una cuenta médica asignada creó por HTTP borradores de mujer, adolescente y niñez (201). Cada intento de confirmación con detalle incompleto devolvió 400 y la cuenta de Legal recibió 403 al intentar confirmar.
+- Tras guardar el detalle sintético (200), las tres confirmaciones devolvieron 201. PostgreSQL registró el estado CONFIRMADO, la firma de la cuenta médica y la fecha. Los tres registros sintéticos permanecen en el laboratorio. Falta ejecutar el recorrido de captura desde el navegador.
+
+## Historiales de Medicina en Docker — 2026-12-09
+
+- `test/medicina-neon.integration.cjs` admite `NH_MEDICINA_DOCKER_TEST_URL_FILE` con una URL privada limitada a `127.0.0.1:5434/nh_frente_c_demo`. Usa SYN-FI-002 confirmado con niñez vinculada. Se conserva el modo aislado de Neon y la omisión sin configuración.
+- Dos ejecuciones aprobaron cursor, separación de la variante infantil, edad e identidad históricas, detalle clínico y capturista para las variantes de mujer, adolescente y niñez. Después de revertir cada transacción, PostgreSQL no conservó sus cabeceras ni detalles. La cobertura pasa por servicio y repositorio.
 
 ## Frente C — listados de Medicina compatibles con Neon
 
@@ -519,19 +694,19 @@ Cotejo de Swagger local del 2026-12-09. La tabla contiene 101 combinaciones úni
 | GET `/v1/legal/derivaciones-internas/destinos` | LegalController.destinosInternos | gestionar:referencias | **200.** Verificar el catálogo de destinos con `gestionar:referencias` y denegación sin capacidad. |
 | POST `/v1/legal/beneficiarias/:id/derivaciones-internas` | LegalController.derivar | gestionar:referencias, área Legal y caso propio o asignado | **201.** Derivar desde Legal un caso propio o asignado a un destino permitido. Comparar destino inválido y caso ajeno. Verificar vínculo y actor de sesión. |
 | GET `/v1/beneficiarias/:id/ficha-inicial/narrativas` | FichaInicialController.consultarNarrativas | Sesión, capacidad, referencia y asignación del área. Dirección con consulta de expediente completo | **200.** Comprobar proyección por sección con capacidad, referencia y asignación coincidentes, el alcance de Dirección y los controles de ámbito. |
-| GET `/v1/albergue/estancias` | AlbergueController.listarEstancias | Denegada por defecto | **Cierre.** Listar con una estancia vigente y una egresada. |
+| GET `/v1/albergue/estancias` | AlbergueController.listarEstancias | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
 | POST `/v1/albergue/estancias` | AlbergueController.crearEstancia | Denegada por defecto | **Cierre.** Intentar crear una estancia para una beneficiaria elegible. |
-| POST `/v1/albergue/estancias/buscar` | AlbergueController.buscarEstancias | Denegada por defecto | **Cierre.** Buscar una estancia existente con el filtro del contrato. |
-| GET `/v1/albergue/estancias/:id` | AlbergueController.obtenerEstancia | Denegada por defecto | **Cierre.** Consultar una estancia existente por ID. |
+| POST `/v1/albergue/estancias/buscar` | AlbergueController.buscarEstancias | gestionar:estancias_albergue | **201** con Coordinación en Docker local. |
+| GET `/v1/albergue/estancias/:id` | AlbergueController.obtenerEstancia | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
 | POST `/v1/albergue/estancias/:id/salidas-temporales` | AlbergueController.registrarSalidaTemporal | Denegada por defecto | **Cierre.** Intentar registrar una salida de una estancia abierta. |
 | POST `/v1/albergue/estancias/:id/retornos` | AlbergueController.registrarRetorno | Denegada por defecto | **Cierre.** Intentar registrar el retorno de una estancia con salida temporal. |
 | POST `/v1/albergue/estancias/:id/egreso` | AlbergueController.registrarEgreso | confirmar_egreso:estancias_albergue, asignación vigente y estancia abierta sin salida temporal | **201.** Coordinación asignada egresa una estancia abierta sin salida pendiente. Repetir con personal asignado, coordinación sin asignación vigente y estancia con salida pendiente. Comprobar actor y evento único. |
 | POST `/v1/albergue/estancias/:id/nacimientos` | AlbergueController.registrarNacimiento | Denegada por defecto | **Cierre.** Intentar registrar un nacimiento en una estancia de prueba. |
-| GET `/v1/albergue/resumen` | AlbergueController.obtenerResumen | Denegada por defecto | **Cierre.** Consultar el resumen con datos sintéticos de distintos estados. |
-| GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | Denegada por defecto | **Cierre.** Consultar salidas pendientes con una salida abierta. |
-| GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | Denegada por defecto | **Cierre.** Consultar movimientos con una estancia que tenga eventos. |
+| GET `/v1/albergue/resumen` | AlbergueController.obtenerResumen | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
+| GET `/v1/albergue/salidas-temporales/pendientes` | AlbergueController.listarSalidasPendientes | gestionar:movimientos_albergue | **200** con Coordinación en Docker local. |
+| GET `/v1/albergue/movimientos` | AlbergueController.listarMovimientos | gestionar:movimientos_albergue | **200** con Coordinación en Docker local. |
 | GET `/v1/albergue/estados` | AlbergueController.listarEstados | Denegada por defecto | **Cierre.** Consultar el catálogo de estados. |
-| GET `/v1/albergue/historial` | AlbergueController.historial | Denegada por defecto | **Cierre.** Consultar el historial con eventos existentes. |
+| GET `/v1/albergue/historial` | AlbergueController.historial | gestionar:estancias_albergue | **200** con Coordinación en Docker local. |
 | GET `/v1/beneficiarias` | BeneficiariasController.listar | consultar:perfil_compartido | **200.** Con capacidad de perfil compartido, paginar y comparar total y proyección básica. Sin sesión, 401 ya comprobado mediante `denegacion_por_defecto`. |
 | POST `/v1/beneficiarias/buscar-coincidencias` | BeneficiariasController.buscarCoincidencias | consultar:perfil_compartido | **201.** Buscar coincidencia con los criterios admitidos, incluido un CUI ficticio completo. Probar ausencia de coincidencia y validar la proyección. |
 | GET `/v1/beneficiarias/:id` | BeneficiariasController.consultar | consultar:perfil_compartido | **200.** Comparar perfil básico y ausencia de campos restringidos. El 200 de Secretaría ya se comprobó mediante `admision_lectura`. |
@@ -942,3 +1117,9 @@ Límite: estas pruebas no acreditan el estado de Neon/producción ni protegen
 consumidores externos no presentes en el repositorio. El responsable debe cotejar
 su historial y respaldar antes de aplicar 024. No se promete disponibilidad
 productiva de permisos/almacenamiento pendientes ni se fusiona automáticamente.
+
+## Descarga PDF desde React — 2026-12-09
+
+- La prueba documental confirma que la versión vigente se descarga mediante un `Blob` y que la interfaz dispara el enlace de descarga con el identificador correspondiente. No realiza una descarga real en Chrome ni valida el bucket institucional.
+- `pnpm --dir frontend run check` pasó después de agregar los casos de nueva versión y descarga: TypeScript, 49 archivos de pruebas aprobados y 3 omitidos; 324 pruebas aprobadas y 3 omitidas; compilación de Vite correcta. El backend/inventario ya habían pasado en `pnpm check` anterior al cambio de pruebas.
+- Commit de la prueba: `8f5130b`.

@@ -28,6 +28,70 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-11 — Integración de main y validación de campos de Psicología
+
+- Alcance: se integró `origin/main` a `refactorizacion/modulos-atencion` y se protegieron las altas/ediciones de Psicología de mujeres contra dos campos cuyas columnas retiró 041. Se devuelve validación por campo antes del SQL de detalle; no se altera su regla ni se finge persistencia.
+- Decisiones: D-28 permanece pendiente para acordar la fuente y persistencia de los conteos familiares.
+- Verificación: `pnpm run check` aprobado; prueba dirigida del validador/repositorio, 2 suites/6 pruebas aprobadas. Sin escrituras en Neon. Ver `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Push previsto: `origin/refactorizacion/modulos-atencion`.
+- Pendientes: habilitar el guardado de esos campos tras resolver D-28 y completar confirmación de Psicología.
+
+### 2026-12-10 — Regresión PostgreSQL local de Frente C
+
+- Alcance: se registró la regresión del arnés de esquema consolidado y las suites locales de Medicina, Albergue y responsables de Guardería.
+- Decisiones: ninguna nueva; no se aplicaron cambios de esquema ni se modificó Neon.
+- Verificación: `node --test test/admision-consolidada.integration.cjs` (4/4); pruebas PostgreSQL reversibles de Medicina, Albergue y responsables de Guardería en `nh_frente_c_demo` (3/3). Ver `VERIFICACION_CALIDAD.md` para cobertura y límites.
+- Rama: `refactorizacion/modulos-atencion`. Push previsto: `origin/refactorizacion/modulos-atencion`.
+- Pendientes: HTTP de escritura autenticado de Legal, recorrido integrado React/API y autorización completa por rol.
+
+### 2026-12-10 — Verificación del listado compartido de Psicología
+
+- Alcance: se verificó la consulta SQL autorizada de `PSICOLOGIA_MUJER` con dos registros sintéticos y área derivada del tipo; se separó el pendiente de D-28 del problema de columna retirada.
+- Decisiones: D-28 y D-25 siguen pendientes para fotografía histórica e integración de interfaz/permisos.
+- Verificación: lectura de repositorio en `nh_frente_c_demo`, Docker local, sin escritura ni `42703`; ver `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Push: pendiente a `origin/refactorizacion/modulos-atencion`.
+- Pendientes: recorrido React/HTTP por rol y resolución D-28.
+
+### 2026-12-10 — Proyección vigente de áreas en Legal
+
+- Alcance: listados y detalle de referencias Legal derivan `areaId` desde el catálogo vigente; la suite ORM registra `TipoFormularioEntity` y se documenta el bloqueo de autenticación de su montaje HTTP.
+- Decisiones: ninguna nueva; D-25 y la política de sesión de B permanecen vigentes.
+- Verificación: `pnpm run build:api` y `pnpm test` aprobados (43 suites, 216 pruebas; 3 suites y 8 pruebas omitidas). Lecturas TypeORM sin escritura en Docker: Legal 5 fichas/3 referencias, Social 5 fichas. La suite Legal HTTP recibe 401 sin sesión y no acredita los casos funcionales.
+- Rama: `refactorizacion/modulos-atencion`. Push: pendiente a `origin/refactorizacion/modulos-atencion`.
+- Pendientes: integrar una sesión válida de prueba con B y repetir el recorrido de Legal.
+
+### 2026-12-10 — Verificación integrada de Frente C
+
+- Alcance: se ejecutó el control integrado en `refactorizacion/modulos-atencion` tras integrar los cambios remotos.
+- Decisiones: ninguna nueva; D-25 y las demás dependencias institucionales permanecen abiertas.
+- Verificación: `pnpm run check` aprobó inventario (55 migraciones, 5 pruebas), typecheck, backend (43 suites/216 pruebas), frontend (49 archivos/324 pruebas) y builds API/web. BD `NO_VERIFICADO`; no se ejecutaron escrituras.
+- Rama: `refactorizacion/modulos-atencion`. Push: la rama ya está publicada; este registro queda como cambio local pendiente de publicación en `origin/refactorizacion/modulos-atencion`.
+- Pendientes: E2E con datos sintéticos en Docker, permisos efectivos y compatibilidad persistida por módulo.
+
+### 2026-12-10 — Sincronización previa al push de Frente C
+
+- Alcance: se incorporaron los commits remotos `f81726a` y `608612d` en la rama local mediante el merge `ce89edf`; se resolvió el conflicto de `INTEGRACION_MODULOS.md` preservando los contratos y pendientes de ambos lados.
+- Decisiones: se mantienen D-25 y D-28–D-33 pendientes según el alcance documentado; sin cambios de código ni base de datos.
+- Verificación: referencias remotas actualizadas, conflicto resuelto y `git diff --check` aprobado. No se ejecutaron pruebas de aplicación para esta integración documental.
+- Rama: `refactorizacion/modulos-atencion`. Push: pendiente a `origin/refactorizacion/modulos-atencion`.
+- Pendientes: confirmar estado limpio y publicar sin force-push.
+
+### 2026-12-09 — Actualización del tablero del Frente C
+
+- Alcance: se vinculó en `PLANES_TECNICOS.md` la corrección parcial de cabeceras ORM con el commit `3c44876` y la evidencia existente; las tareas integrales permanecen abiertas.
+- Decisiones: D-25, D-32 y D-33 continúan pendientes; no se modifica esquema ni contrato compartido.
+- Verificación: `git diff --check` aprobado.
+- Rama: `refactorizacion/modulos-atencion`. Push: no realizado. Destino eventual `origin/refactorizacion/modulos-atencion`.
+- Pendientes: el detalle está en el tablero y `VERIFICACION_CALIDAD.md`.
+
+### 2026-12-09 — Compatibilidad ORM y fixtures del Frente C
+
+- Alcance: la entidad y lecturas TypeORM de Legal, Social y Guardería derivan el área desde `tipo_formulario`; se alinean sus altas con las columnas vigentes y no se copia identidad del perfil mientras D-33 siga pendiente. Se actualizan fixtures locales de Legal, Social y registros de área para las migraciones consolidadas.
+- Decisiones: D-25 y D-33 quedan pendientes; no se cambió el contrato público de Evolución ni se inventó la fuente de identidad.
+- Verificación: `pnpm check` aprobado (55 migraciones inventariadas, 5 pruebas de migración, 43 suites/216 pruebas API, 49 archivos/324 pruebas web, compilaciones API/web). PostgreSQL 16 Docker efímero cargó las fixtures de Legal (1 formulario), Social (9 entradas) y registros de área; lecturas ORM de Legal/Social/Guardería se comprobaron sólo en lectura. La suite HTTP de áreas aún devuelve 401 porque sus pruebas no aportan sesión tras integrar Seguridad; no se declara E2E aprobada.
+- Rama: `refactorizacion/modulos-atencion`. Push: no realizado. Destino eventual `origin/refactorizacion/modulos-atencion`.
+- Pendientes: contrato y autorización de Evolución con A/B; fotografía histórica de identidad con A; catálogo clínico D-32 con B; no se modificó Neon.
+
 ### 2026-12-09 — Integración de main en módulos de atención
 
 - Alcance: fusión de `origin/main` en `27b6450`. Incorpora Admisión y Seguridad y concilia 21 archivos en conflicto. Conserva la identidad histórica de Medicina, la recuperación ante respuestas inciertas y la validación de contexto infantil de Guardería. Integra paginación, firma por cuenta y autorización y auditoría de `main`.
@@ -285,3 +349,24 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
   pruebas de rutas y reportes aprobadas.
 - Rama y publicación: `feat/reportes-institucionales`; trabajo local, sin
   commit ni push solicitado.
+
+## 2026-12-09 — Contexto profesional y error del catálogo clínico
+
+- Alcance: Medicina y Psicología toman `employeeId` de la sesión autenticada; ante error en el catálogo, muestran el motivo/reintento y bloquean el alta sin afectar la consulta de fichas existentes. No se cambió API, guard, permiso ni matriz institucional. La política de `GET /tipos-formulario` queda pendiente en D-32.
+- Verificación: `pnpm check` completo; manifiesto 55 válido y 5 pruebas de inventario aprobadas; API 43 suites/216 aprobadas y 8 omitidas; web 49 archivos/322 aprobadas y 3 omitidas; compilaciones API y web aprobadas. Las 4 suites clínicas dirigidas pasaron 25 pruebas.
+- Commits: código `c36630f`; documentación de evidencia y dependencia registrada en el commit que acompaña este cambio.
+- Rama y destino: `refactorizacion/modulos-atencion`; commits locales para revisión del Frente C, sin push ni fusión.
+
+## 2026-12-09 — Prueba UI de nueva versión documental
+
+- Alcance: prueba de React que verifica el multipart de una segunda versión, con archivo, motivo, ficha y documento anterior. No sustituye la prueba real de Chrome ni decide almacenamiento institucional.
+- Verificación: suite `DocumentsPage.test.tsx`, 20 pruebas aprobadas; `git diff --check` limpio.
+- Commit: `ac6e8e1`.
+- Rama y destino: `refactorizacion/modulos-atencion`; cambio local para revisión, sin push ni fusión.
+
+## 2026-12-09 — Prueba UI de descarga documental
+
+- Alcance: se verifica la transformación del PDF a `Blob` y la descarga por enlace del navegador. No se presenta como recorrido E2E de Chrome ni como prueba de almacenamiento institucional.
+- Verificación: `pnpm --dir frontend run check`; TypeScript y build correctos, 324 pruebas aprobadas, 3 omitidas; suite de Documentos 21 aprobadas.
+- Commit: `8f5130b`.
+- Rama y destino: `refactorizacion/modulos-atencion`; cambio local para revisión, sin push ni fusión.

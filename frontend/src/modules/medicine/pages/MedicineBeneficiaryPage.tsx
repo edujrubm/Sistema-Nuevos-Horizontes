@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+
+import { useAuth } from "@/modules/auth/AuthContext";
 import {
   useInfiniteQuery,
   useMutation,
@@ -320,9 +322,7 @@ export function MedicineBeneficiaryPage() {
 
   const draftStateCode =
     typesQuery.data?.estados.codigos.borrador ?? "BORRADOR";
-  const professionalId = import.meta.env.DEV
-    ? import.meta.env.VITE_DEV_PROFESSIONAL_ID
-    : undefined;
+  const professionalId = useAuth().session?.user.employeeId;
 
   if (selectedFormId) {
     return (
@@ -377,6 +377,24 @@ export function MedicineBeneficiaryPage() {
         </div>
       )}
 
+      {typesQuery.isError && (
+        <div className="alert error" role="alert">
+          <strong>No fue posible cargar las variantes de Medicina.</strong>
+          <span>
+            {apiMessage(typesQuery.error) ??
+              "Revisa la conexión o el acceso al catálogo y reintenta."}
+          </span>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={typesQuery.isFetching}
+            onClick={() => void typesQuery.refetch()}
+          >
+            Reintentar catálogo
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={medicineTypes}
@@ -404,8 +422,16 @@ export function MedicineBeneficiaryPage() {
           hasMore={formsQuery.hasNextPage}
           loadingMore={formsQuery.isFetchingNextPage}
           onLoadMore={() => void formsQuery.fetchNextPage()}
-          createDisabled={createUncertain || (!typesQuery.isLoading && medicineTypes.length === 0)}
-          createDisabledReason="El catálogo no publicó variantes médicas para beneficiarias."
+          createDisabled={
+            createUncertain ||
+            typesQuery.isError ||
+            (!typesQuery.isLoading && medicineTypes.length === 0)
+          }
+          createDisabledReason={
+            typesQuery.isError
+              ? "No se pudo consultar el catálogo de Medicina."
+              : "El catálogo de Medicina no está listo para crear fichas."
+          }
           onOpen={(form) => setSelectedFormId(form.id)}
           onPrepareDiscard={() => discardMutation.reset()}
           onDiscard={async (form, reason) => {

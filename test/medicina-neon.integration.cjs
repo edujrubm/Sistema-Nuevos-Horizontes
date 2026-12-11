@@ -9,7 +9,8 @@ const {
   MedicinaService,
 } = require("../dist/modules/formularios/medicina/medicina.service");
 
-const archivoConexion = process.env.NH_MEDICINA_TEST_URL_FILE;
+const archivoDocker = process.env.NH_MEDICINA_DOCKER_TEST_URL_FILE;
+const archivoConexion = archivoDocker || process.env.NH_MEDICINA_TEST_URL_FILE;
 
 test("Medicina: historia de beneficiarias y niñez con cursor y datos históricos", {
   skip: !archivoConexion,
@@ -17,16 +18,23 @@ test("Medicina: historia de beneficiarias y niñez con cursor y datos histórico
 }, async (context) => {
   const url = new URL(readFileSync(archivoConexion, "utf8").trim());
   assert.equal(url.protocol, "postgresql:");
-  assert.equal(url.pathname, "/nh_validacion_aislada");
-  assert.ok(url.hostname.endsWith(".neon.tech"));
-  url.searchParams.set("sslmode", "verify-full");
+  const baseEsperada = archivoDocker ? "nh_frente_c_demo" : "nh_validacion_aislada";
+  assert.equal(url.pathname, `/${baseEsperada}`);
+  if (archivoDocker) {
+    assert.equal(url.hostname, "127.0.0.1");
+    assert.equal(url.port, "5434");
+    url.searchParams.set("sslmode", "disable");
+  } else {
+    assert.ok(url.hostname.endsWith(".neon.tech"));
+    url.searchParams.set("sslmode", "verify-full");
+  }
   const db = new Client({ connectionString: url.toString(), statement_timeout: 10000 });
   await db.connect();
   context.after(() => db.end());
 
   const query = async (sql, args) => (await db.query(sql, args)).rows;
   const [base] = await query("SELECT current_database() AS nombre");
-  assert.equal(base.nombre, "nh_validacion_aislada");
+  assert.equal(base.nombre, baseEsperada);
 
   const ids = [];
   await db.query("BEGIN");
@@ -43,8 +51,9 @@ test("Medicina: historia de beneficiarias y niñez con cursor y datos histórico
        FROM new_horizons.ficha_atencion f
        JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id
        JOIN new_horizons.nino n ON n.expediente_id=e.id_expediente
-       WHERE f.correlativo='SYN-FI-004' AND f.estado='CONFIRMADA'
+       WHERE f.correlativo=$1 AND f.estado='CONFIRMADA'
        ORDER BY n.nino_id LIMIT 1`,
+      [archivoDocker ? "SYN-FI-002" : "SYN-FI-004"],
     );
     assert.ok(actor && caso, "El laboratorio debe tener la cuenta y el caso sintéticos");
     await query(

@@ -27,6 +27,7 @@ import { FichaGuarderia } from "../entities/ficha-guarderia.entity";
 import { validarDetalleGuarderia } from "../validation/validar-detalle-guarderia";
 
 type FilaGuarderia = FormularioAreaEntity & {
+  tipoFormulario: TipoFormularioEntity;
   detalleGuarderia: FichaGuarderia;
   areaGuarderia: AreaFormularioEntity;
 };
@@ -51,6 +52,12 @@ export class GuarderiaFormRepository implements FormularioAdapter {
       .getRepository(FormularioAreaEntity)
       .createQueryBuilder("formulario")
       .innerJoinAndMapOne(
+        "formulario.tipoFormulario",
+        TipoFormularioEntity,
+        "tipoFormulario",
+        "tipoFormulario.codigo = formulario.tipo",
+      )
+      .innerJoinAndMapOne(
         "formulario.detalleGuarderia",
         FichaGuarderia,
         "detalle",
@@ -60,7 +67,7 @@ export class GuarderiaFormRepository implements FormularioAdapter {
         "formulario.areaGuarderia",
         AreaFormularioEntity,
         "area",
-        "area.id = formulario.areaId",
+        "area.id = tipoFormulario.areaId",
       )
       .where("formulario.tipo = :tipo", { tipo: "GUARDERIA" });
   }
@@ -71,7 +78,7 @@ export class GuarderiaFormRepository implements FormularioAdapter {
       id: fila.id,
       expedienteId: fila.expedienteId,
       ninoId: fila.ninoId,
-      areaId: fila.areaId,
+      areaId: fila.tipoFormulario.areaId,
       area: fila.areaGuarderia.nombre,
       tipo: "GUARDERIA",
       estado: fila.estadoCodigo,
@@ -112,7 +119,7 @@ export class GuarderiaFormRepository implements FormularioAdapter {
       if (filtro.cursor)
         consulta.andWhere("formulario.id > :cursor", { cursor: filtro.cursor });
       if (filtro.areaId)
-        consulta.andWhere("formulario.areaId = :areaId", {
+        consulta.andWhere("tipoFormulario.areaId = :areaId", {
           areaId: filtro.areaId,
         });
       const filas = (await consulta
@@ -156,19 +163,11 @@ export class GuarderiaFormRepository implements FormularioAdapter {
       const cabecera = await manager.getRepository(FormularioAreaEntity).save({
         expedienteId: expediente.id,
         ninoId: persona.id,
-        areaId: tipo.areaId,
         tipo: "GUARDERIA",
         estadoCodigo: estados.borrador,
         fechaAtencion: new Date(entrada.fechaAtencion),
         profesionalId: entrada.profesionalId,
         capturadoPor: actor.usuarioId,
-        identidadAlAtender: {
-          tipo: "NINO",
-          id: persona.id,
-          nombre: persona.nombre,
-          cui: persona.cui,
-          fechaNacimiento: persona.fechaNacimiento,
-        },
       });
       await manager
         .getRepository(FichaGuarderia)

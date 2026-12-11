@@ -2,10 +2,7 @@ import { validarDetalleParaConfirmar } from "../../shared/validar-detalle-para-c
 import { Injectable, InternalServerErrorException } from "@nestjs/common";
 import { DataSource, In, MoreThan, Not } from "typeorm";
 
-import {
-  BeneficiariaEntity,
-  ExpedienteEntity,
-} from "../../../beneficiarias";
+import { ExpedienteEntity } from "../../../beneficiarias";
 
 import { ActualizarFormularioDto } from "../../shared/dto/actualizar-formulario.dto";
 import { CrearFormularioDto } from "../../shared/dto/crear-formulario.dto";
@@ -51,7 +48,7 @@ export class LegalFormRepository implements FormularioAdapter {
   ): Promise<FormularioAreaRow | null> {
     const header = await manager
       .getRepository(FormularioAreaEntity)
-      .findOne({ where: { id, tipo: "LEGAL" } });
+      .findOne({ where: { id, tipo: "LEGAL" }, relations: { tipoFormulario: true } });
 
     if (!header) return null;
 
@@ -61,7 +58,7 @@ export class LegalFormRepository implements FormularioAdapter {
 
     const area = await manager
       .getRepository(AreaFormularioEntity)
-      .findOne({ where: { id: header.areaId } });
+      .findOne({ where: { id: header.tipoFormulario.areaId } });
 
     if (!detail || !area) return null;
 
@@ -71,7 +68,7 @@ export class LegalFormRepository implements FormularioAdapter {
       id: header.id,
       expedienteId: header.expedienteId,
       ninoId: header.ninoId,
-      areaId: header.areaId,
+      areaId: header.tipoFormulario.areaId,
       area: area.nombre,
       tipo: "LEGAL",
       estado: header.estadoCodigo,
@@ -115,9 +112,10 @@ export class LegalFormRepository implements FormularioAdapter {
               ? { id: MoreThan(filter.cursor) }
               : {}),
             ...(filter.areaId
-              ? { areaId: filter.areaId }
+              ? { tipoFormulario: { areaId: filter.areaId } }
               : {}),
           },
+          relations: { tipoFormulario: true },
           order: { id: "ASC" },
           take: filter.limite + 1,
         });
@@ -131,7 +129,7 @@ export class LegalFormRepository implements FormularioAdapter {
       });
 
       const areaIds = [
-        ...new Set(headers.map((header) => header.areaId)),
+        ...new Set(headers.map((header) => header.tipoFormulario.areaId)),
       ];
 
       const areas = await manager
@@ -155,7 +153,8 @@ export class LegalFormRepository implements FormularioAdapter {
 
       return headers.map((header): FormularioAreaRow => {
         const detalle = detallesPorId.get(header.id);
-        const area = areasPorId.get(header.areaId);
+        const areaId = header.tipoFormulario.areaId;
+        const area = areasPorId.get(areaId);
 
         if (!detalle || !area) {
           throw new InternalServerErrorException(
@@ -172,7 +171,7 @@ export class LegalFormRepository implements FormularioAdapter {
           id: header.id,
           expedienteId: header.expedienteId,
           ninoId: header.ninoId,
-          areaId: header.areaId,
+          areaId,
           area: area.nombre,
           tipo: "LEGAL",
           estado: header.estadoCodigo,
@@ -241,29 +240,15 @@ export class LegalFormRepository implements FormularioAdapter {
         return result("PROFESIONAL_NO_ENCONTRADO");
       }
 
-      const person = await manager
-        .getRepository(BeneficiariaEntity)
-        .findOneOrFail({
-          where: { id: beneficiaryId },
-        });
-
       const header = await manager
         .getRepository(FormularioAreaEntity)
         .save({
           expedienteId: record.id,
-          areaId: type.areaId,
           tipo: "LEGAL",
           estadoCodigo: states.borrador,
           fechaAtencion: new Date(input.fechaAtencion),
           profesionalId: input.profesionalId,
           capturadoPor: actor.usuarioId,
-          identidadAlAtender: {
-            tipo: "BENEFICIARIA",
-            id: beneficiaryId,
-            nombre: person.nombre,
-            cui: person.cui,
-            fechaNacimiento: person.fechaNacimiento,
-          },
         });
 
       await manager.getRepository(FichaLegal).save({

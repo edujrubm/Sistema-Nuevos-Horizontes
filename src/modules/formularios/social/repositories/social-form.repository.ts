@@ -2,7 +2,7 @@ import { validarDetalleParaConfirmar } from "../../shared/validar-detalle-para-c
 import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { ErrorApi } from "../../../../common/errors/error-api";
-import { BeneficiariaEntity, ExpedienteEntity } from "../../../beneficiarias";
+import { ExpedienteEntity } from "../../../beneficiarias";
 import type {
   EstadosFormulario, FormularioAdapter, PrepararAuditoriaFormulario,
 } from "../../shared/contracts/formulario-adapter";
@@ -16,7 +16,7 @@ import { TipoFormularioEntity } from "../../shared/entities/tipo-formulario.enti
 import { FichaSocial } from "../entities/ficha-social.entity";
 import { validarDetalleSocial } from "../validation/validar-detalle-social";
 
-type FilaSocial = FormularioAreaEntity & { detalleSocial: FichaSocial; areaSocial: AreaFormularioEntity };
+type FilaSocial = FormularioAreaEntity & { tipoFormulario: TipoFormularioEntity; detalleSocial: FichaSocial; areaSocial: AreaFormularioEntity };
 const resultado = (estado: string, formulario: FormularioAreaRow | null = null) => ({ estado, formulario });
 
 /** Adaptador específico: el motor común conserva HTTP y Social su persistencia. */
@@ -30,8 +30,9 @@ export class SocialFormRepository implements FormularioAdapter {
 
   private consulta(manager: EntityManager) {
     return manager.getRepository(FormularioAreaEntity).createQueryBuilder("formulario")
+      .innerJoinAndMapOne("formulario.tipoFormulario", TipoFormularioEntity, "tipoFormulario", "tipoFormulario.codigo = formulario.tipo")
       .innerJoinAndMapOne("formulario.detalleSocial", FichaSocial, "detalle", "detalle.formularioId = formulario.id")
-      .innerJoinAndMapOne("formulario.areaSocial", AreaFormularioEntity, "area", "area.id = formulario.areaId")
+      .innerJoinAndMapOne("formulario.areaSocial", AreaFormularioEntity, "area", "area.id = tipoFormulario.areaId")
       .where("formulario.tipo = :tipo", { tipo: "SOCIAL" });
   }
 
@@ -39,7 +40,7 @@ export class SocialFormRepository implements FormularioAdapter {
     const { formularioId: _id, ...detalle } = fila.detalleSocial;
     return {
       id: fila.id, expedienteId: fila.expedienteId, ninoId: fila.ninoId,
-      areaId: fila.areaId, area: fila.areaSocial.nombre, tipo: "SOCIAL",
+      areaId: fila.tipoFormulario.areaId, area: fila.areaSocial.nombre, tipo: "SOCIAL",
       estado: fila.estadoCodigo, fechaAtencion: fila.fechaAtencion,
       profesionalId: fila.profesionalId, capturadoPor: fila.capturadoPor,
       creadoEn: fila.creadoEn, actualizadoEn: fila.actualizadoEn,
@@ -61,7 +62,7 @@ export class SocialFormRepository implements FormularioAdapter {
         .andWhere("formulario.expedienteId = :expedienteId", { expedienteId: expediente.id })
         .andWhere("formulario.estadoCodigo <> :descartado", { descartado });
       if (filtro.cursor) consulta.andWhere("formulario.id > :cursor", { cursor: filtro.cursor });
-      if (filtro.areaId) consulta.andWhere("formulario.areaId = :areaId", { areaId: filtro.areaId });
+      if (filtro.areaId) consulta.andWhere("tipoFormulario.areaId = :areaId", { areaId: filtro.areaId });
       const filas = await consulta.orderBy("formulario.id", "ASC").take(filtro.limite + 1).getMany() as FilaSocial[];
       return filas.map(fila => this.presentar(fila));
     });
@@ -79,15 +80,10 @@ export class SocialFormRepository implements FormularioAdapter {
       if (!expediente) return resultado("SIN_EXPEDIENTE");
       if (!await this.profesionalExiste(manager, entrada.profesionalId)) return resultado("PROFESIONAL_NO_ENCONTRADO");
       await this.validarCoordinacion(manager, detalle);
-      const persona = await manager.getRepository(BeneficiariaEntity).findOneOrFail({ where: { id: beneficiariaId } });
       const cabecera = await manager.getRepository(FormularioAreaEntity).save({
-        expedienteId: expediente.id, areaId: tipo.areaId, tipo: "SOCIAL",
+        expedienteId: expediente.id, tipo: "SOCIAL",
         estadoCodigo: estados.borrador, fechaAtencion: new Date(entrada.fechaAtencion),
         profesionalId: entrada.profesionalId, capturadoPor: actor.usuarioId,
-        identidadAlAtender: {
-          tipo: "BENEFICIARIA", id: beneficiariaId, nombre: persona.nombre,
-          cui: persona.cui, fechaNacimiento: persona.fechaNacimiento,
-        },
       });
       await manager.getRepository(FichaSocial).save({ ...detalle, formularioId: cabecera.id });
       return resultado("CREADO", await this.get(cabecera.id, manager));

@@ -195,31 +195,13 @@ async changeReference(
         },
   ]);
 }
-        // PostgreSQL define la edad civil a la fecha de atención en Guatemala.
-        const identity = await manager
-          .getRepository(BeneficiariaEntity)
-          .createQueryBuilder("beneficiary")
-          .select("beneficiary.nombre", "nombre")
-          .addSelect("beneficiary.cui", "cui")
-          .addSelect("beneficiary.fechaNacimiento", "fecha_nac")
-          .addSelect(
-            "CAST(extract(year FROM age(CAST(CAST(:attentionDate AS timestamptz) AT TIME ZONE 'America/Guatemala' AS date), beneficiary.fechaNacimiento)) AS integer)",
-            "edad_a_la_atencion",
-          )
-          .where("beneficiary.id = :id", {
-            id: beneficiaryId,
-            attentionDate: input.fechaAtencion,
-          })
-          .getRawOne();
         const header = await manager.getRepository(FormularioAreaEntity).save({
           expedienteId: record.id,
-          areaId: type.areaId,
           tipo: "REFERENCIA_LEGAL",
           estadoCodigo: draftState,
           fechaAtencion: new Date(input.fechaAtencion),
           profesionalId: input.profesionalId,
           capturadoPor: actor,
-          identidadAlAtender: identity,
         });
         // Persiste únicamente los campos propios de la referencia.
         await manager.getRepository(ReferenciaLegal).save({
@@ -240,7 +222,10 @@ async changeReference(
   private async readReference(manager: EntityManager, id: string) {
     const header = await manager
       .getRepository(FormularioAreaEntity)
-      .findOne({ where: { id, tipo: "REFERENCIA_LEGAL" } });
+      .findOne({
+        where: { id, tipo: "REFERENCIA_LEGAL" },
+        relations: { tipoFormulario: true },
+      });
     if (!header) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
     const detail = await manager
       .getRepository(ReferenciaLegal)
@@ -250,7 +235,13 @@ async changeReference(
       .findOne({ where: { id: header.expedienteId } });
     if (!detail || !record) throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
     const { formularioId: _id, ...detalle } = detail;
-    return { ...header, beneficiariaId: record.beneficiariaId, detalle };
+    const { tipoFormulario, ...cabecera } = header;
+    return {
+      ...cabecera,
+      areaId: tipoFormulario.areaId,
+      beneficiariaId: record.beneficiariaId,
+      detalle,
+    };
   }
 
   /** La consulta individual excluye cualquier otro tipo de ficha. */
@@ -279,6 +270,12 @@ async changeReference(
         .getRepository(FormularioAreaEntity)
         .createQueryBuilder("form")
         .innerJoinAndMapOne(
+          "form.tipoFormulario",
+          TipoFormularioEntity,
+          "tipoFormulario",
+          "tipoFormulario.codigo = form.tipo",
+        )
+        .innerJoinAndMapOne(
           "form.detalle",
           detailEntity,
           "detail",
@@ -296,11 +293,12 @@ async changeReference(
       const [rows, total] = await forms.getManyAndCount();
       return {
         datos: rows.map((row) => {
-          const { detalle, ...header } = row as FormularioAreaEntity & {
+          const { detalle, tipoFormulario, ...header } = row as FormularioAreaEntity & {
             detalle: FichaLegal | ReferenciaLegal;
+            tipoFormulario: TipoFormularioEntity;
           };
           const { formularioId: _id, ...detail } = detalle;
-          return { ...header, detalle: detail };
+          return { ...header, areaId: tipoFormulario.areaId, detalle: detail };
         }),
         pagina: page,
         limite: limit,

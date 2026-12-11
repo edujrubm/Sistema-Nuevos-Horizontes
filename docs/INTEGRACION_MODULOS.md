@@ -90,12 +90,21 @@ D-31 confirma búsqueda de madre por nombre o DPI/CUI, alta y consulta de Ficha 
 | Dependencia | Trabajo pendiente |
 | --- | --- |
 | A · Admisión | Verificar `buscar-coincidencias` en el recorrido de ingreso de Albergue. Publicar el contexto de beneficiaria, expediente, niñez e identidad histórica. Validar la inscripción de Guardería con ese contexto y acordar la captura de paternidad sin nombre y la corrección de una identidad compartida (D-30). |
-| A y C · Modelo clínico | Acordar la proyección de la fotografía histórica de hijas e hijos para Psicología de mujeres (D-28). |
-| B · Seguridad | Verificar permisos reales por operación, área, expediente, asignación, campos y vigencia. Incluye estancia asignada en Albergue, datos clínicos de Medicina y Psicología, representantes de Guardería, consulta y descarga independientes de PDF, y revisiones de Evolución. Completar las pruebas por rol y URL directa una vez publicado el contrato D-25. |
-| A, B y C · Contratos | Recuperar el resumen de Social con alcance efectivo. Acordar la transición de `formularioId` y el alcance de Guardería para Documentos (D-29). Alinear las rutas públicas de Evolución con el origen por expediente y área, el actor autenticado y la acción vigente. Coordinar el mapeo compartido de formularios para conservar los contratos de Legal, Guardería y las demás áreas. |
+| A y C · Modelo clínico | Acordar la proyección de la fotografía histórica de hijas e hijos para Psicología de mujeres (D-28) y la fuente/captura de identidad histórica en formularios de área (D-33). |
+| B · Seguridad | Verificar permisos reales por operación, área, expediente, asignación, campos y vigencia. Incluye estancia asignada en Albergue, datos clínicos de Medicina y Psicología, representantes de Guardería, consulta y descarga independientes de PDF, revisiones de Evolución y la política de `GET /v1/tipos-formulario` (D-32). Completar las pruebas por rol y URL directa una vez publicado el contrato D-25. |
+| A, B y C · Contratos | Recuperar el resumen de Social con alcance efectivo. Acordar la transición de `formularioId` y el alcance de Guardería para Documentos (D-29). Resolver D-25: Evolución ya no persiste `formulario_id`; sus rutas aún lo filtran y lo exigen, y consultan también `formulario_area.area_id`, retirada por 042. Alinear las rutas con el origen por expediente/área/sujeto, actor autenticado, acción vigente y permisos de Seguridad. Coordinar el mapeo compartido de formularios para conservar los contratos de Legal, Guardería y las demás áreas. |
 | B y C · Correcciones | Integrar solicitudes, resolución, vigencia, revocación y auditoría transaccional de autorizaciones personales, restringidas al registro y expediente correspondientes. |
 | E · Operación | Definir y probar almacenamiento privado, enlaces temporales y recuperación de PDF (D-03). Conciliar el historial de 045/046 y sostener los escenarios sintéticos de integración en Neon. |
 | F · Integración | Completar el control integrado después de incorporar A/B, con recorridos desde React hasta Neon y una matriz comprobada de accesos efectivos. |
+
+
+
+#### Campos de confirmación de Psicología
+
+- D-04 remite al documento aprobado de campos. Referencia, antecedentes, historia familiar, criterios diagnósticos, evaluación multiaxial, plan y observaciones se mapean al detalle de ambas variantes. El examen mental tiene doce campos en su entidad propia. Niñez añade el detalle prenatal, psicomotriz, esfínteres, lenguaje, sueño y personalidad. Los seguimientos dependientes de una respuesta se validan sólo cuando la pregunta aplica.
+- La identidad histórica aporta nombre, documento, nacimiento y edad calculada. La vista familiar infantil aporta vínculo e identidad de madre y padre, pero no su edad u ocupación. Queda por acordar la fuente de los datos generales restantes y el alcance de la convivencia declarada.
+- La 041 retiró ambos contadores de hijos de `psicologia_mujer`. La API ahora rechaza esos dos campos con errores `DATOS_INVALIDOS` por campo antes de construir SQL de detalle; D-28 sigue pendiente para acordar su fuente y persistencia. La interfaz conserva temporalmente esos controles y presenta el error devuelto, por lo que esos valores no se pueden guardar hasta resolver el mapeo.
+- Las notas evolutivas no tienen columna en el detalle de Psicología. Acordar con Evolución si la confirmación depende de una nota existente; la firma ya corresponde a la cuenta que confirma. La confirmación permanece cerrada hasta completar este mapeo.
 
 La salida sin persona asignada y el destino del catálogo heredado de Albergue (D-26) requieren una decisión institucional específica.
 

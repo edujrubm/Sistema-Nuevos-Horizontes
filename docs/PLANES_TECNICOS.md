@@ -324,9 +324,15 @@ Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c46
 - [x] Exigir sesión en los controladores propios de Guardería y comprobar 16 rechazos en ocho operaciones. Quedan pendientes los permisos efectivos y las rutas del motor común.
 - [x] Consultar paternidad de Guardería mediante `persona_relacionada`; se verificaron identidad, paginación y cruce de expediente rechazado en Neon aislado. Faltan escrituras y permisos efectivos.
 - [x] Recuperar en backend el resumen de Social con CUI enmascarado. Aún falta habilitar la consulta desde el listado con alcance de expediente confirmado.
-- [ ] Psicología: corregir con los frentes consumidores el listado compartido que falla con `42703` en `formulario_area.area_id` y resolver la proyección de la fotografía histórica en D-28.
+- [x] Psicología: la consulta compartida ya deriva el área desde `tipo_formulario`; repositorio/SQL devolvió dos fichas sintéticas en Docker local sin `42703` (evidencia en `VERIFICACION_CALIDAD.md`, 2026-12-10). La integración React y HTTP por rol sigue pendiente.
+- Psicología, compatibilidad de campos (2026-12-11): alta y edición ahora devuelven `DATOS_INVALIDOS` por campo para los dos contadores que 041 retiró, evitando `42703` y sin persistir parcialmente. D-28 debe resolver su mapeo antes de habilitar su guardado; evidencia unitaria en `VERIFICACION_CALIDAD.md`.
+- [ ] Psicología: resolver con A/B la proyección de la fotografía histórica de hijas e hijos en D-28.
 - [x] Alinear los listados propios de Medicina al esquema con el contrato aprobado en D-27. Consultas de solo lectura en refactor y tres variantes verificadas en laboratorio reversible. Sigue pendiente la autorización efectiva (D-25).
+- Regresión local 2026-12-10: el arnés efímero consolidado aprobó 4/4 escenarios; tres suites PostgreSQL reversibles en `nh_frente_c_demo` aprobaron Medicina, Albergue y responsables de Guardería (3/3). La cobertura y los límites se detallan en `VERIFICACION_CALIDAD.md`; no acredita recorridos HTTP de escritura de Legal ni integración completa React/API.
 - Criterio de avisos: **60 %** al comprobar la compatibilidad en Neon de los flujos propios sin dependencias, **80 %** al verificar los contratos con A/B y los accesos por rol y expediente, **100 %** al aprobar los recorridos completos, la auditoría y el control integrado. Ninguno de esos hitos se acredita todavía.
+
+
+Compatibilidad de cabecera (2026-12-09): la entidad TypeORM y las lecturas ORM de Legal, Social y Guardería usan `tipo_formulario.area_id`; las altas ya no escriben columnas retiradas por 042 ni derivan la fotografía desde el perfil. Fixtures sintéticas de los tres recorridos se alinearon con el manifiesto consolidado. Commit `3c44876`; evidencia en `VERIFICACION_CALIDAD.md` e historial. Esta corrección parcial no marca completa la auditoría de esquema ni los flujos de escritura: D-33 permanece pendiente y la validación autenticada está bloqueada por D-25/D-32.
 
 - Orden de integración: (1) acordar contexto y autorización con A/B; (2) corregir la proyección de identidad y área de formularios; (3) validar las escrituras por módulo; (4) integrar la bitácora, PDF y correcciones por ámbito; (5) comprobar recorridos en navegador por rol. Mientras se acuerdan los contratos pueden continuar pruebas y verificaciones independientes.
 
@@ -340,6 +346,10 @@ Seguimiento del 2026-12-08, rama `refactorizacion/modulos-atencion` sobre `e5c46
 - [ ] Documentos: acceso por área y caso, separación entre lectura y descarga y auditoría; integrar bucket privado y enlaces temporales cuando se definan los detalles de D-03.
 - [ ] Resolver y volver a ejecutar las pruebas fallidas de Legal, Social y Guardería; probar cada módulo con roles permitidos y denegados.
 - Cierre: cada área tiene recorrido propio persistido y auditado, contratos actualizados y pruebas con su matriz de acceso.
+
+Control integrado actualizado (2026-12-10): `pnpm run check` pasó tras la sincronización remota; ver `VERIFICACION_CALIDAD.md`. Esto confirma tipos, pruebas automatizadas y builds, pero no completa C.1 ni verifica persistencia PostgreSQL porque no se ejecutaron recorridos de escritura.
+
+Avance de compatibilidad (2026-12-10): se corrigió la proyección de `areaId` de listados y referencias Legal desde `tipo_formulario`; las lecturas ORM de Legal y Social se comprobaron contra sus datos sintéticos locales. El listado y detalle HTTP de Legal continúan pendientes: la suite vigente no aporta sesión y recibe 401. No se marca C.1 como completada. Evidencia en `VERIFICACION_CALIDAD.md`.
 
 #### Tarea C.1 — Recorridos funcionales de Atención antes de ampliar B.1
 

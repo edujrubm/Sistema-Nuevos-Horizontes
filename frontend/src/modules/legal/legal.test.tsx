@@ -13,7 +13,8 @@ import { legalApi } from "./api/legal-api";
 import { LegalEditorPage } from "./pages/LegalEditorPage";
 import { LegalListPage } from "./pages/LegalListPage";
 import { AppLayout } from "@/app/layouts/AppLayout";
-import { AuthProvider } from "@/modules/auth/AuthContext";
+import * as auth from "@/modules/auth/AuthContext";
+const { AuthProvider } = auth;
 
 const caps: Capacidades = Object.fromEntries(
   Object.keys(soloLectura).map((key) => [key, true]),
@@ -69,6 +70,16 @@ function mount(
   return router;
 }
 describe("Legal: formularios y rutas propias", () => {
+
+  it("habilita la captura con la capacidad efectiva de gestionar fichas legales", () => {
+    vi.spyOn(auth, "useCan").mockImplementation(
+      (accion, recurso) => accion === "gestionar" && recurso === "fichas_legales",
+    );
+    mount("/beneficiarias/100/legal/nueva", false, false, soloLectura);
+    expect(screen.getByRole("textbox", { name: "Demandado" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeInTheDocument();
+  });
+
   it("presenta navegación de Legal sin opciones de admisión", () => {
     const router = createMemoryRouter(
       [

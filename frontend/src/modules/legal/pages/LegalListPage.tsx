@@ -9,6 +9,7 @@ import { legalApi } from "../api/legal-api";
 export function LegalListPage({ reference = false }: { reference?: boolean }) {
   const { beneficiariaId = "" } = useParams();
   const caps = useCapacidades();
+  const puedeGestionarFicha = useCan("gestionar", "fichas_legales");
   const puedeDerivar = useCan("gestionar", "referencias");
   const base =
     "/beneficiarias/" +
@@ -29,8 +30,8 @@ export function LegalListPage({ reference = false }: { reference?: boolean }) {
       }
       open={(id) => base + "/" + id}
       create={base + "/nueva"}
-      canCreate={reference ? caps.crearReferencia : caps.crearFicha}
-      discard={!reference && caps.editarFicha ? legalApi.discard : undefined}
+      canCreate={reference ? caps.crearReferencia : caps.crearFicha || puedeGestionarFicha}
+      discard={!reference && (caps.editarFicha || puedeGestionarFicha) ? legalApi.discard : undefined}
     />
     </>
   );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { FormErrorSummary } from "@/shared/components/forms";
+import { useCan } from "@/modules/auth/AuthContext";
 import { useCapacidades } from "@/app/capacidades";
 import { useBeneficiaria } from "@/shared/context/area-record-context";
 import { Cargando, ErrorVista, fecha } from "@/shared/components/feedback";
@@ -20,15 +21,16 @@ export function LegalEditorPage({
   const editor = useLegalEditor(beneficiariaId, fichaId, reference);
   const person = useBeneficiaria();
   const capabilities = useCapacidades();
+  const puedeGestionarFicha = useCan("gestionar", "fichas_legales");
   const [page, setPage] = useState(0);
   const canCreate = reference
     ? capabilities.crearReferencia
-    : capabilities.crearFicha;
+    : capabilities.crearFicha || puedeGestionarFicha;
   const canEdit = editor.draft
     ? reference
       ? capabilities.crearReferencia
       : editor.record
-        ? capabilities.editarFicha
+        ? capabilities.editarFicha || puedeGestionarFicha
         : canCreate
     : reference &&
       editor.confirmed &&
@@ -36,7 +38,7 @@ export function LegalEditorPage({
       editor.correction;
   const canConfirm = reference
     ? capabilities.crearReferencia
-    : capabilities.confirmarFicha;
+    : capabilities.confirmarFicha || puedeGestionarFicha;
   const editable =
     canEdit && !editor.busy && !editor.conflict && !editor.uncertain;
   const labels = reference ? referencia : legal;
