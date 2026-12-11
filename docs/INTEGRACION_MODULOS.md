@@ -103,7 +103,7 @@ D-31 confirma búsqueda de madre por nombre o DPI/CUI, alta y consulta de Ficha 
 
 - D-04 remite al documento aprobado de campos. Referencia, antecedentes, historia familiar, criterios diagnósticos, evaluación multiaxial, plan y observaciones se mapean al detalle de ambas variantes. El examen mental tiene doce campos en su entidad propia. Niñez añade el detalle prenatal, psicomotriz, esfínteres, lenguaje, sueño y personalidad. Los seguimientos dependientes de una respuesta se validan sólo cuando la pregunta aplica.
 - La identidad histórica aporta nombre, documento, nacimiento y edad calculada. La vista familiar infantil aporta vínculo e identidad de madre y padre, pero no su edad u ocupación. Queda por acordar la fuente de los datos generales restantes y el alcance de la convivencia declarada.
-- La 041 retiró ambos contadores de hijos de `psicologia_mujer`. La API aún los acepta. D-28 mantiene pendiente el consumo de la fotografía histórica y el tratamiento de su ausencia.
+- La 041 retiró ambos contadores de hijos de `psicologia_mujer`. La API ahora rechaza esos dos campos con errores `DATOS_INVALIDOS` por campo antes de construir SQL de detalle; D-28 sigue pendiente para acordar su fuente y persistencia. La interfaz conserva temporalmente esos controles y presenta el error devuelto, por lo que esos valores no se pueden guardar hasta resolver el mapeo.
 - Las notas evolutivas no tienen columna en el detalle de Psicología. Acordar con Evolución si la confirmación depende de una nota existente; la firma ya corresponde a la cuenta que confirma. La confirmación permanece cerrada hasta completar este mapeo.
 
 La salida sin persona asignada y el destino del catálogo heredado de Albergue (D-26) requieren una decisión institucional específica.

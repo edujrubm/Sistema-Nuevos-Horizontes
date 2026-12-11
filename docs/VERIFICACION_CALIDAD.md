@@ -1,5 +1,13 @@
 # Verificación y calidad
 
+## Merge de main y protección del detalle de Psicología — 2026-12-11
+
+- Se integró `origin/main` (`7b41da3`, PR #63) en `refactorizacion/modulos-atencion` con el merge `14b8611`; no hubo conflictos y el árbol quedó consistente.
+- `pnpm run check` aprobó: inventario de 55 migraciones válido y 5 pruebas; typecheck web; backend 44 suites/220 pruebas aprobadas (3 suites/8 omitidas); frontend 49 archivos/324 pruebas aprobadas (3 archivos/3 omitidas); builds API y web. El inventario reportó BD `NO_VERIFICADO`.
+- Psicología de mujeres ya no admite en la escritura los campos `hijosVivosReportados` y `hijosFallecidosReportados`, cuyas columnas retiró la migración 041. Alta y edición los rechazan con `DATOS_INVALIDOS` por campo antes de ejecutar SQL de detalle. Las pruebas dirigidas comprobaron 400, alta sin abrir transacción y edición sin emitir `UPDATE` del detalle.
+- Verificación dirigida: `pnpm exec jest --config jest.config.cjs --runInBand src/modules/formularios/shared/formulario-tipos.spec.ts src/modules/formularios/shared/formulario-shared.repository.spec.ts`, 2 suites/6 pruebas aprobadas.
+- La UI todavía muestra esos campos y comunica el error del API; el valor no se guarda. D-28 mantiene pendiente definir la fuente/persistencia. No se modificó el esquema ni se escribió en Neon.
+
 ## Regresión PostgreSQL local del Frente C — 2026-12-10
 
 - `node --test test/admision-consolidada.integration.cjs` aprobó 4/4 escenarios en un contenedor PostgreSQL 16 efímero, instalado con el manifiesto y semillas sintéticas y eliminado al terminar. El bloque B.1 verificó el aislamiento del historial confirmado por área y la denegación de expedientes ajenos; no ejecutó escrituras autenticadas de Legal ni completa sus recorridos.

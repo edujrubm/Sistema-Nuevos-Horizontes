@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-11 — Integración de main y validación de campos de Psicología
+
+- Alcance: se integró `origin/main` a `refactorizacion/modulos-atencion` y se protegieron las altas/ediciones de Psicología de mujeres contra dos campos cuyas columnas retiró 041. Se devuelve validación por campo antes del SQL de detalle; no se altera su regla ni se finge persistencia.
+- Decisiones: D-28 permanece pendiente para acordar la fuente y persistencia de los conteos familiares.
+- Verificación: `pnpm run check` aprobado; prueba dirigida del validador/repositorio, 2 suites/6 pruebas aprobadas. Sin escrituras en Neon. Ver `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`. Push previsto: `origin/refactorizacion/modulos-atencion`.
+- Pendientes: habilitar el guardado de esos campos tras resolver D-28 y completar confirmación de Psicología.
+
 ### 2026-12-10 — Regresión PostgreSQL local de Frente C
 
 - Alcance: se registró la regresión del arnés de esquema consolidado y las suites locales de Medicina, Albergue y responsables de Guardería.
