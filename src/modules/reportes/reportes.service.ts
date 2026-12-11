@@ -17,6 +17,7 @@ import {
   ReportesRepository,
 } from "./repositories/reportes.repository";
 import { resolverPeriodo } from "./reportes-periodo";
+import { exportarListado } from "./exportar-listado";
 
 @Injectable()
 export class ReportesService {
@@ -54,6 +55,15 @@ export class ReportesService {
       vecesObservado: Number(row.vecesObservado),
     }));
     return { data };
+  }
+
+  async exportarPersonas(filtro: ListarReportePersonasDto, formato: "excel" | "pdf") {
+    if (filtro.tipo === "SEGUIMIENTO") {
+      throw new ForbiddenException("El listado de seguimiento aún no está habilitado.");
+    }
+    const periodo = resolverPeriodo(filtro);
+    const filas = await this.repository.listarPersonas(periodo.inicio, periodo.finExclusivo, filtro, true);
+    return exportarListado(filas, filtro.tipo, formato, `${periodo.inicio} / ${periodo.finExclusivo} (fin exclusivo)`);
   }
 
   async actualizarEtiqueta(
