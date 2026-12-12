@@ -8,13 +8,23 @@ WITH mujeres AS MATERIALIZED (
 ), demografia AS MATERIALIZED (
   SELECT * FROM mujeres WHERE tiene_fotografia
 ), hijos AS MATERIALIZED (
-  SELECT * FROM new_horizons.reporteria_hijos_periodo($1::date,$2::date)
+  SELECT DISTINCT nino_id,genero FROM new_horizons.reporteria_hijos_periodo($1::date,$2::date)
 ), gestacion AS MATERIALIZED (
   SELECT * FROM new_horizons.reporteria_gestacion_periodo($1::date,$2::date)
 ), ocupaciones AS MATERIALIZED (
   SELECT * FROM new_horizons.reporteria_ocupacion_periodo($1::date,$2::date)
-), acciones AS MATERIALIZED (
-  SELECT * FROM new_horizons.reporteria_acciones_primera_atencion_periodo($1::date,$2::date)
+), acciones_iniciales AS (
+  SELECT accion.codigo,count(*)::integer cantidad
+  FROM mujeres m
+  JOIN new_horizons.ficha_atencion f ON f.id_ficha_atencion=m.ficha_atencion_id
+  CROSS JOIN LATERAL (SELECT DISTINCT codigo FROM unnest(f.acciones_iniciales) AS a(codigo)) accion
+  GROUP BY accion.codigo
+), acciones_resumen AS (
+  SELECT t.codigo,t.nombre,t.orden,coalesce(a.cantidad,0) cantidad
+  FROM new_horizons.tipo_accion_evolutiva t
+  LEFT JOIN acciones_iniciales a USING (codigo)
+  UNION ALL
+  SELECT 'OTRA','Otra',32767,coalesce((SELECT cantidad FROM acciones_iniciales WHERE codigo='OTRA'),0)
 ), rangos_edad(orden,codigo,nombre,edad_minima,edad_maxima) AS (VALUES
   (1,'0_5','0 a 5',0,5),(2,'6_10','6 a 10',6,10),
   (3,'11_15','11 a 15',11,15),(4,'16_20','16 a 20',16,20),
@@ -58,17 +68,19 @@ WITH mujeres AS MATERIALIZED (
            ELSE 'NO_PROFESIONAL'
          END grupo
   FROM ocupaciones
+  WHERE ocupacion_original_id IS NOT NULL
 ), ocupaciones_resumen AS (
   SELECT nombre,grupo,bool_or(requiere_revision) requiere_revision,
          count(*)::integer cantidad
   FROM ocupaciones_clasificadas
   GROUP BY nombre,grupo
 ), nacionalidades AS (
-  SELECT p.pais_id::text codigo,p.nombre,count(d.beneficiaria_id)::integer cantidad
-  FROM demografia d JOIN new_horizons.pais p ON p.pais_id=d.nacionalidad_pais_id
+  SELECT coalesce(p.pais_id::text,'SIN_DATO') codigo,coalesce(p.nombre,'Sin dato') nombre,count(*)::integer cantidad
+  FROM mujeres d LEFT JOIN new_horizons.pais p ON p.pais_id=d.nacionalidad_pais_id
   GROUP BY p.pais_id,p.nombre
 ), procedencias AS (
   SELECT CASE
+           WHEN p.pais_id IS NULL THEN 'SIN_DATO'
            WHEN lower(p.nombre)<>'guatemala' THEN 'PAIS'
            WHEN lower(dep.nombre)='quetzaltenango' AND mun.nombre IS NOT NULL
              THEN 'MUNICIPIO_QUETZALTENANGO'
@@ -76,6 +88,7 @@ WITH mujeres AS MATERIALIZED (
            ELSE 'PAIS'
          END grupo,
          CASE
+           WHEN p.pais_id IS NULL THEN 'Sin dato'
            WHEN lower(p.nombre)<>'guatemala' THEN p.nombre
            WHEN lower(dep.nombre)='quetzaltenango' AND mun.nombre IS NOT NULL
              THEN mun.nombre
@@ -83,8 +96,8 @@ WITH mujeres AS MATERIALIZED (
            ELSE p.nombre
          END nombre,
          count(*)::integer cantidad
-  FROM demografia d
-  JOIN new_horizons.pais p ON p.pais_id=d.pais_origen_id
+  FROM mujeres d
+  LEFT JOIN new_horizons.pais p ON p.pais_id=d.pais_origen_id
   LEFT JOIN new_horizons.departamento dep
     ON dep.departamento_id=d.departamento_origen_id
   LEFT JOIN new_horizons.municipio mun ON mun.municipio_id=d.municipio_origen_id
@@ -160,11 +173,6 @@ WITH mujeres AS MATERIALIZED (
     ON r.referencia_interna_id=i.referencia_interna_id AND r.activo
    AND EXISTS (SELECT 1 FROM mujeres m WHERE m.ficha_atencion_id=r.ficha_atencion_id)
   GROUP BY i.referencia_interna_id,i.tipo
-), acciones_resumen AS (
-  SELECT t.codigo,t.nombre,t.orden,count(a.entrada_id)::integer cantidad
-  FROM new_horizons.tipo_accion_evolutiva t
-  LEFT JOIN acciones a ON a.tipo_accion_evolutiva_id=t.tipo_accion_evolutiva_id
-  GROUP BY t.codigo,t.nombre,t.orden
 )
 SELECT jsonb_build_object(
   'mujeresAtendidas',jsonb_build_object('total',(SELECT count(*)::integer FROM mujeres)),
@@ -181,7 +189,8 @@ SELECT jsonb_build_object(
     'mujeres',(SELECT count(*)::integer FROM hijos WHERE genero='F'),
     'hombres',(SELECT count(*)::integer FROM hijos WHERE genero='M'),
     'sinClasificar',(SELECT count(*)::integer FROM hijos WHERE genero IS NULL OR genero NOT IN ('F','M')),
-    'gestacion',(SELECT count(*)::integer FROM gestacion WHERE en_gestacion IS TRUE)
+    'gestacion',(SELECT count(DISTINCT beneficiaria_id)::integer FROM gestacion WHERE en_gestacion IS TRUE),
+    'gestacionSinDato',(SELECT count(*)::integer FROM gestacion WHERE en_gestacion IS NULL)
   ),
   'estadoCivil',jsonb_build_object(
     'filas',(SELECT jsonb_agg(jsonb_build_object('codigo',codigo,'nombre',nombre,'cantidad',cantidad) ORDER BY nombre) FROM estados_civiles),
@@ -190,6 +199,8 @@ SELECT jsonb_build_object(
   ),
   'escolaridad',jsonb_build_object(
     'sabeLeerEscribir',(SELECT count(*)::integer FROM demografia WHERE alfabetismo IS TRUE),
+    'noSabeLeerEscribir',(SELECT count(*)::integer FROM mujeres WHERE alfabetismo IS FALSE),
+    'alfabetismoSinDato',(SELECT count(*)::integer FROM mujeres WHERE alfabetismo IS NULL),
     'filas',(SELECT jsonb_agg(jsonb_build_object('codigo',codigo,'nombre',nombre,'cantidad',cantidad) ORDER BY nombre) FROM niveles),
     'total',(SELECT count(*)::integer FROM mujeres),
     'sinDato',(SELECT count(*)::integer FROM mujeres WHERE nivel_estudio_id IS NULL)

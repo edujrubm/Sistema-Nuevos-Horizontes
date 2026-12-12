@@ -227,6 +227,8 @@ El responsable confirmó durante la implementación de B.1:
 
 ### D-06 — Reportes, impresión y firmas
 
+- Punto D.5. Los listados usan número consecutivo dentro del período, beneficiaria, fecha local de creación, edad y procedencia (departamento y municipio). MINGOB presenta sus cuatro columnas de rangos y «Edad sin dato». La numeración se recalcula en cada filtro y se conserva al cargar páginas. Excel XML y PDF se generan con el resultado completo del filtro. El 2026-12-10 el usuario confirmó que Dirección y Administración general pueden consultar, imprimir y exportar ambos listados con filtros por año y mes. La semilla 003 concede las tres capacidades por separado.
+
 - Estado: pendiente.
 - Decisión requerida: responsables, alcance, indicadores, períodos, exportación, formatos imprimibles y tratamiento de firmas físicas o digitales.
 - Impacto: reportes consolidados y cumplimiento operativo.
@@ -440,6 +442,16 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Depuración: se retira la propuesta experimental no aplicada; no se supone que sus tablas existan en el servidor ni se ejecutan borrados a ciegas.
 
 ### D-14 — Semántica y alcance del tablero de reportes administrativos
+
+- El documento «Reportes de administración» aportado por el usuario enumera las 18 acciones del bloque 17. Se usan los códigos del catálogo existente y se agrega «Otra» con descripción obligatoria al seleccionarla. La captura actual ofrece una acción por Ficha Inicial, en «Entrevista y cierre», y admite fichas históricas sin acción registrada. El consolidado agrupa los textos manuales en «Otra» y la ficha conserva el texto original.
+
+- Cambio solicitado el 2026-12-10. Agregar «Acción realizada» a la Ficha Inicial mediante una migración si el esquema lo requiere. El bloque 17 usará esa captura para las fichas iniciales confirmadas del período. La validación anterior con Motivos de consulta corresponde a la fuente provisional. Queda por acordar qué opciones se podrán registrar y si una ficha admite varias acciones. El catálogo vigente de Hoja Evolutiva incluye acciones de seguimiento y administrativas, por lo que se debe confirmar qué opciones corresponden al primer contacto.
+
+- El usuario autorizó provisionalmente el 2026-12-10 usar las selecciones activas de Motivo de consulta como fuente del bloque de primera atención. La pantalla indica que el resultado se basa en motivos. Si se aprueba un registro específico de acciones realizadas, revisar la fuente del bloque y conservar el indicador independiente de motivos de visita.
+
+- El responsable precisó el 2026-12-10 que primera atención se refiere exclusivamente al primer contacto en que se llena la Ficha Inicial. La hoja evolutiva documenta la atención posterior a la referencia a un área, incluida la primera sesión de esa área. Esa hoja queda fuera de este indicador.
+
+- Aclaración del 2026-12-10, comunicada por el usuario a partir de Filix. El bloque de primera atención solo contabiliza las acciones realizadas en la Ficha Inicial. Las demás acciones realizadas dentro del período corresponden a un conteo distinto, fuera de esta versión. El vínculo por expediente y la fecha de la entrada evolutiva son insuficientes para identificar una acción de Ficha Inicial. Queda por confirmar el campo o vínculo canónico que identifica esas acciones.
 
 - Estado: parcialmente resuelta; pendiente de normalización de catálogos e indicadores derivados.
 - Responsable de decidir: equipo de proyecto y responsable institucional de Administración.

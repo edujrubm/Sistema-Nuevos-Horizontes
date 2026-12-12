@@ -3,8 +3,11 @@ import {
   Controller,
   Get,
   Patch,
+  Param,
+  ParseEnumPipe,
   Query,
   Req,
+  StreamableFile,
   UseGuards,
 } from "@nestjs/common";
 
@@ -17,6 +20,11 @@ import { ConsultarReporteAdministracionDto } from "./dto/consultar-reporte-admin
 import { ListarReportePersonasDto } from "./dto/listar-reporte-personas.dto";
 import { ReportesService } from "./reportes.service";
 import { RequierePermiso } from "../seguridad/decorators/requiere-permiso.decorator";
+
+enum FormatoListado {
+  Excel = "excel",
+  Pdf = "pdf",
+}
 
 @Controller("v1/reportes")
 @UseGuards(JwtAuthGuard)
@@ -33,6 +41,30 @@ export class ReportesController {
   @RequierePermiso("consultar", "reportes_institucionales")
   listarPersonas(@Query() filtro: ListarReportePersonasDto) {
     return this.service.listarPersonas(filtro);
+  }
+
+  @Get("administracion/listados/exportar/:formato")
+  @RequierePermiso("exportar", "reportes_institucionales")
+  async exportarPersonas(
+    @Query() filtro: ListarReportePersonasDto,
+    @Param("formato", new ParseEnumPipe(FormatoListado)) formato: FormatoListado,
+  ) {
+    const archivo = await this.service.exportarPersonas(filtro, formato);
+    const pdf = formato === FormatoListado.Pdf;
+    return new StreamableFile(archivo, {
+      type: pdf ? "application/pdf" : "application/xml; charset=utf-8",
+      disposition: `attachment; filename="listado-${filtro.tipo.toLowerCase()}-${filtro.anio}.${pdf ? "pdf" : "xml"}"`,
+    });
+  }
+
+  @Get("administracion/listados/imprimir")
+  @RequierePermiso("imprimir", "reportes_institucionales")
+  async imprimirPersonas(@Query() filtro: ListarReportePersonasDto) {
+    const archivo = await this.service.exportarPersonas(filtro, "pdf");
+    return new StreamableFile(archivo, {
+      type: "application/pdf",
+      disposition: "inline",
+    });
   }
 
   @Get("valores-otros")

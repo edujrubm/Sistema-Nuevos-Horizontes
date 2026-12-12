@@ -396,6 +396,29 @@ En la base aislada y en solo lectura se ejecutaron tres consultas del repositori
 - Suites dirigidas: Legal 18/18 y Guardería 15/15. Se ajustaron las interacciones a los controles actuales. Se mantuvieron verificaciones de guardado, versión, confirmación, descarte y ausencia de acciones sin capacidades. Social 11/12: el listado actual no presenta el resumen de riesgo pendiente de catálogo que tenía antes de `031baa7`. La prueba conserva esa expectativa mientras se resuelve el contrato de consulta con A/B.
 - Control integral posterior: typecheck web e inventario aprobados; backend 112 aprobadas y ocho omitidas; frontend 271 aprobadas, una fallida (resumen Social) y tres omitidas. El control se detuvo antes de compilar.
 - Compilaciones de API y frontend ejecutadas por separado y aprobadas. Los recorridos de React a Neon por rol, las escrituras de formularios y la autorización por expediente siguen pendientes.
+## D.6 — Conciliación de Reportes
+
+El 2026-12-11 pasó `scripts/test-reportes.ps1 -Port 55487` en PostgreSQL 18 local desechable con la matriz vigente. La prueba `test/reportes.integration.cjs` prepara registros sintéticos, ejecuta el SQL del consolidado y compara los listados anual y MINGOB y sus descargas Excel XML. Comprueba el inicio de enero y febrero a medianoche de Guatemala, marzo vacío, borradores y entradas evolutivas excluidos, paginación, valores ausentes y sumas por categoría. También ejecuta `PermisosGuard` con los metadatos reales de los cuatro métodos del controlador. Dirección y Administración general pasan, y Secretaría y el contexto sin identidad reciben denegación. Esta comprobación del guard se ejecuta directamente, sin sesión JWT ni navegador.
+
+## D.5 — Exportación y permisos de listados
+
+En PostgreSQL local desechable se instaló la matriz actualizada y se comprobó que Dirección y Administración general son los dos roles con consulta, impresión y exportación institucional. Con fichas ficticias, el servicio generó Excel XML para ambos listados. Las descargas mensuales conservaron el mes elegido y las anuales incluyeron todas las filas del período con un límite de pantalla de una fila. La suite de Reportes comprobó además la generación de PDF paginado.
+
+## D.4 — Límites de edad y mapeo de acciones
+
+PostgreSQL local ejecutó los 13 rangos de edad del SQL del consolidado contra todas las edades enteras de 0 a 125. Cada edad correspondió a una sola fila, incluidos 5, 6, 10, 11, 60 y 61. También se compararon los códigos del selector de Ficha Inicial con el bloque 17 y se verificó, uno a uno, que las 18 acciones del catálogo y «Otra» llegaran a su fila. El documento de Administración contiene una etiqueta 5–10 que comparte el 5 con 0–5. El cálculo interno vigente conserva 6–10. Las etiquetas propias de MINGOB quedan pendientes de cotejo con su formato.
+
+## D.3 — Datos faltantes, alfabetización, descendencia y gestación
+
+En PostgreSQL 18 desechable se ejecutó la consulta del consolidado con una ficha confirmada con alfabetismo negativo, etnia y nacionalidad ausentes, gestación afirmativa y una hija adulta vinculada activa. La consulta separó el valor negativo de «Sin dato», reflejó las ausencias, incluyó a la hija adulta y contó la gestación. Pasaron las dos pruebas web de Reportes, incluida la presentación independiente de Alfabetización.
+
+## D.2 — Período del consolidado y listados
+
+En PostgreSQL local desechable, con datos ficticios, los listados anual y MINGOB devolvieron el mismo número de registros que el consolidado para enero, febrero y marzo. Se comprobó el ingreso de la ficha en el inicio local de cada mes, la exclusión del borrador y de la entrada evolutiva, el período vacío y la paginación por cursor del período anual. La fecha visible se obtiene de la creación en horario de Guatemala.
+
+## D.1 — Bloque 17 de Reportes
+
+El 2026-12-10 se ejecutó `CONSULTAR_REPORTE_ADMINISTRACION_SQL` contra PostgreSQL 18 local desechable con el manifiesto vigente y datos sintéticos. Enero devolvió una selección de «Orientación» de una Ficha Inicial confirmada creada justo al inicio del mes en horario de Guatemala. Quedaron fuera un borrador con el mismo motivo, una ficha confirmada creada al inicio de febrero y una entrada evolutiva del mismo expediente en enero. La ficha del límite contó en febrero y marzo devolvió cero. Las filas y el total del bloque coincidieron con Motivos de visita, conforme a la fuente provisional de D-14.
 
 ## A.1 — acciones de estado en el perfil de Beneficiarias
 

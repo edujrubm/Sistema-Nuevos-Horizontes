@@ -441,6 +441,29 @@ export async function aplicarDatosEstructurados(
     resultado["datos-generales"] = datosExclusivos;
     resultado.salud = saludExclusiva;
   }
+  const seguimiento = resultado.seguimiento;
+  if (seguimiento && ("accionesIniciales" in seguimiento || "otraAccionInicial" in seguimiento)) {
+    const { accionesIniciales, otraAccionInicial } = seguimiento;
+    const detalle = typeof otraAccionInicial === "string" ? otraAccionInicial.trim() : "";
+    if (accionesIniciales != null && typeof accionesIniciales !== "string") {
+      throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Selecciona la acción realizada.");
+    }
+    const codigos = accionesIniciales ? [accionesIniciales] : [];
+    const catalogo = await manager.query<Array<{ codigo: string }>>(
+      "SELECT codigo FROM new_horizons.tipo_accion_evolutiva WHERE activo AND codigo=ANY($1::text[])",
+      [codigos],
+    );
+    const otra = codigos.includes("OTRA");
+    if (catalogo.length !== codigos.filter(codigo => codigo !== "OTRA").length || (otra && !detalle)) {
+      throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Revisa las acciones seleccionadas y especifica Otra cuando corresponda.");
+    }
+    await manager.query(
+      "UPDATE new_horizons.ficha_atencion SET acciones_iniciales=$2::text[],otra_accion_inicial=$3 WHERE id_ficha_atencion=$1",
+      [ficha.id, codigos, otra ? detalle : null],
+    );
+    delete seguimiento.accionesIniciales;
+    delete seguimiento.otraAccionInicial;
+  }
   validarContenidoNarrativo(resultado);
   return resultado;
 }

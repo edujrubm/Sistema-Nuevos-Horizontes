@@ -24,6 +24,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
               CASE WHEN f.estado='CONFIRMADA' THEN foto.fecha_nacimiento ELSE b.fecha_nac END AS "fechaNacimiento",
               CASE WHEN f.estado='BORRADOR' AND d.id IS NOT NULL THEN 'DPI_CUI' ELSE foto.tipo_documento_atencion END AS "tipoDocumento",
               CASE WHEN foto.tipo_documento_atencion IN ('PASAPORTE','OTRO') AND (f.estado='CONFIRMADA' OR d.id IS NULL) THEN foto.documento_identificacion_atencion END AS "documentoAlternativo",
+              f.acciones_iniciales[1] AS "accionesIniciales", f.otra_accion_inicial AS "otraAccionInicial",
               foto.otro_tipo_documento_atencion AS "otroTipoDocumento",
               COALESCE(d.pais_emisor_id, alternativo.pais_emisor_id)::text AS "paisEmisionId",
               origen.pais_id::text AS "paisOrigenId",
@@ -259,6 +260,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
       mezclar("observaciones", { entrevistador: datos.entrevistador }),
     );
   }
+  if (datos) contenidos.set("seguimiento", mezclar("seguimiento", { accionesIniciales: datos.accionesIniciales, otraAccionInicial: datos.otraAccionInicial }));
   const secciones = [...contenidos.entries()].map(([seccion, contenido]) => {
     const guardada = seccionesGuardadas.find(
       (item) => item.seccion === seccion,
