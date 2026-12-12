@@ -1,3 +1,5 @@
+import { ErrorApi } from "../../../common/errors/error-api";
+
 export type TipoCampoFormulario =
   "texto" | "booleano" | "entero" | "numero" | "fecha" | "instante" | "id";
 
@@ -60,13 +62,7 @@ export const TIPOS_FORMULARIO = {
     tabla: "psicologia_mujer",
     requiereNino: false,
     admiteExamenMental: true,
-    campos: {
-      ...camposPsicologiaComunes,
-      ...campos("entero", [
-        "hijosVivosReportados",
-        "hijosFallecidosReportados",
-      ]),
-    },
+    campos: camposPsicologiaComunes,
   },
   PSICOLOGIA_NINEZ: {
     tabla: "psicologia_ninez",
@@ -274,6 +270,31 @@ for (const codigo of [
 }
 
 export type CodigoTipoFormulario = keyof typeof TIPOS_FORMULARIO;
+
+const CAMPOS_PSICOLOGIA_MUJER_SIN_PERSISTENCIA = new Set([
+  "hijosVivosReportados",
+  "hijosFallecidosReportados",
+]);
+
+/** Evita generar SQL para campos cuyo mapeo no existe en el esquema vigente. */
+export function validarCamposDetalleFormulario(
+  tipo: CodigoTipoFormulario,
+  detalle: Readonly<Record<string, unknown>>,
+) {
+  const errores = Object.keys(detalle).flatMap((campo) => {
+    if (tipo === "PSICOLOGIA_MUJER" && CAMPOS_PSICOLOGIA_MUJER_SIN_PERSISTENCIA.has(campo)) {
+      return [{
+        campo: `detalle.${campo}`,
+        mensaje: "Este dato está pendiente de mapear a la persistencia vigente; no se guardaron cambios.",
+      }];
+    }
+    if (!Object.hasOwn(TIPOS_FORMULARIO[tipo].campos, campo)) {
+      return [{ campo: `detalle.${campo}`, mensaje: "Este campo no está disponible para esta variante." }];
+    }
+    return [];
+  });
+  if (errores.length) throw new ErrorApi("DATOS_INVALIDOS", errores);
+}
 
 export function esCodigoTipoFormulario(
   valor: string,

@@ -25,6 +25,11 @@ export class BorradoresExpiradosService
   ) {}
 
   async onApplicationBootstrap() {
+    if (this.config.get("NODE_ENV") === "development" &&
+        this.config.get("DESACTIVAR_DESCARTE_AUTOMATICO") === "true") {
+      this.logger.warn("Descarte automático desactivado para esta sesión de desarrollo.");
+      return;
+    }
     await this.descartarVencidos();
     this.temporizador = setInterval(() => {
       void this.descartarVencidos().catch((error: unknown) => {

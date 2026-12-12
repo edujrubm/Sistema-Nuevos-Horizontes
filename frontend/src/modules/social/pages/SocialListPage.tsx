@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { useCan } from "@/modules/auth/AuthContext";
 import { useCapacidades } from "@/app/capacidades";
 import { useAreaFicha } from "@/shared/context/area-record-context";
 import { RecordList } from "@/modules/area-forms/components";
@@ -12,6 +13,7 @@ export function SocialListPage() {
     return () => setArea("");
   }, [setArea]);
   const caps = useCapacidades();
+  const puedeGestionarFicha = useCan("gestionar", "fichas_sociales");
   const base = "/beneficiarias/" + beneficiariaId + "/social";
   return (
     <RecordList
@@ -23,8 +25,8 @@ export function SocialListPage() {
       load={(page, signal) => socialApi.list(beneficiariaId, page, signal)}
       open={(id) => base + "/" + id}
       create={base + "/nueva"}
-      canCreate={caps.crearFicha}
-      discard={caps.editarFicha ? socialApi.discard : undefined}
+      canCreate={caps.crearFicha || puedeGestionarFicha}
+      discard={caps.editarFicha || puedeGestionarFicha ? socialApi.discard : undefined}
     />
   );
 }

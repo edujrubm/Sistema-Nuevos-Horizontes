@@ -30,18 +30,26 @@ const {
 } = require("../dist/modules/beneficiarias");
 const { NinoEntity } = require("../dist/modules/ninos");
 
-const archivoConexion = process.env.NH_ALBERGUE_TEST_URL_FILE;
+const archivoDocker = process.env.NH_ALBERGUE_DOCKER_TEST_URL_FILE;
+const archivoNeon = process.env.NH_ALBERGUE_TEST_URL_FILE;
+const archivoConexion = archivoDocker || archivoNeon;
 
 test(
-  "Albergue: ingreso, nacimiento, movimientos y egreso auditado en Neon",
+  "Albergue: ingreso, nacimiento, movimientos y egreso auditado en PostgreSQL aislado",
   {
     skip: !archivoConexion,
     timeout: 45000,
   },
   async () => {
     const url = new URL(fs.readFileSync(archivoConexion, "utf8"));
-    assert.equal(url.pathname, "/nh_validacion_aislada");
-    assert(url.hostname.endsWith(".neon.tech"));
+    const baseEsperada = archivoDocker ? "nh_frente_c_demo" : "nh_validacion_aislada";
+    assert.equal(url.pathname, `/${baseEsperada}`);
+    if (archivoDocker) {
+      assert.equal(url.hostname, "127.0.0.1");
+      assert.equal(url.port, "5434");
+    } else {
+      assert(url.hostname.endsWith(".neon.tech"));
+    }
     const dataSource = new DataSource({
       type: "postgres",
       host: url.hostname,
@@ -49,7 +57,7 @@ test(
       database: url.pathname.slice(1),
       username: decodeURIComponent(url.username),
       password: decodeURIComponent(url.password),
-      ssl: { rejectUnauthorized: true },
+      ssl: archivoDocker ? false : { rejectUnauthorized: true },
       synchronize: false,
       entities: [
         ActivoAlbergue,
@@ -70,7 +78,7 @@ test(
         const [base] = await runner.query(
           "SELECT current_database() AS nombre",
         );
-        assert.equal(base.nombre, "nh_validacion_aislada");
+        assert.equal(base.nombre, baseEsperada);
         await runner.startTransaction();
 
         // Las operaciones de repositorio usan savepoints dentro de la prueba reversible.
@@ -103,16 +111,16 @@ test(
            WHERE u.nombre_usuario=$1`,
           ["qa.coordinador_albergue"],
         );
-        const [ficha] = await runner.query(
+        const [borrador] = await runner.query(
           `SELECT f.id_ficha_atencion::text AS id,e.beneficiaria_id::text AS beneficiaria,
                 e.id_expediente::text AS expediente
          FROM new_horizons.ficha_atencion f JOIN new_horizons.expediente e
            ON e.id_expediente=f.expediente_id
          WHERE f.correlativo='SYN-FI-003' AND f.estado='BORRADOR'`,
         );
-        assert(actor && ficha);
+        assert(actor && borrador);
         await assert.rejects(
-          repo.crearEstancia({ beneficiariaId: ficha.beneficiaria }),
+          repo.crearEstancia({ beneficiariaId: borrador.beneficiaria }),
           {
             status: 409,
           },
@@ -122,27 +130,40 @@ test(
           "SELECT set_config('new_horizons.actor_id',$1,true),set_config('new_horizons.motivo','Prueba sintética de Albergue',true)",
           [actor.id],
         );
-        const [foto] = await runner.query(
-          `INSERT INTO new_horizons.ficha_atencion_foto_demografica(
-           ficha_atencion_id,nombre_atencion,nacionalidad_declarada,fecha_nacimiento,
-           estado_civil_id,nivel_estudio_id,alfabetismo,ocupacion_id,etnia_id,
-           nacionalidad_pais_id,pais_origen_id,pais_residencia_id
-         )
-         SELECT $1,'Beneficiaria sintética','Sintética','1990-01-01',
-           (SELECT estado_civil_id FROM new_horizons.estado_civil LIMIT 1),
-           (SELECT nivel_estudio_id FROM new_horizons.nivel_estudio WHERE NOT es_otro LIMIT 1),true,
-           (SELECT ocupacion_id FROM new_horizons.ocupacion WHERE NOT es_otro LIMIT 1),
-           (SELECT etnia_id FROM new_horizons.etnia WHERE NOT es_otro LIMIT 1),p.pais_id,p.pais_id,p.pais_id
-         FROM new_horizons.pais p WHERE lower(p.nombre)<>'guatemala'
-         ORDER BY p.pais_id LIMIT 1 RETURNING id`,
-          [ficha.id],
-        );
-        assert(foto);
-        await runner.query(
-          "UPDATE new_horizons.ficha_atencion SET estado='CONFIRMADA',confirmada_en=clock_timestamp() WHERE id_ficha_atencion=$1",
-          [ficha.id],
-        );
-        await runner.query("SET CONSTRAINTS ALL IMMEDIATE");
+        let ficha = borrador;
+        if (archivoDocker) {
+          // La semilla de Docker ya confirmó este caso con el flujo vigente.
+          [ficha] = await runner.query(
+            `SELECT e.beneficiaria_id::text AS beneficiaria,e.id_expediente::text AS expediente
+             FROM new_horizons.ficha_atencion f JOIN new_horizons.expediente e
+               ON e.id_expediente=f.expediente_id
+             WHERE f.correlativo='SYN-FI-002' AND f.tipo='INICIAL' AND f.estado='CONFIRMADA'`,
+          );
+          assert(ficha);
+        } else {
+          const [foto] = await runner.query(
+            `INSERT INTO new_horizons.ficha_atencion_foto_demografica(
+             ficha_atencion_id,nombre_atencion,nacionalidad_declarada,fecha_nacimiento,
+             estado_civil_id,nivel_estudio_id,alfabetismo,ocupacion_id,etnia_id,
+             nacionalidad_pais_id,pais_origen_id,pais_residencia_id
+           )
+           SELECT $1,'Beneficiaria sintética','Sintética','1990-01-01',
+             (SELECT estado_civil_id FROM new_horizons.estado_civil LIMIT 1),
+             (SELECT nivel_estudio_id FROM new_horizons.nivel_estudio WHERE NOT es_otro LIMIT 1),true,
+             (SELECT ocupacion_id FROM new_horizons.ocupacion WHERE NOT es_otro LIMIT 1),
+             (SELECT etnia_id FROM new_horizons.etnia WHERE NOT es_otro LIMIT 1),p.pais_id,p.pais_id,p.pais_id
+           FROM new_horizons.pais p WHERE lower(p.nombre)<>'guatemala'
+           ORDER BY p.pais_id LIMIT 1 RETURNING id`,
+            [ficha.id],
+          );
+          assert(foto);
+          await runner.query(
+            "UPDATE new_horizons.ficha_atencion SET estado='CONFIRMADA',confirmada_en=clock_timestamp() WHERE id_ficha_atencion=$1",
+            [ficha.id],
+          );
+          await runner.query("SET CONSTRAINTS ALL IMMEDIATE");
+
+        }
 
         await assert.rejects(
           repo.crearEstancia({

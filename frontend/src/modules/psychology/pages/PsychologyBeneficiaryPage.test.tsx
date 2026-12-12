@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
+  professionalId: "3",
   getBeneficiary: vi.fn(),
   listAreaForms: vi.fn(),
   listAreaFormTypes: vi.fn(),
@@ -21,6 +22,9 @@ const apiMocks = vi.hoisted(() => ({
   discardAreaForm: vi.fn(),
 }));
 
+vi.mock("@/modules/auth/AuthContext", () => ({
+  useAuth: () => ({ session: { user: { employeeId: apiMocks.professionalId } } }),
+}));
 vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
   getBeneficiary: apiMocks.getBeneficiary,
 }));
@@ -122,6 +126,43 @@ describe("PsychologyBeneficiaryPage", () => {
     apiMocks.discardAreaForm.mockResolvedValue({
       data: { ...areaForm, estado: "DESCARTADO", version: 3 },
     });
+  });
+
+  it("crea una ficha de beneficiaria con el identificador de la sesión", async () => {
+    apiMocks.listAreaForms.mockResolvedValue({
+      data: [],
+      page: { nextCursor: null, hasMore: false },
+    });
+    apiMocks.createAreaForm.mockResolvedValue({ data: areaForm });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva ficha" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /tipo de ficha/i }), {
+      target: { value: "PSICOLOGIA_MUJER" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Crear borrador" }));
+
+    await waitFor(() =>
+      expect(apiMocks.createAreaForm).toHaveBeenCalledWith(
+        "7",
+        expect.objectContaining({
+          tipo: "PSICOLOGIA_MUJER",
+          profesionalId: "3",
+          detalle: {},
+        }),
+      ),
+    );
+  });
+
+  it("muestra el rechazo del catálogo y bloquea el alta hasta poder consultarlo", async () => {
+    apiMocks.listAreaFormTypes.mockRejectedValue(new Error("Acceso denegado"));
+    renderPage();
+
+    expect(
+      await screen.findByText("No fue posible cargar las variantes de Psicología."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reintentar catálogo" })).toBeEnabled();
   });
 
   it("lista, abre y guarda un borrador psicológico", async () => {

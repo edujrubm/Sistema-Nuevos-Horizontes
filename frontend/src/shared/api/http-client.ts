@@ -6,7 +6,7 @@ import {
 } from "@/modules/auth/auth-storage";
 
 export interface ApiRequestOptions {
-  responseType?: "pdf";
+  responseType?: "pdf" | "excel";
   timeoutMs?: number;
   baseUrl?: string;
 }
@@ -19,7 +19,9 @@ export async function apiRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
-  headers.set("Accept", options.responseType === "pdf" ? "application/pdf" : "application/json");
+  const expectedType = options.responseType === "pdf" ? "application/pdf" :
+    options.responseType === "excel" ? "application/xml" : "application/json";
+  headers.set("Accept", expectedType);
   if (
     init.body &&
     !(init.body instanceof FormData) &&
@@ -53,12 +55,12 @@ export async function apiRequest<T>(
       signal: controller.signal,
       credentials: "same-origin",
     });
-    if (response.ok && options.responseType === "pdf") {
-      if (response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/pdf") {
+    if (response.ok && options.responseType) {
+      if (response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== expectedType) {
         throw new ApiError({
           estado: response.status,
           codigo: "PDF_INVALIDO",
-          mensaje: "No se recibió un archivo PDF válido.",
+          mensaje: options.responseType === "pdf" ? "No se recibió un archivo PDF válido." : "No se recibió un archivo de Excel válido.",
           errores: [],
           idSolicitud: "no-disponible",
         });

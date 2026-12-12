@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
+  professionalId: "3",
   getBeneficiary: vi.fn(),
   listBeneficiaryChildren: vi.fn(),
   listAreaForms: vi.fn(),
@@ -22,6 +23,9 @@ const apiMocks = vi.hoisted(() => ({
   discardAreaForm: vi.fn(),
 }));
 
+vi.mock("@/modules/auth/AuthContext", () => ({
+  useAuth: () => ({ session: { user: { employeeId: apiMocks.professionalId } } }),
+}));
 vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
   getBeneficiary: apiMocks.getBeneficiary,
   listBeneficiaryChildren: apiMocks.listBeneficiaryChildren,
@@ -82,7 +86,6 @@ describe("MedicineChildPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("VITE_DEV_PROFESSIONAL_ID", "3");
     apiMocks.getBeneficiary.mockResolvedValue({
       id: "7",
       nombre: "Beneficiaria de prueba",
@@ -162,6 +165,18 @@ describe("MedicineChildPage", () => {
       await screen.findByText("No hay niñas o niños activos para seleccionar."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+  });
+
+  it("muestra el rechazo del catálogo y conserva la consulta de fichas", async () => {
+    apiMocks.listAreaFormTypes.mockRejectedValue(new Error("Acceso denegado"));
+    renderPage();
+
+    expect(
+      await screen.findByText("No fue posible cargar las variantes de Medicina."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reintentar catálogo" })).toBeEnabled();
+    expect(screen.getByText("MEDICINA_NINEZ")).toBeInTheDocument();
   });
 
   it("consulta el listado antes de permitir otra alta infantil sin respuesta", async () => {

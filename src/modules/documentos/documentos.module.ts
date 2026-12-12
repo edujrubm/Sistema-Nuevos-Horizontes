@@ -1,5 +1,6 @@
 import { AreaFormularioEntity } from "../formularios/shared/entities/formulario-catalogos.entity";
 import { FormularioAreaEntity } from "../formularios/shared/entities/formulario-area.entity";
+import { TipoFormularioEntity } from "../formularios/shared/entities/tipo-formulario.entity";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { DocumentoArea } from "./entities/documento-area.entity";
 import { DocumentosRepository } from "./repositories/documentos.repository";
@@ -16,7 +17,7 @@ import { DescargaAutorizacionRepository } from "./repositories/descarga-autoriza
   imports: [
     RegistroAreaModule,
     SeguridadModule,
-    TypeOrmModule.forFeature([DocumentoArea, AreaFormularioEntity, FormularioAreaEntity]),
+    TypeOrmModule.forFeature([DocumentoArea, AreaFormularioEntity, TipoFormularioEntity, FormularioAreaEntity]),
   ],
   controllers: [DocumentosController],
   providers: [

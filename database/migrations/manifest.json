@@ -439,6 +439,11 @@
           "sha256": "6f39d885f1677ed3d75f8949b9354a0a5df5ebacdb81ff7dec427d5dbd404b60"
         }
       ]
+    },
+    {
+      "archivo": "058_acciones_ficha_inicial.sql",
+      "sha256": "830800a7cd5c68e242c8a6b6e6655eafeb20caecb3e8af76345691b8e93589e0",
+      "antecedentes": []
     }
   ]
 }

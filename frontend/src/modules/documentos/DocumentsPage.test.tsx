@@ -196,6 +196,37 @@ describe("Documentos funcionales", () => {
       ),
     );
   });
+
+  it("descarga la versión vigente como PDF sin exponer una URL permanente", async () => {
+    const objectUrl = vi.fn(() => "blob:documento-sintetico");
+    const revokeObjectUrl = vi.fn();
+    const originalUrl = globalThis.URL;
+    vi.stubGlobal("URL", {
+      ...originalUrl,
+      createObjectURL: objectUrl,
+      revokeObjectURL: revokeObjectUrl,
+    });
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    const pdf = new Blob(["%PDF-sintetico"], { type: "application/pdf" });
+    mocks.descargarDocumento.mockResolvedValueOnce(pdf);
+
+    try {
+      page();
+      await screen.findByText(doc.nombreDocumento);
+      fireEvent.click(screen.getByRole("button", { name: "Consultar" }));
+
+      await waitFor(() => expect(mocks.descargarDocumento).toHaveBeenCalledWith(doc.id));
+      expect(objectUrl).toHaveBeenCalledWith(pdf);
+      expect(anchorClick).toHaveBeenCalledOnce();
+      expect(revokeObjectUrl).not.toHaveBeenCalled();
+    } finally {
+      anchorClick.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("envía multipart y espera confirmación; no fuerza Content-Type JSON", async () => {
     await preparar();
     fireEvent.click(screen.getByRole("button", { name: "Guardar documento" }));
@@ -336,6 +367,38 @@ describe("Documentos funcionales", () => {
     expect(screen.getByLabelText("Ficha correspondiente")).toBeDisabled();
     expect(screen.getByLabelText("Motivo del cambio")).toBeRequired();
   });
+
+  it("envía una nueva versión con archivo, ficha y motivo de cambio", async () => {
+    const uploaded = new File(["%PDF-version-2"], "actualizacion.pdf", {
+      type: "application/pdf",
+    });
+    mocks.cargarDocumento.mockResolvedValueOnce({
+      ...doc,
+      id: "9007199254740994",
+      versionDocumento: 2,
+    });
+    page();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva versión" }));
+    fireEvent.change(screen.getByLabelText("Fecha del documento"), {
+      target: { value: "2026-12-09" },
+    });
+    fireEvent.change(screen.getByLabelText("Motivo del cambio"), {
+      target: { value: "Se adjunta copia legible" },
+    });
+    await userEvent.upload(screen.getByLabelText("Archivo PDF"), uploaded);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar documento" }));
+
+    await screen.findByText("Documento guardado correctamente.");
+    const [beneficiaryId, form] = mocks.cargarDocumento.mock.calls[0];
+    expect(beneficiaryId).toBe("100");
+    expect(form.get("documentoAnteriorId")).toBe(doc.id);
+    expect(form.get("formularioId")).toBe(doc.formularioId);
+    expect(form.get("motivoCambio")).toBe("Se adjunta copia legible");
+    expect(form.get("archivo")).toBeInstanceOf(File);
+    expect((form.get("archivo") as File).name).toBe("actualizacion.pdf");
+  });
+
   it("filtra en servidor y reinicia página", async () => {
     page();
     await screen.findByText(doc.nombreDocumento);

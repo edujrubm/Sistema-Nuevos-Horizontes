@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
+  professionalId: "3",
   getBeneficiary: vi.fn(),
   listAreaForms: vi.fn(),
   listAreaFormTypes: vi.fn(),
@@ -21,6 +22,9 @@ const apiMocks = vi.hoisted(() => ({
   discardAreaForm: vi.fn(),
 }));
 
+vi.mock("@/modules/auth/AuthContext", () => ({
+  useAuth: () => ({ session: { user: { employeeId: apiMocks.professionalId } } }),
+}));
 vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
   getBeneficiary: apiMocks.getBeneficiary,
 }));
@@ -80,7 +84,6 @@ describe("MedicineBeneficiaryPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("VITE_DEV_PROFESSIONAL_ID", "3");
     apiMocks.getBeneficiary.mockResolvedValue({
       id: "7",
       nombre: "Beneficiaria de prueba",
@@ -281,7 +284,11 @@ describe("MedicineBeneficiaryPage", () => {
     expect(
       await screen.findByRole("button", { name: "Consultar" }),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByText("No fue posible cargar las variantes de Medicina."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nueva ficha" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reintentar catálogo" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Cargar más" }));
     expect(await screen.findByText("MEDICINA_ADOLESCENTE")).toBeInTheDocument();
     expect(apiMocks.listAreaForms).toHaveBeenLastCalledWith(

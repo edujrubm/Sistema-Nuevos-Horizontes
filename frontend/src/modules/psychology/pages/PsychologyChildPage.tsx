@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+
+import { useAuth } from "@/modules/auth/AuthContext";
 import {
   useInfiniteQuery,
   useMutation,
@@ -349,9 +351,7 @@ export function PsychologyChildPage() {
   );
   const draftStateCode =
     typesQuery.data?.estados.codigos.borrador ?? "BORRADOR";
-  const professionalId = import.meta.env.DEV
-    ? import.meta.env.VITE_DEV_PROFESSIONAL_ID
-    : undefined;
+  const professionalId = useAuth().session?.user.employeeId;
 
   if (selectedFormId) {
     return (
@@ -416,6 +416,24 @@ export function PsychologyChildPage() {
         </div>
       )}
 
+      {typesQuery.isError && (
+        <div className="alert error" role="alert">
+          <strong>No fue posible cargar las variantes de Psicología.</strong>
+          <span>
+            {apiMessage(typesQuery.error) ??
+              "Revisa la conexión o el acceso al catálogo y reintenta."}
+          </span>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={typesQuery.isFetching}
+            onClick={() => void typesQuery.refetch()}
+          >
+            Reintentar catálogo
+          </button>
+        </div>
+      )}
+
       {creating ? (
         <NewAreaFormPanel
           types={psychologyTypes}
@@ -445,11 +463,18 @@ export function PsychologyChildPage() {
               : undefined
           }
           discardError={apiMessage(discardMutation.error)}
-          createDisabled={createUncertain || activeChildren.length === 0}
+          createDisabled={
+            createUncertain ||
+            activeChildren.length === 0 ||
+            typesQuery.isError ||
+            (!typesQuery.isLoading && psychologyTypes.length === 0)
+          }
           createDisabledReason={
-            createUncertain
-              ? "Consulta las fichas antes de crear otra."
-              : "Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
+            activeChildren.length === 0
+              ? "Vincula una niña o niño activo desde la ficha inicial antes de crear la ficha."
+              : typesQuery.isError
+                ? "No se pudo consultar el catálogo de Psicología."
+                : "El catálogo de Psicología no está listo para crear fichas."
           }
           hasMore={formsQuery.hasNextPage}
           loadingMore={formsQuery.isFetchingNextPage}

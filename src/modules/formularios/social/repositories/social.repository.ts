@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import { ErrorApi } from "../../../../common/errors/error-api";
 import { ExpedienteEntity } from "../../../beneficiarias";
 import { FormularioAreaEntity } from "../../shared/entities/formulario-area.entity";
+import { TipoFormularioEntity } from "../../shared/entities/tipo-formulario.entity";
 import { FichaSocial } from "../entities/ficha-social.entity";
 
 @Injectable()
@@ -24,6 +25,10 @@ export class SocialRepository {
           "formulario.detalle", FichaSocial, "detalle",
           "detalle.formularioId = formulario.id",
         )
+        .innerJoinAndMapOne(
+          "formulario.tipoFormulario", TipoFormularioEntity, "tipoFormulario",
+          "tipoFormulario.codigo = formulario.tipo",
+        )
         .where("formulario.expedienteId = :expedienteId", { expedienteId: expediente.id })
         .andWhere("formulario.tipo = :tipo", { tipo: "SOCIAL" })
         .orderBy("formulario.fechaAtencion", "DESC")
@@ -34,9 +39,12 @@ export class SocialRepository {
 
       return {
         datos: filas.map(fila => {
-          const { detalle, ...cabecera } = fila as FormularioAreaEntity & { detalle: FichaSocial };
+          const { detalle, tipoFormulario, ...cabecera } = fila as FormularioAreaEntity & {
+            detalle: FichaSocial;
+            tipoFormulario: TipoFormularioEntity;
+          };
           const { formularioId: _id, ...campos } = detalle;
-          return { ...cabecera, detalle: campos };
+          return { ...cabecera, areaId: tipoFormulario.areaId, detalle: campos };
         }),
         pagina, limite, total,
       };

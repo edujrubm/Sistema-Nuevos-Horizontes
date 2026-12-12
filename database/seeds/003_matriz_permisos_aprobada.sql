@@ -36,6 +36,7 @@ INSERT INTO seed_capacidad VALUES
   ('directora','consultar','expediente_completo'),
   ('directora','imprimir','expediente_completo'),
   ('directora','consultar','reportes_institucionales'),
+  ('directora','imprimir','reportes_institucionales'),
   ('directora','exportar','reportes_institucionales');
 
 -- Administración General: administración sin acceso clínico ordinario.
@@ -54,6 +55,7 @@ INSERT INTO seed_capacidad VALUES
   ('administrador_general','inactivar','expedientes'),
   ('administrador_general','restaurar','expedientes'),
   ('administrador_general','consultar','reportes_institucionales'),
+  ('administrador_general','imprimir','reportes_institucionales'),
   ('administrador_general','exportar','reportes_institucionales');
 
 -- Coordinaciones clínicas, Legal y Trabajo Social.

@@ -19,6 +19,7 @@ import {
   esCodigoTipoFormulario,
   DefinicionTipoFormulario,
   TIPOS_FORMULARIO,
+  validarCamposDetalleFormulario,
 } from "./formulario-tipos";
 
 import type { FormularioAreaRow } from "./contracts/formulario-area-row";
@@ -253,6 +254,7 @@ export class FormularioSharedRepository {
       throw new ForbiddenException("Esta variante todavía no admite creación en este flujo.");
     }
     const tipo = entrada.tipo;
+    validarCamposDetalleFormulario(tipo, entrada.detalle);
     return this.dataSource.transaction(async (manager) => {
       const [caso] = await manager.query<Array<{
         id: string; nombre: string; nacimiento: string | null; documento: string | null;
@@ -316,9 +318,6 @@ export class FormularioSharedRepository {
           nino ? null : caso.documento, nino ? null : caso.tipoDocumento, nino?.id ?? null],
       );
       const campos = Object.entries(entrada.detalle);
-      if (campos.some(([campo]) => !Object.hasOwn(TIPOS_FORMULARIO[tipo].campos, campo))) {
-        throw new ErrorApi("DATOS_INVALIDOS");
-      }
       // El esquema consolidado valida el tipo a partir de la cabecera del formulario.
       const columnas = ["formulario_id", ...campos.map(([campo]) => aSnakeCase(campo))];
       const valores = [ficha.id, ...campos.map(([, valor]) => valor)];
@@ -378,7 +377,8 @@ export class FormularioSharedRepository {
 
       const campos = Object.entries(entrada.detalle ?? {});
       const definicion = TIPOS_FORMULARIO[cabecera.tipo];
-      if ((entrada.examenMental && !cabecera.tipo.startsWith("PSICOLOGIA_")) || campos.some(([campo]) => !Object.hasOwn(definicion.campos, campo))) {
+      validarCamposDetalleFormulario(cabecera.tipo, Object.fromEntries(campos));
+      if (entrada.examenMental && !cabecera.tipo.startsWith("PSICOLOGIA_")) {
         throw new ErrorApi("DATOS_INVALIDOS");
       }
       const consulta = `${this.selectFormularioSql()} WHERE f.id=$1::bigint`;

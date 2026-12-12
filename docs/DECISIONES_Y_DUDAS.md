@@ -229,6 +229,8 @@ El responsable confirmó durante la implementación de B.1:
 
 ### D-06 — Reportes, impresión y firmas
 
+- Punto D.5. Los listados usan número consecutivo dentro del período, beneficiaria, fecha local de creación, edad y procedencia (departamento y municipio). MINGOB presenta sus cuatro columnas de rangos y «Edad sin dato». La numeración se recalcula en cada filtro y se conserva al cargar páginas. Excel XML y PDF se generan con el resultado completo del filtro. El 2026-12-10 el usuario confirmó que Dirección y Administración general pueden consultar, imprimir y exportar ambos listados con filtros por año y mes. La semilla 003 concede las tres capacidades por separado.
+
 - Estado: pendiente.
 - Decisión requerida: responsables, alcance, indicadores, períodos, exportación, formatos imprimibles y tratamiento de firmas físicas o digitales.
 - Impacto: reportes consolidados y cumplimiento operativo.
@@ -443,6 +445,16 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 
 ### D-14 — Semántica y alcance del tablero de reportes administrativos
 
+- El documento «Reportes de administración» aportado por el usuario enumera las 18 acciones del bloque 17. Se usan los códigos del catálogo existente y se agrega «Otra» con descripción obligatoria al seleccionarla. La captura actual ofrece una acción por Ficha Inicial, en «Entrevista y cierre», y admite fichas históricas sin acción registrada. El consolidado agrupa los textos manuales en «Otra» y la ficha conserva el texto original.
+
+- Cambio solicitado el 2026-12-10. Agregar «Acción realizada» a la Ficha Inicial mediante una migración si el esquema lo requiere. El bloque 17 usará esa captura para las fichas iniciales confirmadas del período. La validación anterior con Motivos de consulta corresponde a la fuente provisional. Queda por acordar qué opciones se podrán registrar y si una ficha admite varias acciones. El catálogo vigente de Hoja Evolutiva incluye acciones de seguimiento y administrativas, por lo que se debe confirmar qué opciones corresponden al primer contacto.
+
+- El usuario autorizó provisionalmente el 2026-12-10 usar las selecciones activas de Motivo de consulta como fuente del bloque de primera atención. La pantalla indica que el resultado se basa en motivos. Si se aprueba un registro específico de acciones realizadas, revisar la fuente del bloque y conservar el indicador independiente de motivos de visita.
+
+- El responsable precisó el 2026-12-10 que primera atención se refiere exclusivamente al primer contacto en que se llena la Ficha Inicial. La hoja evolutiva documenta la atención posterior a la referencia a un área, incluida la primera sesión de esa área. Esa hoja queda fuera de este indicador.
+
+- Aclaración del 2026-12-10, comunicada por el usuario a partir de Filix. El bloque de primera atención solo contabiliza las acciones realizadas en la Ficha Inicial. Las demás acciones realizadas dentro del período corresponden a un conteo distinto, fuera de esta versión. El vínculo por expediente y la fecha de la entrada evolutiva son insuficientes para identificar una acción de Ficha Inicial. Queda por confirmar el campo o vínculo canónico que identifica esas acciones.
+
 - Estado: parcialmente resuelta; pendiente de normalización de catálogos e indicadores derivados.
 - Responsable de decidir: equipo de proyecto y responsable institucional de Administración.
 - Fecha de registro: 2026-11-25.
@@ -479,6 +491,21 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Pregunta para el equipo: ¿qué interfaz y códigos de permiso publicarán A y B para resolver expediente, contexto vigente, proyección de campos y autorización personal de corrección? Hasta acordarlo, quedan pendientes la activación integral de rutas de atención y la recuperación del resumen Social con datos del caso.
 - Evidencia: inventario del Frente C en `INTEGRACION_MODULOS.md` y pruebas registradas en `VERIFICACION_CALIDAD.md`.
 - Resolución: pendiente.
+
+#### Contrato público de Hoja Evolutiva
+
+- Fecha de registro: 2026-12-09. Responsables: A, B y C.
+- La persistencia vigente se identifica por expediente, área y, si corresponde, niño. La migración 040 (bloque 067) retiró `entrada_evolutiva.formulario_id`; la 042 retiró `formulario_area.area_id`. La vista `v_hoja_evolutiva` mantiene `formulario_id` sólo como `NULL` de compatibilidad. El servicio público aún consulta ambas columnas retiradas, filtra por ficha y exige una ficha al registrar. La lectura interna de Social ya usa el esquema vigente.
+- Pregunta: ¿se retira el filtro por ficha y se resuelve el contexto mediante expediente, área y sujeto, o debe conservarse un vínculo explícito con una ficha confirmada? Confirmar también el alcance de creación, corrección y consulta de revisiones con Seguridad.
+- Impacto: lectura, creación y corrección públicas; el código puede fallar con 42703 antes de completar esos recorridos. No se debe interpretar `origen_id` como identificador de formulario sin un contrato que lo garantice. La corrección depende del contrato A/B/C y de los permisos de Seguridad.
+
+#### Estancias de Albergue — lectura de Coordinación confirmada
+
+- Fecha y responsable: 2026-12-09, usuario responsable del proyecto.
+- Resolución: Coordinación puede consultar todas las estancias de Albergue sin asignación individual. Listado, búsqueda, detalle e historial usan la capacidad existente `gestionar:estancias_albergue`.
+- Ampliación confirmada el 2026-12-09 por el usuario responsable: Coordinación consulta resumen general, movimientos y salidas pendientes de todas las estancias. Se aplican las capacidades vigentes de gestión de estancias y movimientos.
+- Pendiente: para el personal operativo, confirmar qué vínculo acredita la asignación y qué rutas y campos cubre `consultar:estancias_asignadas`.
+- Implementación: `src/modules/albergue/albergue.controller.ts`. El permiso de egreso conserva su política propia.
 
 ### D-26 — Salida de Albergue sin una persona asignada y catálogo de estados
 
@@ -534,3 +561,20 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Confirmación (2026-12-08, usuario responsable): dentro de Guardería, la confirmación de Ficha Inicial queda reservada a coordinación. Personal operativo y digitalización pueden crear el borrador y consultar la ficha completa.
 - Pendientes: precisar los campos infantiles y resolver la consulta de responsables en el nuevo recorrido.
 - Dependencias: A debe publicar una búsqueda compatible con Neon y la proyección aprobada. B debe hacer cumplir el acceso por capacidad y limitar los niños al vínculo con la madre seleccionada. La instrucción no resuelve la transición documental de D-29.
+
+### D-32 — Autorización del catálogo de tipos de formularios de área
+
+- Estado: pendiente de definición con Seguridad (Frente B).
+- Fecha de registro: 2026-12-09.
+- Evidencia: en Docker local, la cuenta sintética `qa.medico` tiene `consultar:fichas_medicas`, pero `GET /api/v1/tipos-formulario` devolvió 403. El controlador no declara `@SoloSesion` ni `@RequierePermiso`, y `PermisosGuard` rechaza rutas protegidas sin política. Medicina y Psicología necesitan el catálogo para elegir variantes y confirmar si los estados permiten crear.
+- Opciones: (a) lectura de metadatos sólo con sesión autenticada; (b) permiso explícito por recurso/área y respuesta limitada a las variantes autorizadas. La opción elegida debe cubrir también las demás áreas consumidoras del endpoint.
+- Pregunta al responsable de B: ¿qué política debe usar este endpoint y debe filtrar tipos por las capacidades efectivas de cada cuenta?
+- Impacto: sin esa política, el catálogo devuelve 403 y las nuevas fichas clínicas no pueden iniciarse. C no agregará permisos, no abrirá la ruta ni usará catálogos locales para ocultar el rechazo.
+
+### D-33 — Fotografía de identidad en formularios de área
+
+- Estado: pendiente de confirmación con Admisión (Frente A) y responsables de las áreas.
+- Fecha de registro: 2026-12-09.
+- Evidencia: la migración 042 retiró `formulario_area.area_id` y `identidad_al_atender` JSONB. El área se deriva de `tipo_formulario.area_id`; la fotografía pasó a columnas individuales (`nombre_atencion`, `documento_identificacion_atencion`, `tipo_documento_atencion`, `fecha_nacimiento_atencion`). La entidad y las lecturas ORM de Legal, Social y Guardería ya mapean el tipo/área del esquema vigente. Sus altas dejan la fotografía sin poblar; llenarla queda bloqueado hasta acordar su fuente.
+- Pregunta: ¿la fotografía del borrador debe copiar nombre, tipo/número de documento priorizado y fecha de nacimiento desde la identidad vigente al iniciar la ficha, o esos datos deben capturarse explícitamente en la atención? Confirmar también qué hacer cuando algún dato no existe.
+- Impacto: la decisión determina qué datos personales se persisten como fotografía histórica y si existe captura explícita en el contrato. No se tomará identidad del perfil actual ni se asignará tipo documental por inferencia hasta resolverlo; las fichas que exigen identidad no se pueden dar por listas para confirmar.
