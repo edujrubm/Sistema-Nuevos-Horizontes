@@ -266,7 +266,10 @@ export function AdmissionWizardPage() {
     },
     onSuccess: async () => {
       setNotice("Ficha confirmada correctamente.");
-      await queryClient.invalidateQueries({ queryKey: ["admission", id] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admission", id] }),
+        queryClient.invalidateQueries({ queryKey: ["admissions"] }),
+      ]);
     },
   });
 

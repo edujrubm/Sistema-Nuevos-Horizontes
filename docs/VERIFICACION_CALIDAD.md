@@ -1,5 +1,11 @@
 # Verificación y calidad
 
+## A.1 — Consulta de fichas confirmadas por Secretaría
+
+- Newman contra Nest y PostgreSQL local `nh_pruebasrutas` verificó dos páginas de fichas firmadas por la cuenta de Secretaría y el detalle en `200`. Sin sesión devolvió `401`. Coordinación de Medicina recibió `403` para el listado de confirmadas y `404` para el detalle de Secretaría. La bandeja de borradores conservó la autoría, y editar una ficha confirmada devolvió `409` y preservó la versión. Se cerraron las sesiones de prueba.
+- Compilación de API aprobada, 17 pruebas dirigidas de backend y seis del asistente React aprobadas.
+- El ensayo de Admisión en PostgreSQL desechable pasó cinco pruebas. La regresión de Secretaría comprobó el filtrado por firma, el rechazo para otra cuenta con el mismo alcance de consulta y la exclusión de una ficha histórica sin firma por cuenta.
+
 ## Integración local de main en módulos de atención — 2026-12-09
 
 - `pnpm run check`: inventario de 55 migraciones, cinco pruebas de inventario, chequeo de tipos web, 216 pruebas del backend y 316 del frontend aprobadas y compilación de API y web. Se omitieron ocho pruebas del backend y tres del frontend que requieren configuración de integración.
@@ -555,8 +561,8 @@ Cotejo de Swagger local del 2026-12-09. La tabla contiene 101 combinaciones úni
 | PATCH `/v1/entradas-evolutivas/:id` | EvolucionController.corregir | Denegada por defecto | **Cierre.** Intentar corregir una entrada vigente con versión válida. |
 | GET `/v1/entradas-evolutivas/:id/revisiones` | EvolucionController.revisiones | Denegada por defecto | **Cierre.** Leer revisiones de una entrada con historial. |
 | POST `/v1/fichas-iniciales` | FichaInicialController.iniciar | crear:ficha_inicial | **201.** Crear borradores mediante los dos ejemplos válidos de Swagger y verificar autoría e ID devuelto. `validacion_fechas` ya cubre 400 y ambos errores de formato. |
-| GET `/v1/fichas-iniciales` | FichaInicialController.listar | crear:ficha_inicial y borradores propios | **200.** Listar borradores propios con paginación. Verificar total y exclusión de los ajenos y de estados fuera del alcance. |
-| GET `/v1/fichas-iniciales/:id` | FichaInicialController.consultar | crear:ficha_inicial y borrador propio activo | **200.** Reabrir borrador activo propio y probar borrador ajeno o descartado según el contrato. |
+| GET `/v1/fichas-iniciales` | FichaInicialController.listar | crear:ficha_inicial y borradores propios. Secretaría puede listar las iniciales confirmadas por su cuenta en expedientes activos. | **200.** Verificar paginación y exclusión de fichas ajenas y estados fuera del alcance. Newman verificó dos páginas de confirmadas propias para Secretaría. |
+| GET `/v1/fichas-iniciales/:id` | FichaInicialController.consultar | crear:ficha_inicial y borrador propio activo, o ficha inicial confirmada por la cuenta de Secretaría en un expediente activo. | **200.** Reabrir un borrador propio y consultar el detalle confirmado. Verificar denegación de las fichas ajenas y ausencia de cambios al intentar editar una confirmada. |
 | PATCH `/v1/fichas-iniciales/:id/paginas/:pagina` | FichaInicialController.pagina | crear:ficha_inicial y autoría del borrador | **200.** Guardar páginas válidas y reabrir para comprobar persistencia. Probar página desconocida, campos inválidos, autoría ajena y borrador fuera de estado. |
 | POST `/v1/fichas-iniciales/:id/confirmar` | FichaInicialController.confirmar | confirmar:ficha_inicial y autoría del borrador | **201.** Confirmar borrador propio completo. Comparar incompleto y ajeno. Verificar fotografía, firma de cuenta, fecha y que un rechazo conserva el borrador. |
 | POST `/v1/fichas-iniciales/:id/descartar` | FichaInicialController.descartar | Sesión y autoría del borrador activo | **201.** Descartar un borrador activo propio. Comparar otro autor o estado. Verificar descarte lógico y auditoría. |

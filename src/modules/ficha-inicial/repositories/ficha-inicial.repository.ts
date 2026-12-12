@@ -40,15 +40,21 @@ export class FichaInicialRepository {
     private readonly dataSource: DataSource,
   ) {}
 
-  private consultarBorradoresPropios(actorId: string) {
+  private consultarInicialesActivas() {
     return this.fichas.createQueryBuilder("ficha")
       .innerJoin(ExpedienteEntity, "expediente", "expediente.id_expediente=ficha.expediente_id AND expediente.activo")
-      .where("ficha.tipo='INICIAL' AND ficha.estado='BORRADOR'")
-      .andWhere("ficha.creado_por_usuario_id=:actorId", { actorId });
+      .where("ficha.tipo='INICIAL'");
   }
 
   async listar(filtro: ListarFichasDto, actorId: string) {
-    const query = this.consultarBorradoresPropios(actorId)
+    const confirmadas = filtro.estado === "CONFIRMADA";
+    const query = this.consultarInicialesActivas()
+      .andWhere(
+        confirmadas
+          ? "ficha.estado='CONFIRMADA' AND ficha.firmado_por_usuario_id=:actorId"
+          : "ficha.estado='BORRADOR' AND ficha.creado_por_usuario_id=:actorId",
+        { actorId },
+      )
       .orderBy("ficha.id_ficha_atencion", "ASC")
       .limit(filtro.limite + 1);
     if (filtro.cursor) {
@@ -57,8 +63,17 @@ export class FichaInicialRepository {
     return query.getMany();
   }
 
-  async obtener(id: string, actorId: string) {
-    const ficha = await this.consultarBorradoresPropios(actorId)
+  async obtener(id: string, actorId: string, incluirConfirmadasPropias = false) {
+    const borradorPropio =
+      "(ficha.estado='BORRADOR' AND ficha.creado_por_usuario_id=:actorId)";
+    // En una ficha confirmada, la firma identifica a quien realizó la confirmación.
+    const ficha = await this.consultarInicialesActivas()
+      .andWhere(
+        incluirConfirmadasPropias
+          ? `(${borradorPropio} OR (ficha.estado='CONFIRMADA' AND ficha.firmado_por_usuario_id=:actorId))`
+          : borradorPropio,
+        { actorId },
+      )
       .andWhere("ficha.id_ficha_atencion=:id", { id })
       .getOne();
     if (!ficha) return null;
