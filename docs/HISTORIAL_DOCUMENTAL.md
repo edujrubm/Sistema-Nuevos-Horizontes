@@ -34,7 +34,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Decisiones: ninguna.
 - Verificación: `pnpm run check` aprobado; la base permanece `NO_VERIFICADO` y no se aplicó ninguna migración.
 - Rama: `refactorizacion/modulos-atencion`.
-- Push: destino `origin/refactorizacion/modulos-atencion`; registrar el hash publicado después del push.
+- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `0313bcf`.
 - Pendientes: compatibilidad de la migración 058 en base aislada y verificaciones PostgreSQL/E2E de Frente C.
 
 ### 2026-12-11 — Reportes institucionales y Ficha Inicial
