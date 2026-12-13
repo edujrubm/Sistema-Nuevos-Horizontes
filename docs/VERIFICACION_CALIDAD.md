@@ -1,5 +1,12 @@
 # Verificación y calidad
 
+## Corrección personal de Legal tras vencimiento — 2026-12-13
+
+- En Docker local `nh_frente_c_demo`, se probó con sesión temporal de una cuenta sintética una corrección sobre una ficha Legal confirmada. La solicitud incluyó un campo Legal válido y una autorización marcada temporalmente como aprobada con vencimiento anterior a la hora actual.
+- La API respondió HTTP 403 `ACCESO_DENEGADO`; PostgreSQL conservó la versión 6. Esto comprueba el rechazo de una autorización vencida para esta cuenta y ficha de ensayo.
+- Se restauró la autorización al estado y valores previos (`REVOCADA`) y se eliminó la sesión temporal. La prueba no usó Neon ni alteró datos institucionales.
+- Alcance pendiente: repetir para otras áreas y roles, completar el recorrido desde React y las pruebas integrales de autorizaciones. El primer PATCH vacío recibió 400 `EMPTY_PATCH`; no alcanzaba el control de vigencia y se reemplazó por una solicitud válida.
+
 ## Merge de main y protección del detalle de Psicología — 2026-12-11
 
 - Se integró `origin/main` (`7b41da3`, PR #63) en `refactorizacion/modulos-atencion` con el merge `14b8611`; no hubo conflictos y el árbol quedó consistente.
