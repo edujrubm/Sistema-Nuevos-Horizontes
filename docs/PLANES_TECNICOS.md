@@ -392,12 +392,50 @@ Para cada recorrido, guardar el resultado de pantalla, método y ruta HTTP, cód
 
 ### D. Reportes
 
+#### D.1 — Inventario de fuentes y unidades, 2026-12-10
+
+La primera versión toma fichas iniciales confirmadas creadas dentro del año o mes filtrado en `America/Guatemala`, conforme a D-14. `reporteria_mujeres_periodo` y `reporteria_primera_atencion_periodo` en la migración 045 ya aplican ese criterio. La consulta `reportes-administracion.query.ts` construye los 17 bloques y `ReportsPage.tsx` consume el resultado. El listado usa `ReportesRepository.listarPersonas`. Se revisaron también las ramas remotas `backend/reportes_administración`, `feat/reportes-institucionales` y `feature/reportes-fronted`; sus commits visibles son anteriores al código integrado en esta rama. Reutilizar el contrato y las funciones vigentes, verificando cada indicador con el modelo actual.
+
+| Bloque | Fuente vigente | Unidad que calcula la consulta | Campo de Ficha Inicial o relación | Revisión necesaria |
+| --- | --- | --- | --- | --- |
+| Mujeres atendidas | `reporteria_mujeres_periodo` | Beneficiarias con ficha inicial confirmada del período | `ficha_atencion.tipo`, `estado`, `creado_en` | Verificar unicidad por beneficiaria. |
+| Primera atención | `reporteria_primera_atencion_periodo` | Fichas iniciales confirmadas | `ficha_atencion`, expediente | Conciliar con mujeres únicas si se presenta como personas. |
+| Edades | Fotografía demográfica de las mujeres del período | Mujeres por rango y sin dato | `fecha_nacimiento` de fotografía | Confirmar rangos del consolidado. |
+| Hijas, hijos y gestación | `reporteria_hijos_periodo`, `reporteria_gestacion_periodo` | Niños vinculados por sexo y fichas con gestación | `nino.genero`, `ficha_atencion.en_gestacion` | Verificar vínculo histórico y tratamiento de sexo sin dato. |
+| Estado civil | Fotografía y catálogo `estado_civil` | Mujeres por categoría | `estado_civil_id` | Mostrar sin dato. |
+| Escolaridad y alfabetización | Fotografía y `nivel_estudio` | Mujeres por nivel y mujeres alfabetizadas | `nivel_estudio_id`, `alfabetismo` | Mantener indicadores independientes. |
+| Ocupaciones | `reporteria_ocupacion_periodo`, catálogo y etiquetas normalizadas | Mujeres por ocupación y grupo | `ocupacion_id`, `ocupacion_otra` | Confirmar clasificación profesional y etiquetas pendientes de revisión. |
+| Etnias | Fotografía y catálogo `etnia` | Mujeres por grupo | `etnia_id`, `etnia_otra` | Confirmar agrupación «Otro» y sin dato. |
+| Nacionalidades | Fotografía y `pais` | Mujeres por país | `nacionalidad_pais_id` | Verificar sin dato. |
+| Procedencias | Fotografía y geografía | Mujeres por país, departamento o municipio | `pais_origen_id`, `departamento_origen_id`, `municipio_origen_id` | Verificar regla de agrupación de Quetzaltenango. |
+| Áreas de residencia | Fotografía y `foto_categoria_residencial` | Selecciones de categoría residencial | `pais_residencia_id` y categorías de fotografía | Una mujer puede aportar varias selecciones; total no es suma de mujeres. |
+| Origen de referencia | `ficha_atencion.origen_referencia_id`, catálogo | Fichas por origen | `origen_referencia_id` | Confirmar sin dato y subtotales por categoría. |
+| Personas agresoras | `agresores_ficha_atencion`, `relacion_agresor` | Vínculos de agresor activos | `relacion_agresor_id` | Varias personas por ficha; confirmar agrupaciones. |
+| Tipos de violencia | `ficha_atencion_tipo_violencia`, catálogo | Selecciones activas | `tipo_violencia_id` | Varias selecciones por ficha y detalle «Otra». |
+| Motivos de visita | `ficha_atencion_motivo_consulta`, catálogo | Selecciones activas | `motivo_consulta_id` | Varias selecciones por ficha. |
+| Referencias externas e internas | `ficha_referencia_recomendada`, catálogos | Referencias activas por destino | `referencia_externa_id`, `referencia_interna_id`, `sin_referencia_externa` | Confirmar semántica de «Ninguna» y duplicados. |
+| Primera atención | Acción realizada en «Entrevista y cierre» | Acción registrada en una ficha inicial confirmada del período | `ficha_atencion.acciones_iniciales` y `otra_accion_inicial` | La opción «Otra» conserva la descripción en la ficha y suma una selección en el consolidado. |
+
+El SQL devuelve 17 claves de primer nivel, cotejadas con `AdministrationReport` en `frontend/src/modules/reportes/reportes-api.ts`. Hijas, hijos y gestación comparten una clave que también incluye el conteo sin clasificar. Referencias internas y externas tienen una clave cada una. El listado de seguimiento usa otra consulta y queda fuera de esta población.
+
+**Diferencias verificadas en el código**
+
+- La página «Entrevista y cierre» de Ficha Inicial incluye «Seguimiento inmediato → Acciones de seguimiento» como texto libre. «Motivo de consulta» registra por qué se acudió. Para desglosar acciones realizadas por categoría hacen falta un dato estructurado y una definición aprobada de las categorías. El texto de la entrevista aporta contexto al registro.
+
+- La cohorte vigente devuelve una ficha por expediente. El tablero cuenta sus filas con `count(*)`. Si una beneficiaria puede tener más de un expediente en el período, se debe comprobar la cardinalidad antes de presentar el resultado como mujeres únicas. La consulta de primera atención devuelve fichas.
+- El consolidado y ambos listados usan la edad al último día incluido (`fin_exclusivo - 1`) que devuelve la función de período.
+- La migración 058 registra las acciones del primer contacto. Se probó en PostgreSQL que «Otra» cuenta en el bloque 17 y que los motivos, borradores y entradas evolutivas quedan fuera de ese conteo.
+- Queda por completar la opción abierta en los catálogos de captura que carecen de ella. Revisar por campo el código de catálogo, la persistencia y reapertura del texto y su tratamiento en el reporte. El alcance requiere especial atención en estado civil, origen de referencia, motivo de visita y destinos.
+- El SQL y la API ya exponen recuentos de `sinDato` en edad, estado civil, escolaridad, ocupación y etnia. Nacionalidad y procedencia excluyen filas sin país de la agrupación. La presentación de ausencias debe comprobarse por bloque.
+
+**Secuencia del bloque D.** Primero conciliar las revisiones de la tabla con D-06 y D-14. Después adaptar SQL, listados y contrato web para las unidades aprobadas. Finalmente probar 17 bloques, filtros, cero resultados, ausencia de datos y permisos en PostgreSQL y HTTP con casos sintéticos. Registrar resultados en `VERIFICACION_CALIDAD.md`.
+
 - [ ] Identificar la fuente y unidad de conteo de cada uno de los 17 bloques, incluyendo acciones; documentar los campos de Ficha Inicial que los alimentan y elevar ambigüedades a D-06/D-14.
-- [ ] Limitar consolidado, MINGOB y listado anual a Fichas Iniciales confirmadas, filtrando por fecha de creación según decisión vigente. Seguimiento queda fuera hasta su definición.
-- [ ] Incorporar `Sin dato`, alfabetización separada de escolaridad, hijas e hijos de cualquier edad y conteo de gestación conforme a las decisiones recibidas.
-- [ ] Confirmar rangos del consolidado y mapeo de acciones pendientes. En MINGOB conservar etiquetas exigidas y rangos internos acordados, documentando su diferencia y probando los límites.
-- [ ] Acordar columnas y numeración del listado anual/MINGOB; probar filtros por año/mes, impresión y exportación Excel/PDF conforme a permisos.
-- [ ] Comparar totales y filas con datos sintéticos confirmados en PostgreSQL, incluidos cero resultados, fechas límite y valores ausentes.
+- [x] Limitar consolidado, MINGOB y listado anual a Fichas Iniciales confirmadas, filtrando por fecha de creación según decisión vigente. Seguimiento queda fuera hasta su definición.
+- [x] Incorporar `Sin dato`, alfabetización separada de escolaridad, hijas e hijos de cualquier edad y conteo de gestación conforme a las decisiones recibidas.
+- [x] Incorporar y probar la clasificación de edad de MINGOB. La pantalla muestra las cuatro columnas con etiquetas de referencia e intervalos internos 0–15, 16–30, 31–60 y 61 o más. La edad ausente se indica por separado. El consolidado de Administración usa sus 13 intervalos propios.
+- [x] Definir columnas y numeración del listado anual y MINGOB. Ambos admiten filtros por año y mes, impresión y exportación Excel XML/PDF. Dirección y Administración general tienen capacidades independientes de consulta, impresión y exportación.
+- [x] Comparar totales y filas con datos sintéticos confirmados en PostgreSQL, incluidos cero resultados, fechas límite, valores ausentes y permisos. Reproducir con `scripts/test-reportes.ps1`.
 - Cierre: matriz de indicadores con fuente y casos de prueba, resultados conciliados y permisos probados.
 
 #### Tarea D.1 — Conciliar cifras y probar reportes antes de Seguridad

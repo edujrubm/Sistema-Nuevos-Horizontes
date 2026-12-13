@@ -1,8 +1,16 @@
 import { DataSource } from "typeorm";
 
-import { ReportesRepository } from "./reportes.repository";
+import { rangoEdadMingob, ReportesRepository } from "./reportes.repository";
 
 describe("ReportesRepository", () => {
+  it.each([
+    [null, null], [-1, null], [0, "0_15"], [15, "0_15"],
+    [16, "16_30"], [30, "16_30"], [31, "31_60"], [60, "31_60"],
+    [61, "61_MAS"], [95, "61_MAS"],
+  ])("clasifica la edad %s en el rango MINGOB %s", (edad, esperado) => {
+    expect(rangoEdadMingob(edad)).toBe(esperado);
+  });
+
   it("consulta el consolidado con parámetros de período", async () => {
     const data = { mujeresAtendidas: { total: 0 } };
     const dataSource = { query: jest.fn().mockResolvedValue([{ data }]) };

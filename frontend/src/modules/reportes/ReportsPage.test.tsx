@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const apiMocks = vi.hoisted(() => ({ getAdministrationReport: vi.fn() }));
+const apiMocks = vi.hoisted(() => ({
+  getAdministrationReport: vi.fn(),
+  getInstitutionalList: vi.fn(),
+}));
 vi.mock("./reportes-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./reportes-api")>()),
   ...apiMocks,
@@ -14,9 +17,9 @@ const report = {
   mujeresAtendidas: { total: 12 },
   mujeresPrimeraAtencion: { total: 4 },
   edades: { filas: [{ codigo: "21_25", nombre: "21 a 25", cantidad: 4 }], total: 12, sinDato: 0 },
-  hijasHijosGestacion: { mujeres: 3, hombres: 2, sinClasificar: 0, gestacion: 1 },
+  hijasHijosGestacion: { mujeres: 3, hombres: 2, sinClasificar: 0, gestacion: 1, gestacionSinDato: 2 },
   estadoCivil: { filas: [], total: 12, sinDato: 0 },
-  escolaridad: { sabeLeerEscribir: 10, filas: [], total: 12, sinDato: 0 },
+  escolaridad: { sabeLeerEscribir: 10, noSabeLeerEscribir: 1, alfabetismoSinDato: 1, filas: [], total: 12, sinDato: 0 },
   ocupaciones: { filas: [], total: 12, sinDato: 0 },
   etnias: { filas: [], total: 12, sinDato: 0 },
   nacionalidades: [],
@@ -54,12 +57,24 @@ describe("ReportsPage", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it("muestra las columnas MINGOB y marca el rango calculado", async () => {
+    apiMocks.getInstitutionalList.mockResolvedValue({
+      data: [{ id: "1", nombre: "Caso ficticio", fecha: "2026-01-01", edad: 16, rangoEdadMingob: "16_30" }],
+      page: { nextCursor: null, hasMore: false },
+    });
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: /mingob/i }));
+    expect(await screen.findByRole("columnheader", { name: /13 a 30 Años.*16 a 30/i })).toBeInTheDocument();
+    const fila = await screen.findByRole("row", { name: /Caso ficticio/ });
+    expect(fila.querySelectorAll("td")[4]).toHaveTextContent("✓");
+  });
+
   it("muestra el tablero del año vigente", async () => {
     renderPage();
 
     expect(await screen.findByText(/Mujeres atendidas en general en \d{4}/)).toBeInTheDocument();
     expect(screen.getByText("Mujeres atendidas por primera vez")).toBeInTheDocument();
-    expect(screen.getByText("Acciones en primeras atenciones")).toBeInTheDocument();
+    expect(screen.getByText("Acciones realizadas en el primer contacto")).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Seguimiento" })).not.toBeInTheDocument();
     expect(apiMocks.getAdministrationReport).toHaveBeenCalledWith(
       expect.stringMatching(/^\d{4}$/),
@@ -82,7 +97,9 @@ describe("ReportsPage", () => {
       ),
     );
     expect(await screen.findByText("2. Edad de mujeres atendidas")).toBeInTheDocument();
-    expect(screen.getByText("17. Acciones a mujeres atendidas por primera vez")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Alfabetización" })).toBeInTheDocument();
+    expect(screen.getAllByText("Sin dato").length).toBeGreaterThan(0);
+    expect(screen.getByText("17. Acciones realizadas en la primera atención")).toBeInTheDocument();
   });
 });
 

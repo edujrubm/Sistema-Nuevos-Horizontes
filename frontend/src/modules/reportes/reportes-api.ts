@@ -18,10 +18,13 @@ export interface AdministrationReport {
     hombres: number;
     sinClasificar: number;
     gestacion: number;
+    gestacionSinDato: number;
   };
   estadoCivil: { filas: ReportRow[]; total: number; sinDato: number };
   escolaridad: {
     sabeLeerEscribir: number;
+    noSabeLeerEscribir: number;
+    alfabetismoSinDato: number;
     filas: ReportRow[];
     total: number;
     sinDato: number;
@@ -64,9 +67,26 @@ export function getAdministrationReport(
   );
 }
 
-export interface InstitutionalListRow { id: string; nombre: string; fecha: string; area?: string; accion?: string; edad?: number; departamento?: string; municipio?: string; }
+export interface InstitutionalListRow {
+  id: string;
+  nombre: string;
+  fecha: string;
+  edad: number | null;
+  rangoEdadMingob?: "0_15" | "16_30" | "31_60" | "61_MAS" | null;
+  departamento?: string;
+  municipio?: string;
+}
 export interface InstitutionalListResponse { data: InstitutionalListRow[]; page: { nextCursor: string | null; hasMore: boolean }; }
-export function getInstitutionalList(tipo: "SEGUIMIENTO" | "MINGOB", year: string, month: string, cursor?: string, signal?: AbortSignal) {
+
+export function exportInstitutionalList(tipo: "ANUAL" | "MINGOB", year: string, month: string, formato: "excel" | "pdf" | "imprimir") {
+  const query = new URLSearchParams({ tipo, anio: year });
+  if (month) query.set("mes", month);
+  const destino = formato === "imprimir" ? "imprimir" : `exportar/${formato}`;
+  return apiRequest<Blob>(`/reportes/administracion/listados/${destino}?${query}`, {}, {
+    responseType: formato === "imprimir" ? "pdf" : formato,
+  });
+}
+export function getInstitutionalList(tipo: "ANUAL" | "MINGOB", year: string, month: string, cursor?: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ tipo, anio: year }); if (month) query.set("mes", month); if (cursor) query.set("cursor", cursor);
   return apiRequest<InstitutionalListResponse>(`/reportes/administracion/listados?${query}`, { signal });
 }

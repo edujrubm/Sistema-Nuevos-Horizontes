@@ -1,8 +1,10 @@
+import { useCan } from "@/modules/auth/AuthContext";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
   getAdministrationReport,
+  exportInstitutionalList,
   getInstitutionalList,
   type AdministrationReport,
   type ReportRow,
@@ -26,7 +28,7 @@ const MONTHS = [
   "Diciembre",
 ];
 
-type Tab = "resumen" | "consolidado" | "seguimiento" | "mingob";
+type Tab = "resumen" | "consolidado" | "anual" | "mingob";
 
 function currentGuatemalaYear() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -113,11 +115,11 @@ function Dashboard({ report, year }: { report?: AdministrationReport; year: stri
         </article>
         <article className="panel report-metric">
           <strong>{total(children?.mujeres)}</strong>
-          <span>Niñas vinculadas</span>
+          <span>Hijas vinculadas</span>
         </article>
         <article className="panel report-metric">
           <strong>{total(children?.hombres)}</strong>
-          <span>Niños vinculados</span>
+          <span>Hijos vinculados</span>
         </article>
         <article className="panel report-metric">
           <strong>{total(children?.gestacion)}</strong>
@@ -125,7 +127,7 @@ function Dashboard({ report, year }: { report?: AdministrationReport; year: stri
         </article>
         <article className="panel report-metric">
           <strong>{total(report?.accionesPrimeraAtencion.total)}</strong>
-          <span>Acciones en primeras atenciones</span>
+          <span>Acciones realizadas en el primer contacto</span>
         </article>
       </section>
     </div>
@@ -136,30 +138,33 @@ function ConsolidatedReport({ report }: { report: AdministrationReport }) {
   const simple = (title: string, rows: ReportRow[] | undefined, totalValue?: number) => (
     <ReportTable title={title} rows={rows} total={totalValue} />
   );
+  const conSinDato = (bloque: { filas: ReportRow[]; sinDato: number }) => [
+    ...bloque.filas,
+    { codigo: "SIN_DATO", nombre: "Sin dato", cantidad: bloque.sinDato },
+  ];
   return (
     <div className="report-grid">
       {simple("1. Mujeres atendidas", [{ nombre: "Mujeres atendidas", cantidad: report.mujeresAtendidas.total }], report.mujeresAtendidas.total)}
-      {simple("2. Edad de mujeres atendidas", report.edades.filas, report.edades.total)}
+      {simple("2. Edad de mujeres atendidas", conSinDato(report.edades), report.edades.total)}
       {simple(
         "3. Hijas e hijos de mujeres atendidas",
         [
-          { nombre: "Niñas", cantidad: report.hijasHijosGestacion.mujeres },
-          { nombre: "Niños", cantidad: report.hijasHijosGestacion.hombres },
-          { nombre: "Sin clasificar", cantidad: report.hijasHijosGestacion.sinClasificar },
+          { nombre: "Hijas", cantidad: report.hijasHijosGestacion.mujeres },
+          { nombre: "Hijos", cantidad: report.hijasHijosGestacion.hombres },
+          { nombre: "Sexo sin dato o sin clasificar", cantidad: report.hijasHijosGestacion.sinClasificar },
           { nombre: "Mujeres en gestación", cantidad: report.hijasHijosGestacion.gestacion },
+          { nombre: "Gestación sin dato", cantidad: report.hijasHijosGestacion.gestacionSinDato },
         ],
       )}
-      {simple("4. Estado civil", report.estadoCivil.filas, report.estadoCivil.total)}
-      <ReportTable
-        title="5. Escolaridad"
-        rows={[
-          { nombre: "Sabe leer y escribir", cantidad: report.escolaridad.sabeLeerEscribir },
-          ...report.escolaridad.filas,
-        ]}
-        total={report.escolaridad.total}
-      />
-      {simple("6. Ocupación de mujeres atendidas", report.ocupaciones.filas, report.ocupaciones.total)}
-      {simple("7. Etnia de mujeres atendidas", report.etnias.filas, report.etnias.total)}
+      {simple("4. Estado civil", conSinDato(report.estadoCivil), report.estadoCivil.total)}
+      {simple("5. Escolaridad", conSinDato(report.escolaridad), report.escolaridad.total)}
+      {simple("Alfabetización", [
+        { nombre: "Sabe leer y escribir", cantidad: report.escolaridad.sabeLeerEscribir },
+        { nombre: "No sabe leer y escribir", cantidad: report.escolaridad.noSabeLeerEscribir },
+        { nombre: "Sin dato", cantidad: report.escolaridad.alfabetismoSinDato },
+      ], report.escolaridad.total)}
+      {simple("6. Ocupación de mujeres atendidas", conSinDato(report.ocupaciones), report.ocupaciones.total)}
+      {simple("7. Etnia de mujeres atendidas", conSinDato(report.etnias), report.etnias.total)}
       {simple("8. Nacionalidad", report.nacionalidades)}
       {simple("9. Procedencia", report.procedencias)}
       {simple("10. Área de residencia", report.areasResidencia.filas, report.areasResidencia.total)}
@@ -169,15 +174,79 @@ function ConsolidatedReport({ report }: { report: AdministrationReport }) {
       {simple("14. Motivo de la visita", report.motivosVisita.filas, report.motivosVisita.total)}
       {simple("15. Referencias externas", report.referenciasExternas.filas, report.referenciasExternas.total)}
       {simple("16. Referencia interna", report.referenciasInternas.filas, report.referenciasInternas.total)}
-      {simple("17. Acciones a mujeres atendidas por primera vez", report.accionesPrimeraAtencion.filas, report.accionesPrimeraAtencion.total)}
+      {simple("17. Acciones realizadas en la primera atención", report.accionesPrimeraAtencion.filas, report.accionesPrimeraAtencion.total)}
     </div>
   );
 }
 
-function InstitutionalList({ tipo, year, month }: { tipo: "SEGUIMIENTO" | "MINGOB"; year: string; month: string }) {
+const rangosMingob = [
+  { codigo: "0_15", etiqueta: "0 a 13 años", intervalo: "0 a 15" },
+  { codigo: "16_30", etiqueta: "13 a 30 Años", intervalo: "16 a 30" },
+  { codigo: "31_60", etiqueta: "30 a 60 años", intervalo: "31 a 60" },
+  { codigo: "61_MAS", etiqueta: "Mayores de 60 años", intervalo: "61 a más" },
+] as const;
+
+function InstitutionalList({ tipo, year, month }: { tipo: "ANUAL" | "MINGOB"; year: string; month: string }) {
   const query = useInfiniteQuery({ queryKey: ["reports", tipo, year, month], queryFn: ({ pageParam, signal }) => getInstitutionalList(tipo, year, month, pageParam, signal), initialPageParam: undefined as string | undefined, getNextPageParam: last => last.page.nextCursor ?? undefined });
+  const permitidoExportar = useCan("exportar", "reportes_institucionales");
+  const permitidoImprimir = useCan("imprimir", "reportes_institucionales");
+  const [exportando, setExportando] = useState(false);
+  const [errorExportacion, setErrorExportacion] = useState<unknown>(null);
+  async function descargar(formato: "excel" | "pdf" | "imprimir") {
+    const vista = formato === "imprimir" ? window.open("", "_blank") : null;
+    if (formato === "imprimir" && !vista) {
+      setErrorExportacion(new Error("Permite las ventanas emergentes para abrir la vista de impresión."));
+      return;
+    }
+    if (vista) vista.opener = null;
+    setExportando(true);
+    setErrorExportacion(null);
+    try {
+      const archivo = await exportInstitutionalList(tipo, year, month, formato);
+      const url = URL.createObjectURL(archivo);
+      if (vista) {
+        vista.location.replace(url);
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        return;
+      }
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = `listado-${tipo.toLowerCase()}-${year}${month ? "-" + month.padStart(2, "0") : ""}.${formato === "pdf" ? "pdf" : "xml"}`;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      vista?.close();
+      setErrorExportacion(error);
+    } finally {
+      setExportando(false);
+    }
+  }
+  if (query.isError && !query.data) {
+    return (
+      <div className="alert error" role="alert">
+        <span>{reportError(query.error)}</span>
+        <button className="button secondary" type="button" onClick={() => void query.refetch()}>
+          Reintentar
+        </button>
+      </div>
+    );
+  }
   const rows = query.data?.pages.flatMap(page => page.data) ?? [];
-  return <section className="panel report-table-panel"><h2>Listado {tipo === "SEGUIMIENTO" ? "de seguimiento" : "Mingob"}</h2>{query.isLoading ? <p className="status-message">Cargando listado…</p> : <div className="table-panel"><table><thead><tr><th>Beneficiaria</th><th>Fecha</th>{tipo === "SEGUIMIENTO" ? <><th>Área</th><th>Acción</th></> : <><th>Edad</th><th>Departamento</th><th>Municipio</th></>}</tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{row.nombre}</td><td>{row.fecha}</td>{tipo === "SEGUIMIENTO" ? <><td>{row.area ?? "Sin dato"}</td><td>{row.accion ?? "Sin dato"}</td></> : <><td>{row.edad ?? "Sin dato"}</td><td>{row.departamento ?? "Sin dato"}</td><td>{row.municipio ?? "Sin dato"}</td></>}</tr>)}</tbody></table>{!rows.length && <p className="report-empty">No hay registros para el período seleccionado.</p>}</div>}{query.hasNextPage && <button className="button secondary" type="button" onClick={() => query.fetchNextPage()}>Cargar más</button>}</section>;
+  return <section className="panel report-table-panel"><h2>Listado {tipo === "ANUAL" ? "anual" : "MINGOB"}</h2>
+      {(permitidoExportar || permitidoImprimir) && <div className="actions">
+        {permitidoExportar && <button type="button" disabled={exportando} onClick={() => void descargar("excel")}>Exportar Excel</button>}
+        {permitidoExportar && <button type="button" disabled={exportando} onClick={() => void descargar("pdf")}>Exportar PDF</button>}
+        {permitidoImprimir && <button type="button" disabled={exportando} onClick={() => void descargar("imprimir")}>Abrir para imprimir</button>}
+      </div>}
+      {errorExportacion != null && <p role="alert">{errorExportacion instanceof Error && !(errorExportacion instanceof ApiError) ? errorExportacion.message : reportError(errorExportacion)}</p>}
+      {query.isLoading ? <p className="status-message">Cargando listado…</p> : <div className="table-panel"><table><thead><tr><th scope="col">N.º</th><th>Beneficiaria</th><th>Fecha de creación</th>{tipo === "MINGOB" ? rangosMingob.map(rango => (
+              <th key={rango.codigo} scope="col">{rango.etiqueta}<br />{rango.intervalo}</th>
+            )) : <th scope="col">Edad</th>}
+            {tipo === "MINGOB" && <th scope="col">Edad sin dato</th>}
+            <th>Departamento</th><th>Municipio</th></tr></thead><tbody>{rows.map((row, indice) => <tr key={row.id}><td>{indice + 1}</td><td>{row.nombre}</td><td>{row.fecha}</td>{tipo === "MINGOB" ? rangosMingob.map(rango => (
+              <td key={rango.codigo}>{row.rangoEdadMingob === rango.codigo ? "✓" : ""}</td>
+            )) : <td>{row.edad ?? "Sin dato"}</td>}
+            {tipo === "MINGOB" && <td>{row.rangoEdadMingob == null ? "Sin dato" : ""}</td>}<td>{row.departamento ?? "Sin dato"}</td><td>{row.municipio ?? "Sin dato"}</td></tr>)}</tbody></table>{!rows.length && <p className="report-empty">No hay registros para el período seleccionado.</p>}</div>}{query.hasNextPage && <button className="button secondary" type="button" onClick={() => query.fetchNextPage()}>Cargar más</button>}</section>;
 }
 
 export function ReportsPage() {
@@ -195,7 +264,7 @@ export function ReportsPage() {
     queryFn: ({ signal }) => getAdministrationReport(year, month, signal),
     enabled: tab === "consolidado" && /^\d{4}$/.test(year),
   });
-  const activeQuery = tab === "resumen" ? dashboard : report;
+  const activeQuery = tab === "resumen" ? dashboard : tab === "consolidado" ? report : undefined;
 
   return (
     <section className="reports-page">
@@ -222,6 +291,7 @@ export function ReportsPage() {
         >
           Consolidado institucional
         </button>
+        <button className={tab === "anual" ? "active" : ""} type="button" role="tab" aria-selected={tab === "anual"} onClick={() => setTab("anual")}>Listado anual</button>
         <button className={tab === "mingob" ? "active" : ""} type="button" role="tab" aria-selected={tab === "mingob"} onClick={() => setTab("mingob")}>Mingob</button>
       </div>
 
@@ -253,22 +323,23 @@ export function ReportsPage() {
         </form>
       ) : null}
 
-      {activeQuery.isLoading ? <p className="status-message" role="status">Calculando indicadores…</p> : null}
-      {activeQuery.error ? (
+      {activeQuery?.isLoading ? <p className="status-message" role="status">Calculando indicadores…</p> : null}
+      {activeQuery?.error ? (
         <div className="alert error" role="alert">
           <strong>No fue posible cargar los reportes.</strong>
-          <span>{reportError(activeQuery.error)}</span>
+          <span>{reportError(activeQuery?.error)}</span>
           <button className="button secondary" type="button" onClick={() => void activeQuery.refetch()}>
             Reintentar
           </button>
         </div>
       ) : null}
-      {!activeQuery.isLoading && !activeQuery.error && tab === "resumen" ? (
+      {!activeQuery?.isLoading && !activeQuery?.error && tab === "resumen" ? (
         <Dashboard report={dashboard.data?.data} year={currentYear} />
       ) : null}
-      {!activeQuery.isLoading && !activeQuery.error && tab === "consolidado" && report.data ? (
+      {!activeQuery?.isLoading && !activeQuery?.error && tab === "consolidado" && report.data ? (
         <ConsolidatedReport report={report.data.data} />
       ) : null}
+      {tab === "anual" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="ANUAL" year={year} month={month} /> : null}
       {tab === "mingob" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="MINGOB" year={year} month={month} /> : null}
     </section>
   );

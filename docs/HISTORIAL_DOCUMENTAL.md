@@ -28,6 +28,14 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-11 — Reportes institucionales y Ficha Inicial
+
+- Alcance. Consolidado, listados anual y MINGOB, captura de acción inicial, permisos, exportación e impresión.
+- Migraciones. La 058 incorpora la acción de primera atención. La semilla 003 actualiza los permisos de impresión.
+- Verificación. Pasaron 26 pruebas de backend, 3 de frontend y la conciliación con PostgreSQL local después de integrar `cbbc048`.
+- Rama de publicación. `trabajo/d-reportes-fuentes-20261210`.
+- Pendientes. Verificación con sesión real en navegador y ampliación de «Otro» a los demás campos de captura.
+
 ### 2026-12-11 — Integración de main y validación de campos de Psicología
 
 - Alcance: se integró `origin/main` a `refactorizacion/modulos-atencion` y se protegieron las altas/ediciones de Psicología de mujeres contra dos campos cuyas columnas retiró 041. Se devuelve validación por campo antes del SQL de detalle; no se altera su regla ni se finge persistencia.

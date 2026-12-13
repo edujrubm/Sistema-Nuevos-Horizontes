@@ -8,6 +8,15 @@ export interface CampoOtroReporteria {
   campo: string;
 }
 
+export interface FilaListadoReporte {
+  id: string;
+  nombre: string;
+  fecha: string;
+  edad: number | null;
+  departamento: string;
+  municipio: string;
+}
+
 export interface ValorOtroResumenRow {
   seccion: string;
   campo: string;
@@ -30,21 +39,26 @@ export class ReportesRepository {
     return resultado.data;
   }
 
-  listarPersonas(inicio: string, fin: string, filtro: ListarReportePersonasDto) {
-    const seguimiento = filtro.tipo === "SEGUIMIENTO";
-    const sql = seguimiento ? `SELECT e.id::text id,b.nombre,e.fecha_atencion::date fecha,a.nombre_area area,t.nombre accion
-      FROM new_horizons.entrada_evolutiva e JOIN new_horizons.expediente x ON x.id_expediente=e.expediente_id
-      JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=x.beneficiaria_id JOIN new_horizons.area a ON a.id_area=e.area_id
-      LEFT JOIN new_horizons.tipo_accion_evolutiva t ON t.tipo_accion_evolutiva_id=e.tipo_accion_evolutiva_id
-      WHERE e.fecha_atencion >= ($1::date AT TIME ZONE 'America/Guatemala') AND e.fecha_atencion < ($2::date AT TIME ZONE 'America/Guatemala') AND ($3::bigint IS NULL OR e.id < $3::bigint) ORDER BY e.id DESC LIMIT $4`
-    : `SELECT f.id_ficha_atencion::text id,coalesce(d.nombre_atencion,b.nombre) nombre,f.fecha::date fecha,
-      coalesce(dep.nombre,'Sin dato') departamento,coalesce(mun.nombre,'Sin dato') municipio,
-      extract(year from age($2::date,d.fecha_nacimiento))::int edad
-      FROM new_horizons.reporteria_mujeres_periodo($1::date,$2::date) r JOIN new_horizons.ficha_atencion f ON f.id_ficha_atencion=r.ficha_atencion_id
-      JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=r.beneficiaria_id LEFT JOIN new_horizons.ficha_atencion_foto_demografica d ON d.ficha_atencion_id=f.id_ficha_atencion
-      LEFT JOIN new_horizons.departamento dep ON dep.departamento_id=d.departamento_origen_id LEFT JOIN new_horizons.municipio mun ON mun.municipio_id=d.municipio_origen_id
-      WHERE ($3::bigint IS NULL OR f.id_ficha_atencion < $3::bigint) ORDER BY f.id_ficha_atencion DESC LIMIT $4`;
-    return this.dataSource.query(sql,[inicio,fin,filtro.cursor ?? null,filtro.limite+1]);
+  async listarPersonas(inicio: string, fin: string, filtro: ListarReportePersonasDto, completo = false) {
+    const sql = `SELECT f.id_ficha_atencion::text AS id,
+      coalesce(d.nombre_atencion,b.nombre) AS nombre,
+      (r.creado_en AT TIME ZONE 'America/Guatemala')::date::text AS fecha,
+      coalesce(dep.nombre,'Sin dato') AS departamento,
+      coalesce(mun.nombre,'Sin dato') AS municipio,
+      r.edad_cierre AS edad
+      FROM new_horizons.reporteria_mujeres_periodo($1::date,$2::date) r
+      JOIN new_horizons.ficha_atencion f ON f.id_ficha_atencion=r.ficha_atencion_id
+      JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=r.beneficiaria_id
+      LEFT JOIN new_horizons.ficha_atencion_foto_demografica d ON d.ficha_atencion_id=f.id_ficha_atencion
+      LEFT JOIN new_horizons.departamento dep ON dep.departamento_id=r.departamento_origen_id
+      LEFT JOIN new_horizons.municipio mun ON mun.municipio_id=r.municipio_origen_id
+      WHERE ($3::bigint IS NULL OR f.id_ficha_atencion < $3::bigint)
+      ORDER BY f.id_ficha_atencion DESC LIMIT $4`;
+    const filas = await this.dataSource.query<FilaListadoReporte[]>(
+      sql, [inicio, fin, completo ? null : filtro.cursor ?? null, completo ? null : filtro.limite + 1],
+    );
+    if (filtro.tipo !== "MINGOB") return filas;
+    return filas.map(fila => ({ ...fila, rangoEdadMingob: rangoEdadMingob(fila.edad) }));
   }
 
   /**
@@ -129,5 +143,13 @@ export class ReportesRepository {
       return Number(total);
     });
   }
+}
+
+export function rangoEdadMingob(edad: number | null) {
+  if (edad === null || edad < 0) return null;
+  if (edad <= 15) return "0_15";
+  if (edad <= 30) return "16_30";
+  if (edad <= 60) return "31_60";
+  return "61_MAS";
 }
 
