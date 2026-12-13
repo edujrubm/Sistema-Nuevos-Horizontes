@@ -1,5 +1,12 @@
 # Verificación y calidad
 
+## Sincronización con main y control integrado — 2026-12-13
+
+- Se incorporó `origin/main` hasta `411ed5d` (incluye PR #65) en Frente C mediante merge `c373758`, sin conflictos.
+- La migración 058 elevó el inventario a 56 scripts y el plan limpio a 54. Se actualizaron las dos expectativas obsoletas del test de inventario; no se ejecutó la migración en ninguna base.
+- `pnpm run check` aprobó: inventario y 5 pruebas, typecheck web, backend 45 suites/232 pruebas (3 suites y 8 pruebas omitidas), frontend 49 archivos/325 pruebas (3 archivos y 3 pruebas omitidas), builds API y web. El estado de BD permanece `NO_VERIFICADO`.
+- El control cubre código y compilación; no acredita compatibilidad con Neon ni recorridos PostgreSQL de escritura.
+
 ## Correcciones personales expiradas en Legal y Trabajo Social — 2026-12-13
 
 - En Docker local `nh_frente_c_demo` se probaron fichas confirmadas de Legal y Trabajo Social con sesiones temporales de sus cuentas sintéticas autoras. Para cada caso, la autorización se marcó temporalmente como aprobada y vencida; se envió un PATCH con un campo válido del área.

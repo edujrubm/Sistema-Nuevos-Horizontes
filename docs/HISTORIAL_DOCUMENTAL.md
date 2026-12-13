@@ -28,6 +28,15 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-13 — Sincronización de Frente C y control del inventario
+
+- Alcance: integración del `origin/main` actualizado hasta `411ed5d` y ajuste de expectativas de la prueba del inventario para la migración 058.
+- Decisiones: ninguna.
+- Verificación: `pnpm run check` aprobado; la base permanece `NO_VERIFICADO` y no se aplicó ninguna migración.
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: destino `origin/refactorizacion/modulos-atencion`; registrar el hash publicado después del push.
+- Pendientes: compatibilidad de la migración 058 en base aislada y verificaciones PostgreSQL/E2E de Frente C.
+
 ### 2026-12-11 — Reportes institucionales y Ficha Inicial
 
 - Alcance. Consolidado, listados anual y MINGOB, captura de acción inicial, permisos, exportación e impresión.
