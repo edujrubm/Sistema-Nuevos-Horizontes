@@ -34,7 +34,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Decisiones: D-02 para la vigencia; D-25 permanece pendiente y no se alteró el contrato de contexto.
 - Verificación: suite dirigida 5/5; `pnpm run check` aprobado con backend 45 suites/233 pruebas, frontend 49 archivos/325 pruebas y builds API/web. 3 suites backend, 8 pruebas backend, 3 archivos frontend y 3 pruebas frontend omitidas.
 - Rama: `refactorizacion/modulos-atencion`.
-- Push: destino `origin/refactorizacion/modulos-atencion`; registrar el hash publicado después del push.
+- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `b0f0c91`.
 - Pendientes: E2E desde React, cobertura por otros roles/áreas y cierre de D-25.
 
 ### 2026-12-13 — Sincronización de Frente C y control del inventario
