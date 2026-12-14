@@ -32,9 +32,9 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 - Alcance: el test integral deriva el área desde `tipo_formulario`, conforme al esquema vigente; se registró el resultado del ensayo aislado en `VERIFICACION_CALIDAD.md`.
 - Decisiones: D-29 sigue pendiente; no se modificó autenticación ni se omitieron guards.
-- Verificación: consulta de solo lectura correcta en clon Docker; `node --check` y arquitectura de Documentos 6/6. La suite HTTP queda bloqueada porque carece de sesión válida (10/12 escenarios recibieron 401).
+- Verificación: consulta de solo lectura correcta en clon Docker; `node --check` y arquitectura de Documentos 6/6. La suite HTTP queda bloqueada porque carece de sesión válida: 2/12 escenarios pasaron; los restantes fallaron principalmente por 401 y en cascada, además del SQL obsoleto ya corregido.
 - Rama: `refactorizacion/modulos-atencion`.
-- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `1018d79`.
+- Push: publicados en `origin/refactorizacion/modulos-atencion` los commits `1018d79` y `2b537d6`.
 - Pendientes: preparar una sesión de prueba válida con capacidades acordes al contrato de Seguridad y resolver D-29.
 
 
