@@ -1,5 +1,12 @@
 # Verificación y calidad
 
+## Regresión de PostgreSQL local para Atención — 2026-12-13
+
+- Se repitieron `test/medicina-neon.integration.cjs`, `test/albergue-neon.integration.cjs` y `test/guarderia-responsables-neon.integration.cjs` contra `nh_frente_c_demo` en Docker local (127.0.0.1:5434): 3/3 aprobadas, sin omisiones.
+- Medicina verificó historial/cursor; Albergue, ingreso, nacimiento, movimientos y egreso auditado; Guardería, responsables auditados y versionados. Son escenarios transaccionales reversibles con datos sintéticos.
+- La primera invocación se detuvo antes de conectar porque el archivo temporal usó `localhost`; se corrigió a `127.0.0.1` y la repetición pasó. La URL temporal quedó fuera del repositorio con permisos privados. No se usó Neon.
+- Alcance no cubierto: recorridos React/API autenticados para todos los roles, Psicología y Legal con persistencia, Documentos E2E y decisiones/contratos abiertos en D-25 a D-33.
+
 ## Sincronización con main y control integrado — 2026-12-13
 
 - Se incorporó `origin/main` hasta `411ed5d` (incluye PR #65) en Frente C mediante merge `c373758`, sin conflictos.
