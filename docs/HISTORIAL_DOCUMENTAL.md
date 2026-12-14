@@ -28,6 +28,16 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-13 — Corrección del SQL del arnés documental
+
+- Alcance: el test integral deriva el área desde `tipo_formulario`, conforme al esquema vigente; se registró el resultado del ensayo aislado en `VERIFICACION_CALIDAD.md`.
+- Decisiones: D-29 sigue pendiente; no se modificó autenticación ni se omitieron guards.
+- Verificación: consulta de solo lectura correcta en clon Docker; `node --check` y arquitectura de Documentos 6/6. La suite HTTP queda bloqueada porque carece de sesión válida (10/12 escenarios recibieron 401).
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: previsto a `origin/refactorizacion/modulos-atencion`.
+- Pendientes: preparar una sesión de prueba válida con capacidades acordes al contrato de Seguridad y resolver D-29.
+
+
 ### 2026-12-13 — Regresión local de Medicina, Albergue y Guardería
 
 - Alcance: repetición de tres suites PostgreSQL reversibles de Frente C contra el Docker local `nh_frente_c_demo`, con datos sintéticos.

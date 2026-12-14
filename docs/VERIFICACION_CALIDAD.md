@@ -1,5 +1,12 @@
 # Verificación y calidad
 
+## Ensayo integral de Documentos en clon local — 2026-12-13
+
+- Se creó `nh_frente_c_documents_test` como copia local de `nh_frente_c_demo`; las escrituras del ensayo quedan aisladas del Docker base y de Neon.
+- El arnés `test/zzz-documentos-unificados.integration.cjs` no aporta sesión. Sin `AUDIT_ACTOR_USERNAME` válido, el bootstrap registra `No existe el actor técnico para el descarte automático` y la aplicación no inicia el ensayo. Con una cuenta sintética existente sólo en el clon, arrancó, pero 10 de 12 escenarios recibieron 401 `AUTENTICACION_REQUERIDA`; los dos escenarios sin solicitud protegida pasaron. No se eludieron guards.
+- El ensayo también detectó una consulta obsoleta del test que leía `formulario_area.area_id` (retirada por 042). Se corrigió para derivar el área mediante `tipo_formulario` y se comprobó en el clon con fichas sintéticas de Medicina y Psicología. `node --check` y `test/documentos-arquitectura.unit.cjs` pasaron (6/6).
+- Resultado: el recorrido HTTP positivo de carga/versionamiento/descarga/anulación queda bloqueado hasta que el test use una sesión y capacidades válidas acordes al contrato de Seguridad y D-29. El error inicial 42703 pertenecía al SQL del arnés; no se atribuye a la API documental.
+
 ## Regresión de PostgreSQL local para Atención — 2026-12-13
 
 - Se repitieron `test/medicina-neon.integration.cjs`, `test/albergue-neon.integration.cjs` y `test/guarderia-responsables-neon.integration.cjs` contra `nh_frente_c_demo` en Docker local (127.0.0.1:5434): 3/3 aprobadas, sin omisiones.
