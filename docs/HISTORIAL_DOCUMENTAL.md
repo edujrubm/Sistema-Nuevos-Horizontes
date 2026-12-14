@@ -34,7 +34,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Decisiones: D-29 sigue pendiente; no se modificó autenticación ni se omitieron guards.
 - Verificación: consulta de solo lectura correcta en clon Docker; `node --check` y arquitectura de Documentos 6/6. La suite HTTP queda bloqueada porque carece de sesión válida (10/12 escenarios recibieron 401).
 - Rama: `refactorizacion/modulos-atencion`.
-- Push: previsto a `origin/refactorizacion/modulos-atencion`.
+- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `1018d79`.
 - Pendientes: preparar una sesión de prueba válida con capacidades acordes al contrato de Seguridad y resolver D-29.
 
 
