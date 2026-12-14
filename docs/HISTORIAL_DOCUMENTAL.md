@@ -415,3 +415,9 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
 - Verificación: `pnpm --dir frontend run check`; TypeScript y build correctos, 324 pruebas aprobadas, 3 omitidas; suite de Documentos 21 aprobadas.
 - Commit: `8f5130b`.
 - Rama y destino: `refactorizacion/modulos-atencion`; cambio local para revisión, sin push ni fusión.
+
+## 2026-12-13 — Alineación de pruebas del Frente C con esquema vigente
+
+- Alcance: inspección de equivalencias del esquema local sin escrituras; actualización de pruebas para dejar de consultar `identidad_al_atender` y `documento_area.formulario_id`; registro de dependencias pendientes en los documentos canónicos. No se modificó código de producción ni se aplicaron migraciones.
+- Verificación: `pnpm run build` correcto; `pnpm run test:all`: backend 45 suites aprobadas y 3 omitidas (233 pruebas aprobadas, 8 omitidas), frontend 49 archivos aprobados y 3 omitidos (325 pruebas aprobadas, 3 omitidas); `node --check` y `git diff --check` correctos. Pruebas de integración con PostgreSQL no ejecutadas.
+- Rama y destino del push: `refactorizacion/modulos-atencion` → `origin/refactorizacion/modulos-atencion`; sin fusión a `main`.

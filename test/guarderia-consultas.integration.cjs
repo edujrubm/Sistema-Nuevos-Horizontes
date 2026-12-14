@@ -92,8 +92,9 @@ test("Motor común crea un borrador ORM para el niño y conserva false y null", 
   assert.equal(creado.ninoId,"101"); assert.equal(creado.detalle.padeceEnfermedad,false);
   const loaded=(await get("/formularios-area/"+creado.id)).data;
   assert.equal(loaded.detalle.observaciones,null); assert.equal(loaded.tipo,"GUARDERIA");
-  const [row]=await data.query("SELECT identidad_al_atender FROM new_horizons.formulario_area WHERE id=$1",[creado.id]);
-  assert.equal(row.identidad_al_atender.tipo,"NINO");assert.equal(row.identidad_al_atender.id,"101");
+  const [row]=await data.query("SELECT nombre_atencion,documento_identificacion_atencion,tipo_documento_atencion,fecha_nacimiento_atencion FROM new_horizons.formulario_area WHERE id=$1",[creado.id]);
+  assert.equal(row.nombre_atencion,null);assert.equal(row.documento_identificacion_atencion,null);
+  assert.equal(row.tipo_documento_atencion,null);assert.equal(row.fecha_nacimiento_atencion,null);
   await get("/guarderia/hijos/101/fichas",404);
 });
 test("No admite otro expediente, profesional inexistente o identificadores de catálogo fuera de rango", async()=>{
@@ -183,7 +184,9 @@ test("PDF de Guardería: carga, persistencia, descarga y versiones reales", asyn
  const doc=first.body.data??first.body;assert.equal(doc.formularioId,creado.id);
  const download=await fetch(url+"/api/v1/documentos/"+doc.id+"/archivo");assert.equal(download.status,200);
  assert.deepEqual(Buffer.from(await download.arrayBuffer()),Buffer.from(bytes));
- const [stored]=await data.query("SELECT formulario_id FROM new_horizons.documento_area WHERE id=$1",[doc.id]);assert.equal(stored.formulario_id,creado.id);
+ const [context]=await data.query("SELECT f.expediente_id,t.area_id FROM new_horizons.formulario_area f JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo WHERE f.id=$1",[creado.id]);
+ const [stored]=await data.query("SELECT expediente_id,area_id FROM new_horizons.documento_area WHERE id=$1",[doc.id]);
+ assert.equal(stored.expediente_id,context.expediente_id);assert.equal(stored.area_id,context.area_id);
  const next=await upload({documentoAnteriorId:doc.id,motivoCambio:"Actualización sintética"});
  assert.equal(next.status,201,JSON.stringify(next.body));assert.equal((next.body.data??next.body).versionDocumento,2);
  const invalid=await upload({},Buffer.from("esto no es PDF"));assert.ok(invalid.status>=400&&invalid.status<500);

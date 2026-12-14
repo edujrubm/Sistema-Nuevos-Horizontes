@@ -1175,3 +1175,12 @@ productiva de permisos/almacenamiento pendientes ni se fusiona automáticamente.
 - La prueba documental confirma que la versión vigente se descarga mediante un `Blob` y que la interfaz dispara el enlace de descarga con el identificador correspondiente. No realiza una descarga real en Chrome ni valida el bucket institucional.
 - `pnpm --dir frontend run check` pasó después de agregar los casos de nueva versión y descarga: TypeScript, 49 archivos de pruebas aprobados y 3 omitidos; 324 pruebas aprobadas y 3 omitidas; compilación de Vite correcta. El backend/inventario ya habían pasado en `pnpm check` anterior al cambio de pruebas.
 - Commit de la prueba: `8f5130b`.
+
+## Compatibilidad de consultas del Frente C — 2026-12-13
+
+- En la rama `refactorizacion/modulos-atencion`, `pnpm run build` compiló API y frontend.
+- `pnpm run test:all`: Jest backend, 45 suites aprobadas y 3 omitidas (233 pruebas aprobadas, 8 omitidas); Vitest frontend, 49 archivos aprobados y 3 omitidos (325 pruebas aprobadas, 3 omitidas).
+- `node --check` y `git diff --check` pasaron para las pruebas de integración ajustadas. Sus SQL dejaron de consultar `identidad_al_atender` y `documento_area.formulario_id`; ahora verifican las columnas de fotografía vigentes y la persistencia documental por expediente/área.
+- La inspección estática aún detecta consultas públicas de Hoja Evolutiva a `entrada_evolutiva.formulario_id` y `formulario_area.area_id`, además del endpoint de estados de Albergue que consulta `estado_albergue`. No se cambiaron porque los contratos están pendientes en D-25 y D-26. Los campos capturables retirados de Psicología siguen pendientes de D-28; la identidad histórica, D-33.
+- No se ejecutaron pruebas de integración con PostgreSQL ni se consultó Neon en esta verificación, para mantener las bases sin cambios. La inspección de esquema local de solo lectura y sus equivalencias se registran en `INTEGRACION_MODULOS.md`; no certifica otro ambiente.
+- Alcance: compilación, pruebas unitarias y revisión estática. No acredita autorización dinámica por rol, recorridos HTTP contra PostgreSQL ni disponibilidad institucional.
