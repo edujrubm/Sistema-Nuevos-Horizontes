@@ -34,7 +34,7 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Decisiones: ninguna; no se consultó ni modificó Neon.
 - Verificación: suites de Medicina, Albergue y responsables de Guardería, 3/3 aprobadas. Evidencia y límites en `VERIFICACION_CALIDAD.md`.
 - Rama: `refactorizacion/modulos-atencion`.
-- Push: previsto a `origin/refactorizacion/modulos-atencion`.
+- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `463b8a1`.
 - Pendientes: recorridos React/API autenticados, Documentos, Psicología y dependencias D-25–D-33.
 
 ### 2026-12-13 — Regresión para correcciones personales vencidas
