@@ -4,7 +4,7 @@
 
 - Se incorporó `origin/main` hasta `411ed5d` (incluye PR #65) en Frente C mediante merge `c373758`, sin conflictos.
 - La migración 058 elevó el inventario a 56 scripts y el plan limpio a 54. Se actualizaron las dos expectativas obsoletas del test de inventario; no se ejecutó la migración en ninguna base.
-- `pnpm run check` aprobó: inventario y 5 pruebas, typecheck web, backend 45 suites/232 pruebas (3 suites y 8 pruebas omitidas), frontend 49 archivos/325 pruebas (3 archivos y 3 pruebas omitidas), builds API y web. El estado de BD permanece `NO_VERIFICADO`.
+- `pnpm run check` aprobó: inventario y 5 pruebas, typecheck web, backend 45 suites/233 pruebas (3 suites y 8 pruebas omitidas), frontend 49 archivos/325 pruebas (3 archivos y 3 pruebas omitidas), builds API y web. El estado de BD permanece `NO_VERIFICADO`.
 - El control cubre código y compilación; no acredita compatibilidad con Neon ni recorridos PostgreSQL de escritura.
 
 ## Correcciones personales expiradas en Legal y Trabajo Social — 2026-12-13
@@ -13,6 +13,7 @@
 - Ambas solicitudes recibieron HTTP 403 `ACCESO_DENEGADO`. PostgreSQL conservó la versión 6 en las dos fichas. La prueba confirma el rechazo de la autorización vencida para estos dos casos.
 - Se restauraron íntegramente ambas autorizaciones a su estado previo (`REVOCADA`) y se eliminaron las sesiones temporales. No se utilizó Neon ni se modificaron datos institucionales.
 - El primer PATCH vacío recibió 400 `EMPTY_PATCH` antes del control de vigencia; los ensayos válidos usaron un campo permitido. Pendientes: otros roles/áreas, recorrido desde React y validación integral de autorizaciones.
+- Se añadió una regresión unitaria al repositorio compartido: comprueba el filtro por autorización `APROBADA` no vencida, el rechazo sin autorización vigente y la ausencia de `UPDATE`. Suite dirigida: 5/5 aprobada.
 
 ## Merge de main y protección del detalle de Psicología — 2026-12-11
 
