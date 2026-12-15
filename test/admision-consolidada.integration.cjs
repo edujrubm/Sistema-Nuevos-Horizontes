@@ -920,6 +920,21 @@ test(
       ).rows[0];
       assert.equal(firma.actor, actor.id);
       assert.ok(firma.firmado_en);
+      await t.test("Secretaría consulta las fichas que firmó", async () => {
+        const filtro = { estado: "CONFIRMADA", limite: 1 };
+        const listadas = await servicioFichas.listar(filtro, actor.id, true);
+        assert.deepEqual(listadas.data.map(({ id }) => id), [detalle.fichaInicial.id]);
+        assert.equal(listadas.page.hasMore, false);
+        const propia = await servicioFichas.consultar(detalle.fichaInicial.id, actor.id, true);
+        assert.equal(propia.data.estado, "CONFIRMADA");
+        assert.equal(propia.data.firmadoPorUsuarioId, actor.id);
+
+        const otraCuentaId = "9223372036854775807";
+        assert.deepEqual((await servicioFichas.listar(filtro, otraCuentaId, true)).data, []);
+        await assert.rejects(servicioFichas.consultar(detalle.fichaInicial.id, otraCuentaId, true), { status: 404 });
+        await assert.rejects(servicioFichas.consultar(fichaHistorica.fichaInicial.id, actor.id, true), { status: 404 });
+        await assert.rejects(servicioFichas.listar(filtro, actor.id), { status: 403 });
+      });
       await t.test(
         "A.1: el estado del expediente conserva ficha, auditoría e historial y avanza versión",
         async () => {

@@ -36,7 +36,22 @@ it("envía el país de nacionalidad independientemente del país de origen", asy
   const change = (label: RegExp, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   change(/Nombre completo/, "Persona sintética");
-  change(/^Tipo de documento/, "SIN_DOCUMENTO");
+  change(/^DPI\/CUI/, "0000000099001");
+  const documentType = screen.getByRole("combobox", {
+    name: /^Tipo de documento/,
+  });
+  expect(
+    screen.queryByRole("option", { name: "Otro" }),
+  ).not.toBeInTheDocument();
+  const otherDocument = screen.getByRole("checkbox", { name: "Otro" });
+  fireEvent.click(otherDocument);
+  expect(documentType).toBeDisabled();
+  expect(otherDocument).toBeChecked();
+  fireEvent.click(otherDocument);
+  expect(documentType).toHaveValue("DPI_CUI");
+  fireEvent.click(otherDocument);
+  change(/Número o identificador/, "Documento de prueba");
+  change(/Especificar otro tipo/, "Tipo de prueba");
   change(/Fecha de nacimiento/, "1990-01-02");
   change(/Fecha de atención/, "2026-01-02");
   change(/País de nacionalidad/, "2");
@@ -47,13 +62,23 @@ it("envía el país de nacionalidad independientemente del país de origen", asy
   change(/Municipio de origen/, "4");
   expect(screen.getByLabelText(/País de nacionalidad/)).toHaveValue("2");
 
-  fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" }));
-  await waitFor(() => expect(startAdmission).toHaveBeenCalledWith(expect.objectContaining({
-    nacionalidadPaisId: "2",
-    paisOrigenId: "1",
-    departamentoOrigenId: "3",
-    municipioOrigenId: "4",
-  })));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Crear borrador y continuar" }),
+  );
+  await waitFor(() =>
+    expect(startAdmission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipoDocumento: "OTRO",
+        documentoAlternativo: "Documento de prueba",
+        otroTipoDocumento: "Tipo de prueba",
+        nacionalidadPaisId: "2",
+        paisOrigenId: "1",
+        departamentoOrigenId: "3",
+        municipioOrigenId: "4",
+      }),
+    ),
+  );
+  expect(startAdmission.mock.lastCall?.[0]).not.toHaveProperty("cui");
 });
 
 it("busca coincidencias por nombre o DPI/CUI sin poner el documento en la URL", async () => {

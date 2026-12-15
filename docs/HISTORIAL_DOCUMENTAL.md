@@ -28,6 +28,12 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-15 — Integración de main en módulos de atención
+
+- Alcance. Se integró `origin/main` en `9a02763` (PR #67 de Ficha Inicial). Se conservaron los registros de Atención y Admisión al resolver los conflictos de historial y calidad.
+- Verificación. Pasaron `pnpm run check` y cinco pruebas de Admisión en PostgreSQL local desechable. El detalle consta en `VERIFICACION_CALIDAD.md`.
+- Rama. `refactorizacion/modulos-atencion`. Destino de un eventual push `origin/refactorizacion/modulos-atencion`.
+
 ### 2026-12-13 — Corrección del SQL del arnés documental
 
 - Alcance: el test integral deriva el área desde `tipo_formulario`, conforme al esquema vigente; se registró el resultado del ensayo aislado en `VERIFICACION_CALIDAD.md`.
@@ -64,6 +70,12 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 - Rama: `refactorizacion/modulos-atencion`.
 - Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `0313bcf`.
 - Pendientes: compatibilidad de la migración 058 en base aislada y verificaciones PostgreSQL/E2E de Frente C.
+
+### 2026-12-12 — Integración de main en Ficha Inicial
+
+- Alcance. Se integró `origin/main` en `411ed5d`, con los cambios de Reportes y la migración 058. El conflicto de calidad se resolvió conservando la evidencia de Secretaría y de los demás módulos. Se actualizaron los conteos esperados del inventario.
+- Verificación. Pasaron `pnpm run check` y seis pruebas de Admisión y DPI en PostgreSQL desechable. El detalle consta en `VERIFICACION_CALIDAD.md`.
+- Rama. `refactorizacion/ficha_inicial`. Destino de un eventual push `origin/refactorizacion/ficha_inicial`.
 
 ### 2026-12-11 — Reportes institucionales y Ficha Inicial
 
