@@ -1,3 +1,4 @@
+import { ForbiddenException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { DataSource, EntityManager } from "typeorm";
 
@@ -114,7 +115,11 @@ describe("FormularioSharedRepository", () => {
     const dataSource = {
       transaction: jest.fn((callback: (manager: EntityManager) => unknown) => callback(manager)),
     } as unknown as DataSource;
-    const repository = new FormularioSharedRepository(dataSource, config, registro);
+    const repository = new FormularioSharedRepository(
+      dataSource,
+      config,
+      registro,
+    );
 
     await expect(repository.actualizar("15", {
       version: 1,
@@ -127,6 +132,56 @@ describe("FormularioSharedRepository", () => {
     expect(manager.query).toHaveBeenCalledTimes(2);
     expect(manager.query).not.toHaveBeenCalledWith(
       expect.stringContaining("UPDATE new_horizons.psicologia_mujer"),
+      expect.anything(),
+    );
+  });
+
+  it("deniega la corrección de una ficha confirmada sin autorización vigente", async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          tipo: "LEGAL",
+          estado: "CONFIRMADO",
+          version: 6,
+          activo: true,
+          areaId: "2",
+          area: "Legal",
+          capturadoPor: "7",
+          profesionalId: "7",
+        },
+      ])
+      .mockResolvedValueOnce([{ autorizado: true }])
+      .mockResolvedValueOnce([]);
+    const manager = {
+      query,
+    } as unknown as EntityManager;
+    const dataSource = {
+      transaction: jest.fn((callback: (manager: EntityManager) => unknown) =>
+        callback(manager),
+      ),
+    } as unknown as DataSource;
+    const repository = new FormularioSharedRepository(dataSource, config, registro);
+
+    await expect(
+      repository.actualizar(
+        "15",
+        {
+          version: 6,
+          motivo: "Corrección sintética",
+          detalle: { observaciones: "Cambio de prueba" },
+        },
+        "7",
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    const autorizacionSql = query.mock.calls[2][0] as string;
+    expect(autorizacionSql).toContain(
+      "estado='APROBADA' AND vence_en>clock_timestamp()",
+    );
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query).not.toHaveBeenCalledWith(
+      expect.stringContaining("UPDATE new_horizons.ficha_legal"),
       expect.anything(),
     );
   });

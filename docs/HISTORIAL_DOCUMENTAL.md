@@ -28,6 +28,49 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-15 — Integración de main en módulos de atención
+
+- Alcance. Se integró `origin/main` en `9a02763` (PR #67 de Ficha Inicial). Se conservaron los registros de Atención y Admisión al resolver los conflictos de historial y calidad.
+- Verificación. Pasaron `pnpm run check` y cinco pruebas de Admisión en PostgreSQL local desechable. El detalle consta en `VERIFICACION_CALIDAD.md`.
+- Rama. `refactorizacion/modulos-atencion`. Destino de un eventual push `origin/refactorizacion/modulos-atencion`.
+
+### 2026-12-13 — Corrección del SQL del arnés documental
+
+- Alcance: el test integral deriva el área desde `tipo_formulario`, conforme al esquema vigente; se registró el resultado del ensayo aislado en `VERIFICACION_CALIDAD.md`.
+- Decisiones: D-29 sigue pendiente; no se modificó autenticación ni se omitieron guards.
+- Verificación: consulta de solo lectura correcta en clon Docker; `node --check` y arquitectura de Documentos 6/6. La suite HTTP queda bloqueada porque carece de sesión válida: 2/12 escenarios pasaron; los restantes fallaron principalmente por 401 y en cascada, además del SQL obsoleto ya corregido.
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: publicados en `origin/refactorizacion/modulos-atencion` los commits `1018d79` y `2b537d6`.
+- Pendientes: preparar una sesión de prueba válida con capacidades acordes al contrato de Seguridad y resolver D-29.
+
+
+### 2026-12-13 — Regresión local de Medicina, Albergue y Guardería
+
+- Alcance: repetición de tres suites PostgreSQL reversibles de Frente C contra el Docker local `nh_frente_c_demo`, con datos sintéticos.
+- Decisiones: ninguna; no se consultó ni modificó Neon.
+- Verificación: suites de Medicina, Albergue y responsables de Guardería, 3/3 aprobadas. Evidencia y límites en `VERIFICACION_CALIDAD.md`.
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `463b8a1`.
+- Pendientes: recorridos React/API autenticados, Documentos, Psicología y dependencias D-25–D-33.
+
+### 2026-12-13 — Regresión para correcciones personales vencidas
+
+- Alcance: se añadió una prueba de repositorio para impedir la edición de fichas confirmadas sin autorización personal aprobada y vigente.
+- Decisiones: D-02 para la vigencia; D-25 permanece pendiente y no se alteró el contrato de contexto.
+- Verificación: suite dirigida 5/5; `pnpm run check` aprobado con backend 45 suites/233 pruebas, frontend 49 archivos/325 pruebas y builds API/web. 3 suites backend, 8 pruebas backend, 3 archivos frontend y 3 pruebas frontend omitidas.
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `b0f0c91`.
+- Pendientes: E2E desde React, cobertura por otros roles/áreas y cierre de D-25.
+
+### 2026-12-13 — Sincronización de Frente C y control del inventario
+
+- Alcance: integración del `origin/main` actualizado hasta `411ed5d` y ajuste de expectativas de la prueba del inventario para la migración 058.
+- Decisiones: ninguna.
+- Verificación: `pnpm run check` aprobado; la base permanece `NO_VERIFICADO` y no se aplicó ninguna migración.
+- Rama: `refactorizacion/modulos-atencion`.
+- Push: publicado en `origin/refactorizacion/modulos-atencion`, commit `0313bcf`.
+- Pendientes: compatibilidad de la migración 058 en base aislada y verificaciones PostgreSQL/E2E de Frente C.
+
 ### 2026-12-12 — Integración de main en Ficha Inicial
 
 - Alcance. Se integró `origin/main` en `411ed5d`, con los cambios de Reportes y la migración 058. El conflicto de calidad se resolvió conservando la evidencia de Secretaría y de los demás módulos. Se actualizaron los conteos esperados del inventario.
@@ -384,3 +427,9 @@ sin fusionar. No se ejecutaron migraciones en el servidor del equipo.
 - Verificación: `pnpm --dir frontend run check`; TypeScript y build correctos, 324 pruebas aprobadas, 3 omitidas; suite de Documentos 21 aprobadas.
 - Commit: `8f5130b`.
 - Rama y destino: `refactorizacion/modulos-atencion`; cambio local para revisión, sin push ni fusión.
+
+## 2026-12-13 — Alineación de pruebas del Frente C con esquema vigente
+
+- Alcance: inspección de equivalencias del esquema local sin escrituras; actualización de pruebas para dejar de consultar `identidad_al_atender` y `documento_area.formulario_id`; registro de dependencias pendientes en los documentos canónicos. No se modificó código de producción ni se aplicaron migraciones.
+- Verificación: `pnpm run build` correcto; `pnpm run test:all`: backend 45 suites aprobadas y 3 omitidas (233 pruebas aprobadas, 8 omitidas), frontend 49 archivos aprobados y 3 omitidos (325 pruebas aprobadas, 3 omitidas); `node --check` y `git diff --check` correctos. Pruebas de integración con PostgreSQL no ejecutadas.
+- Rama y destino del push: `refactorizacion/modulos-atencion` → `origin/refactorizacion/modulos-atencion`; sin fusión a `main`.

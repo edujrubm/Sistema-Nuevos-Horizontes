@@ -51,6 +51,23 @@ La persistencia obtiene el área por `formulario_area.tipo → tipo_formulario.c
 
 El cambio de persistencia debe probarse en conjunto antes de modificar el mapeo compartido. La relación por tipo identifica el área del registro; la autorización de la cuenta sigue requiriendo el contrato de D-25.
 
+### Equivalencias de esquema revisadas en Docker local — 2026-12-13
+
+Alcance: inspección de metadatos del esquema `new_horizons` en el Docker local de pruebas (`nh_frente_c_demo`). Se consultaron tablas, columnas, vistas y relaciones; no se leyeron filas institucionales ni se ejecutaron escrituras, DDL o migraciones. Estos hallazgos no certifican el esquema de Neon ni otro ambiente.
+
+| Objeto o dato retirado / requerido | Equivalente vigente encontrado | Resultado y límite |
+| --- | --- | --- |
+| `formulario_area.area_id` | `formulario_area.tipo → tipo_formulario.codigo → tipo_formulario.area_id` | Equivalencia funcional para derivar el área. No volver a consultar ni escribir `formulario_area.area_id`. |
+| `entrada_evolutiva.formulario_id` | `entrada_evolutiva.expediente_id`, `area_id` y, cuando corresponde, `nino_id`; `v_hoja_evolutiva` conserva `formulario_id` como `NULL` de compatibilidad | No existe vínculo directo equivalente con una ficha. El contexto permite ubicar expediente/área/sujeto, pero no identificar una ficha concreta. D-25 bloquea decidir el contrato público; `origen_id` no debe tratarse como `formulario_id`. |
+| `documento_area.formulario_id` | `documento_area.expediente_id` y `area_id`; el registro conserva metadatos y clave del objeto | No existe relación directa equivalente con una ficha. El contexto de carga y el alcance del listado de Guardería siguen en D-29. La clave en BD tampoco sustituye el almacenamiento privado de archivos requerido por D-03. |
+| Tabla `estado_albergue` y FK `activos_albergue.estado_albergue_id` | Fechas de ingreso/egreso y vista `v_estado_estancia_albergue`, que deriva estancia abierta y salida temporal pendiente de movimientos | No hay catálogo equivalente. La vista sirve como estado derivado por estancia; no reemplaza un catálogo para clientes de `/albergue/estados`. D-26 mantiene pendiente ese contrato y el caso de salida sin persona asignada. |
+| Contadores capturables de hijas/hijos en Psicología de mujeres | Tablas de fotografía histórica de hijas/hijos y `v_psicologia_mujer_hijos_resumen` | No hay columnas equivalentes para conservar los totales reportados manualmente. La vista resume una fotografía tomada al confirmar y distingue que no haya fotografía; no debe presentarse como el mismo dato. D-28 debe resolver su exposición y captura. |
+| Historial de familiares declarados retirado | `persona_relacionada` y vínculos como `padre_nino` / `v_psicologia_ninez_familia` | No hay equivalente histórico de una declaración familiar asociada a la atención. Los vínculos representan relaciones vigentes; no reconstruyen lo declarado en una ficha pasada. No poblar el bloque retirado desde esas relaciones. |
+| `identidad_al_atender` como JSON | Columnas de fotografía en `formulario_area` y proyección `v_identidad_formulario` | Existe almacenamiento/proyección de identidad histórica, pero la fuente y el momento de captura no quedan resueltos por el esquema. D-33 bloquea completar ese flujo por inferencia. |
+| Paternidad con persona sin nombre conocido | `padre_nino.persona_id → persona_relacionada.id`; `persona_relacionada.nombre` es obligatorio | No existe representación equivalente de persona anónima en este modelo. No insertar etiquetas ficticias como nombre; D-30 requiere decisión institucional. |
+
+No se hicieron cambios en la BD. Antes de adaptar código dependiente, contrastar nuevamente estos objetos con el esquema del ambiente destino mediante una inspección de solo lectura. Los casos sin equivalente directo permanecen registrados aquí junto con sus decisiones pendientes; no se propone una migración por inferencia.
+
 
 Inventario inicial del 2026-12-08, previo al merge. La tabla de continuidad anterior describe qué cambió desde este inventario. La matriz aprobada está en `database/seeds/003_matriz_permisos_aprobada.sql`. Las capacidades de pantalla deben provenir del contexto efectivo de Seguridad.
 

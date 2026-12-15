@@ -195,7 +195,9 @@ async function cargarPdf({beneficiaria='100',formularioId=forms.LEGAL,bytes,mime
 test('PDF: sube original, se asocia a su ficha/expediente y guarda auditoría',async()=>{
  const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');process.env.AREA_TEST_NOMBRE='Legal';
  const doc=await cargarPdf({},201);
- const [stored]=await db.query('SELECT d.*,f.expediente_id FROM new_horizons.documento_area d JOIN new_horizons.formulario_area f ON f.id=d.formulario_id WHERE d.id=$1',[doc.id]);
+ const [context]=await db.query('SELECT f.expediente_id,t.area_id FROM new_horizons.formulario_area f JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo WHERE f.id=$1',[doc.formularioId]);
+ const [stored]=await db.query('SELECT d.* FROM new_horizons.documento_area d WHERE d.id=$1',[doc.id]);
+ assert.equal(stored.expediente_id,context.expediente_id);assert.equal(stored.area_id,context.area_id);
  assert.equal(doc.formularioId,forms.LEGAL);assert.equal(doc.expedienteId,stored.expediente_id);assert.ok(!Object.hasOwn(doc,'objetoPrivado'));
  const original=fs.readFileSync(path.join(__dirname,'fixtures/documento.pdf'));assert.deepEqual(fs.readFileSync(path.resolve(process.env.DOCUMENTOS_DIR||'test-results/documentos-privados',stored.objeto_privado)),original);assert.equal(doc.sha256,crypto.createHash('sha256').update(original).digest('hex'));
  const [audit]=await db.query("SELECT actor_id FROM new_horizons.revision_registro WHERE tabla='documento_area' AND registro_id=$1",[doc.id]);assert.equal(audit.actor_id,'1');
@@ -317,10 +319,11 @@ test('Social PDF: exige ficha confirmada, conserva vínculo y rechaza otro exped
    tipo:'SOCIAL',fechaAtencion:'2026-11-13T09:00:00-06:00',profesionalId:'1',detalle:{diagnosticoSocial:'Ficha sintética para PDF'}
   },201);
   const id=created.data.id;
-  const [before]=await db.query('SELECT count(*)::int AS total FROM new_horizons.documento_area WHERE formulario_id=$1',[id]);
+  const [context]=await db.query('SELECT f.expediente_id,t.area_id FROM new_horizons.formulario_area f JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo WHERE f.id=$1',[id]);
+  const [before]=await db.query('SELECT count(*)::int AS total FROM new_horizons.documento_area WHERE expediente_id=$1 AND area_id=$2',[context.expediente_id,context.area_id]);
   const invalid=await cargarPdf({formularioId:id},409);
   assert.equal(invalid.codigo,'ESTADO_NO_PERMITIDO');
-  const [afterFailure]=await db.query('SELECT count(*)::int AS total FROM new_horizons.documento_area WHERE formulario_id=$1',[id]);
+  const [afterFailure]=await db.query('SELECT count(*)::int AS total FROM new_horizons.documento_area WHERE expediente_id=$1 AND area_id=$2',[context.expediente_id,context.area_id]);
   assert.equal(afterFailure.total,before.total);
   await call('POST','/formularios-area/'+id+'/confirmar',{version:created.data.version,motivo:'Confirmación inicial de ficha'},201);
   const doc=await cargarPdf({formularioId:id,categoria:'Copia firmada sintética'},201);

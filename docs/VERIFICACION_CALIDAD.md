@@ -1,5 +1,39 @@
 # Verificación y calidad
 
+## Merge de main en módulos de atención — 2026-12-15
+
+- `pnpm run check` aprobó el inventario de 56 migraciones y sus cinco pruebas, el chequeo de tipos, 234 pruebas de backend, 325 pruebas de frontend y ambas compilaciones. Se omitieron ocho pruebas de backend y tres de frontend.
+- `node --test test/admision-consolidada.integration.cjs` aprobó cinco pruebas en PostgreSQL local desechable. Incluyó la consulta de fichas firmadas por Secretaría, las operaciones de estado del expediente y el ensayo de capacidades B.1. Queda pendiente la verificación en ambientes compartidos.
+
+## Ensayo integral de Documentos en clon local — 2026-12-13
+
+- Se creó `nh_frente_c_documents_test` como copia local de `nh_frente_c_demo`; las escrituras del ensayo quedan aisladas del Docker base y de Neon.
+- El arnés `test/zzz-documentos-unificados.integration.cjs` no aporta sesión. Sin `AUDIT_ACTOR_USERNAME` válido, el bootstrap registra `No existe el actor técnico para el descarte automático` y la aplicación no inicia el ensayo. Con una cuenta sintética existente sólo en el clon, arrancó: pasaron 2 de 12 escenarios y fallaron 10. La mayoría de las solicitudes protegidas recibió 401 `AUTENTICACION_REQUERIDA`; otros casos dependientes fallaron en cascada al no existir el documento creado, y la consulta de variantes produjo el 42703 por la columna retirada. No se eludieron guards.
+- El ensayo también detectó una consulta obsoleta del test que leía `formulario_area.area_id` (retirada por 042). Se corrigió para derivar el área mediante `tipo_formulario` y se comprobó en el clon con fichas sintéticas de Medicina y Psicología. `node --check` y `test/documentos-arquitectura.unit.cjs` pasaron (6/6).
+- Resultado: el recorrido HTTP positivo de carga/versionamiento/descarga/anulación queda bloqueado hasta que el test use una sesión y capacidades válidas acordes al contrato de Seguridad y D-29. El error inicial 42703 pertenecía al SQL del arnés; no se atribuye a la API documental.
+
+## Regresión de PostgreSQL local para Atención — 2026-12-13
+
+- Se repitieron `test/medicina-neon.integration.cjs`, `test/albergue-neon.integration.cjs` y `test/guarderia-responsables-neon.integration.cjs` contra `nh_frente_c_demo` en Docker local (127.0.0.1:5434): 3/3 aprobadas, sin omisiones.
+- Medicina verificó historial/cursor; Albergue, ingreso, nacimiento, movimientos y egreso auditado; Guardería, responsables auditados y versionados. Son escenarios transaccionales reversibles con datos sintéticos.
+- La primera invocación se detuvo antes de conectar porque el archivo temporal usó `localhost`; se corrigió a `127.0.0.1` y la repetición pasó. La URL temporal quedó fuera del repositorio con permisos privados. No se usó Neon.
+- Alcance no cubierto: recorridos React/API autenticados para todos los roles, Psicología y Legal con persistencia, Documentos E2E y decisiones/contratos abiertos en D-25 a D-33.
+
+## Sincronización con main y control integrado — 2026-12-13
+
+- Se incorporó `origin/main` hasta `411ed5d` (incluye PR #65) en Frente C mediante merge `c373758`, sin conflictos.
+- La migración 058 elevó el inventario a 56 scripts y el plan limpio a 54. Se actualizaron las dos expectativas obsoletas del test de inventario; no se ejecutó la migración en ninguna base.
+- `pnpm run check` aprobó: inventario y 5 pruebas, typecheck web, backend 45 suites/233 pruebas (3 suites y 8 pruebas omitidas), frontend 49 archivos/325 pruebas (3 archivos y 3 pruebas omitidas), builds API y web. El estado de BD permanece `NO_VERIFICADO`.
+- El control cubre código y compilación; no acredita compatibilidad con Neon ni recorridos PostgreSQL de escritura.
+
+## Correcciones personales expiradas en Legal y Trabajo Social — 2026-12-13
+
+- En Docker local `nh_frente_c_demo` se probaron fichas confirmadas de Legal y Trabajo Social con sesiones temporales de sus cuentas sintéticas autoras. Para cada caso, la autorización se marcó temporalmente como aprobada y vencida; se envió un PATCH con un campo válido del área.
+- Ambas solicitudes recibieron HTTP 403 `ACCESO_DENEGADO`. PostgreSQL conservó la versión 6 en las dos fichas. La prueba confirma el rechazo de la autorización vencida para estos dos casos.
+- Se restauraron íntegramente ambas autorizaciones a su estado previo (`REVOCADA`) y se eliminaron las sesiones temporales. No se utilizó Neon ni se modificaron datos institucionales.
+- El primer PATCH vacío recibió 400 `EMPTY_PATCH` antes del control de vigencia; los ensayos válidos usaron un campo permitido. Pendientes: otros roles/áreas, recorrido desde React y validación integral de autorizaciones.
+- Se añadió una regresión unitaria al repositorio compartido: comprueba el filtro por autorización `APROBADA` no vencida, el rechazo sin autorización vigente y la ausencia de `UPDATE`. Suite dirigida: 5/5 aprobada.
+
 ## A.1 — Casilla «Otro» en Ficha Inicial — 2026-12-12
 
 - La casilla se muestra junto al selector y representa una única elección. Cuando la ficha se reabre con «Otro», la casilla aparece marcada y el detalle guardado queda visible. Las categorías específicas conservan su selector.
@@ -1163,3 +1197,12 @@ productiva de permisos/almacenamiento pendientes ni se fusiona automáticamente.
 - La prueba documental confirma que la versión vigente se descarga mediante un `Blob` y que la interfaz dispara el enlace de descarga con el identificador correspondiente. No realiza una descarga real en Chrome ni valida el bucket institucional.
 - `pnpm --dir frontend run check` pasó después de agregar los casos de nueva versión y descarga: TypeScript, 49 archivos de pruebas aprobados y 3 omitidos; 324 pruebas aprobadas y 3 omitidas; compilación de Vite correcta. El backend/inventario ya habían pasado en `pnpm check` anterior al cambio de pruebas.
 - Commit de la prueba: `8f5130b`.
+
+## Compatibilidad de consultas del Frente C — 2026-12-13
+
+- En la rama `refactorizacion/modulos-atencion`, `pnpm run build` compiló API y frontend.
+- `pnpm run test:all`: Jest backend, 45 suites aprobadas y 3 omitidas (233 pruebas aprobadas, 8 omitidas); Vitest frontend, 49 archivos aprobados y 3 omitidos (325 pruebas aprobadas, 3 omitidas).
+- `node --check` y `git diff --check` pasaron para las pruebas de integración ajustadas. Sus SQL dejaron de consultar `identidad_al_atender` y `documento_area.formulario_id`; ahora verifican las columnas de fotografía vigentes y la persistencia documental por expediente/área.
+- La inspección estática aún detecta consultas públicas de Hoja Evolutiva a `entrada_evolutiva.formulario_id` y `formulario_area.area_id`, además del endpoint de estados de Albergue que consulta `estado_albergue`. No se cambiaron porque los contratos están pendientes en D-25 y D-26. Los campos capturables retirados de Psicología siguen pendientes de D-28; la identidad histórica, D-33.
+- No se ejecutaron pruebas de integración con PostgreSQL ni se consultó Neon en esta verificación, para mantener las bases sin cambios. La inspección de esquema local de solo lectura y sus equivalencias se registran en `INTEGRACION_MODULOS.md`; no certifica otro ambiente.
+- Alcance: compilación, pruebas unitarias y revisión estática. No acredita autorización dinámica por rol, recorridos HTTP contra PostgreSQL ni disponibilidad institucional.
