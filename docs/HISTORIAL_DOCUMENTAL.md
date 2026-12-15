@@ -28,6 +28,12 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-12 — Integración de main en Ficha Inicial
+
+- Alcance. Se integró `origin/main` en `411ed5d`, con los cambios de Reportes y la migración 058. El conflicto de calidad se resolvió conservando la evidencia de Secretaría y de los demás módulos. Se actualizaron los conteos esperados del inventario.
+- Verificación. Pasaron `pnpm run check` y seis pruebas de Admisión y DPI en PostgreSQL desechable. El detalle consta en `VERIFICACION_CALIDAD.md`.
+- Rama. `refactorizacion/ficha_inicial`. Destino de un eventual push `origin/refactorizacion/ficha_inicial`.
+
 ### 2026-12-11 — Reportes institucionales y Ficha Inicial
 
 - Alcance. Consolidado, listados anual y MINGOB, captura de acción inicial, permisos, exportación e impresión.

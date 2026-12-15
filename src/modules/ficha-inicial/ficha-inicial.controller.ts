@@ -86,16 +86,28 @@ export class FichaInicialController {
 
   @Get("fichas-iniciales")
   @RequierePermiso("crear", "ficha_inicial")
-  @ApiOperation({ summary: "Lista fichas iniciales con cursor y estado" })
+  @ApiOperation({
+    summary: "Lista borradores propios y las fichas iniciales firmadas por la cuenta de Secretaría",
+  })
   listar(@Query() filtro: ListarFichasDto, @Req() request: RequestAutenticado) {
-    return this.service.listar(filtro, request.usuario!.id_usuario);
+    const usuario = request.usuario!;
+    return this.service.listar(
+      filtro,
+      usuario.id_usuario,
+      usuario.tipo_rol === "secretaria",
+    );
   }
 
   @Get("fichas-iniciales/:id")
   @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({ summary: "Consulta cabecera y secciones de una ficha" })
   consultar(@Param("id", ParseBigIntIdPipe) id: string, @Req() request: RequestAutenticado) {
-    return this.service.consultar(id, request.usuario!.id_usuario);
+    const usuario = request.usuario!;
+    return this.service.consultar(
+      id,
+      usuario.id_usuario,
+      usuario.tipo_rol === "secretaria",
+    );
   }
 
   @Get("beneficiarias/:id/ficha-inicial/narrativas")

@@ -1,11 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
 import { startAdmission } from "../api/admission-api";
+import { AdmissionSelect } from "../components/AdmissionSelect";
 import { searchBeneficiaryMatches } from "@/modules/beneficiaries/api/beneficiaries-api";
 import { ApiError } from "@/shared/api/api-error";
 import {
@@ -119,12 +120,28 @@ export function StartAdmissionPage() {
     enabled: !!departmentId,
   });
   const mutation = useMutation({
-    mutationFn: (values: FormValues) =>
-      startAdmission(
+    mutationFn: ({
+      cui,
+      documentoAlternativo,
+      otroTipoDocumento,
+      ...values
+    }: FormValues) => {
+      const documento =
+        values.tipoDocumento === "DPI_CUI"
+          ? { cui }
+          : values.tipoDocumento === "PASAPORTE"
+            ? { documentoAlternativo }
+            : values.tipoDocumento === "OTRO"
+              ? { documentoAlternativo, otroTipoDocumento }
+              : {};
+      return startAdmission(
         Object.fromEntries(
-          Object.entries(values).filter(([, value]) => value !== ""),
+          Object.entries({ ...values, ...documento }).filter(
+            ([, value]) => value !== "",
+          ),
         ) as FormValues,
-      ),
+      );
+    },
     onSuccess: (response) =>
       navigate(`/fichas/${response.data.fichaInicial.id}`, {
         state: { startAtFirstPage: true },
@@ -298,15 +315,31 @@ export function StartAdmissionPage() {
             )}
           </div>
           <div className="field">
-            <label htmlFor="documentType">
+            <label id="documentType-label" htmlFor="documentType">
               Tipo de documento <span aria-hidden="true">*</span>
             </label>
-            <select id="documentType" {...form.register("tipoDocumento")}>
-              <option value="DPI_CUI">DPI/CUI</option>
-              <option value="PASAPORTE">Pasaporte</option>
-              <option value="OTRO">Otro</option>
-              <option value="SIN_DOCUMENTO">Sin documento</option>
-            </select>
+            <Controller
+              name="tipoDocumento"
+              control={form.control}
+              render={({ field }) => (
+                <AdmissionSelect
+                  id="documentType"
+                  name={field.name}
+                  selectRef={field.ref}
+                  value={field.value}
+                  onChange={(value) => field.onChange(value || "DPI_CUI")}
+                  onBlur={field.onBlur}
+                  placeholder={null}
+                  required
+                  options={[
+                    { value: "DPI_CUI", label: "DPI/CUI" },
+                    { value: "PASAPORTE", label: "Pasaporte" },
+                    { value: "OTRO", label: "Otro" },
+                    { value: "SIN_DOCUMENTO", label: "Sin documento" },
+                  ]}
+                />
+              )}
+            />
           </div>
           {documentType === "DPI_CUI" && (
             <div className="field">

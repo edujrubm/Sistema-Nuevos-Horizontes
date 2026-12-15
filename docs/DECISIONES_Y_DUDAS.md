@@ -167,6 +167,8 @@ pendiente: deben elevar su pregunta al equipo responsable.
 El responsable confirmó durante la implementación de B.1:
 
 - La persona creadora puede guardar las páginas de su borrador mientras conserve `crear:ficha_inicial`. Una asignación a otra persona no concede esta edición.
+
+- El 2026-12-09, el responsable del proyecto confirmó que Secretaría puede listar y abrir en modo de consulta las Fichas Iniciales que confirmó con su propia cuenta. El backend conserva la capacidad `crear:ficha_inicial` y el alcance de expedientes activos. Para las confirmadas compara la firma de confirmación de la 051 con la cuenta autenticada. Los borradores conservan su control de autoría. Implementación local en el controlador, servicio y repositorio de Ficha Inicial y en la actualización de bandejas del asistente React.
 - `gestionar:categorias_aprobadas` autoriza consultar Valores Otros y actualizar sus etiquetas.
 - Quien tenga `consultar:perfil_compartido` puede consultar el perfil básico de cualquier expediente. Este acceso no amplía el alcance de las narrativas, la atención especializada ni los documentos.
 

@@ -142,9 +142,18 @@ export class FichaInicialService {
     return this.beneficiarias.crear(admision, actorId);
   }
 
-  async listar(filtro: ListarFichasDto, actorId: string) {
-    if (filtro.estado && filtro.estado !== "BORRADOR") {
-      throw new ForbiddenException("Esta operación solo lista borradores propios.");
+  async listar(
+    filtro: ListarFichasDto,
+    actorId: string,
+    incluirConfirmadasPropias = false,
+  ) {
+    if (
+      filtro.estado === "DESCARTADA" ||
+      (filtro.estado === "CONFIRMADA" && !incluirConfirmadasPropias)
+    ) {
+      throw new ForbiddenException(
+        "No tienes permiso para listar fichas iniciales en ese estado.",
+      );
     }
     const filas = await this.repository.listar(filtro, actorId);
     const tieneMas = filas.length > filtro.limite;
@@ -158,8 +167,12 @@ export class FichaInicialService {
     };
   }
 
-  async consultar(id: string, actorId: string) {
-    const resultado = await this.repository.obtener(id, actorId);
+  async consultar(id: string, actorId: string, incluirConfirmadasPropias = false) {
+    const resultado = await this.repository.obtener(
+      id,
+      actorId,
+      incluirConfirmadasPropias,
+    );
     if (!resultado) throw new NotFoundException("Ficha inicial no encontrada.");
     return {
       data: {

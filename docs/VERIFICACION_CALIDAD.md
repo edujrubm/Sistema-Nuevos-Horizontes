@@ -1,5 +1,22 @@
 # Verificación y calidad
 
+## A.1 — Casilla «Otro» en Ficha Inicial — 2026-12-12
+
+- La casilla se muestra junto al selector y representa una única elección. Cuando la ficha se reabre con «Otro», la casilla aparece marcada y el detalle guardado queda visible. Las categorías específicas conservan su selector.
+- Pasaron 17 pruebas dirigidas de Admisión, el chequeo de tipos y la compilación web. Las pruebas verificaron la opción fuera del desplegable, la reapertura de «Otra discapacidad» con su detalle y el envío de `OTRO` con el documento alternativo sin arrastrar el DPI que se había introducido antes de cambiar el tipo.
+
+## Merge de main en Ficha Inicial — 2026-12-12
+
+- `pnpm run check` aprobó la revisión de tipos, las compilaciones de API y web, 233 pruebas de backend y 325 de frontend. Se omitieron ocho pruebas de backend y tres de frontend.
+- El manifiesto validó 56 migraciones y las cinco pruebas del inventario aprobaron. El plan limpio incluye 54 scripts tras incorporar `058_acciones_ficha_inicial.sql`.
+- Los ensayos de Admisión y DPI aprobaron seis pruebas en PostgreSQL desechable, incluida la consulta de fichas firmadas por Secretaría. Queda pendiente la verificación en ambientes compartidos.
+
+## A.1 — Consulta de fichas confirmadas por Secretaría
+
+- Newman contra Nest y PostgreSQL local `nh_pruebasrutas` verificó dos páginas de fichas firmadas por la cuenta de Secretaría y el detalle en `200`. Sin sesión devolvió `401`. Coordinación de Medicina recibió `403` para el listado de confirmadas y `404` para el detalle de Secretaría. La bandeja de borradores conservó la autoría, y editar una ficha confirmada devolvió `409` y preservó la versión. Se cerraron las sesiones de prueba.
+- Compilación de API aprobada, 17 pruebas dirigidas de backend y seis del asistente React aprobadas.
+- El ensayo de Admisión en PostgreSQL desechable pasó cinco pruebas. La regresión de Secretaría comprobó el filtrado por firma, el rechazo para otra cuenta con el mismo alcance de consulta y la exclusión de una ficha histórica sin firma por cuenta.
+
 ## Merge de main y protección del detalle de Psicología — 2026-12-11
 
 - Se integró `origin/main` (`7b41da3`, PR #63) en `refactorizacion/modulos-atencion` con el merge `14b8611`; no hubo conflictos y el árbol quedó consistente.
@@ -753,8 +770,8 @@ Cotejo de Swagger local del 2026-12-09. La tabla contiene 101 combinaciones úni
 | PATCH `/v1/entradas-evolutivas/:id` | EvolucionController.corregir | Denegada por defecto | **Cierre.** Intentar corregir una entrada vigente con versión válida. |
 | GET `/v1/entradas-evolutivas/:id/revisiones` | EvolucionController.revisiones | Denegada por defecto | **Cierre.** Leer revisiones de una entrada con historial. |
 | POST `/v1/fichas-iniciales` | FichaInicialController.iniciar | crear:ficha_inicial | **201.** Crear borradores mediante los dos ejemplos válidos de Swagger y verificar autoría e ID devuelto. `validacion_fechas` ya cubre 400 y ambos errores de formato. |
-| GET `/v1/fichas-iniciales` | FichaInicialController.listar | crear:ficha_inicial y borradores propios | **200.** Listar borradores propios con paginación. Verificar total y exclusión de los ajenos y de estados fuera del alcance. |
-| GET `/v1/fichas-iniciales/:id` | FichaInicialController.consultar | crear:ficha_inicial y borrador propio activo | **200.** Reabrir borrador activo propio y probar borrador ajeno o descartado según el contrato. |
+| GET `/v1/fichas-iniciales` | FichaInicialController.listar | crear:ficha_inicial y borradores propios. Secretaría puede listar las iniciales confirmadas por su cuenta en expedientes activos. | **200.** Verificar paginación y exclusión de fichas ajenas y estados fuera del alcance. Newman verificó dos páginas de confirmadas propias para Secretaría. |
+| GET `/v1/fichas-iniciales/:id` | FichaInicialController.consultar | crear:ficha_inicial y borrador propio activo, o ficha inicial confirmada por la cuenta de Secretaría en un expediente activo. | **200.** Reabrir un borrador propio y consultar el detalle confirmado. Verificar denegación de las fichas ajenas y ausencia de cambios al intentar editar una confirmada. |
 | PATCH `/v1/fichas-iniciales/:id/paginas/:pagina` | FichaInicialController.pagina | crear:ficha_inicial y autoría del borrador | **200.** Guardar páginas válidas y reabrir para comprobar persistencia. Probar página desconocida, campos inválidos, autoría ajena y borrador fuera de estado. |
 | POST `/v1/fichas-iniciales/:id/confirmar` | FichaInicialController.confirmar | confirmar:ficha_inicial y autoría del borrador | **201.** Confirmar borrador propio completo. Comparar incompleto y ajeno. Verificar fotografía, firma de cuenta, fecha y que un rechazo conserva el borrador. |
 | POST `/v1/fichas-iniciales/:id/descartar` | FichaInicialController.descartar | Sesión y autoría del borrador activo | **201.** Descartar un borrador activo propio. Comparar otro autor o estado. Verificar descarte lógico y auditoría. |
