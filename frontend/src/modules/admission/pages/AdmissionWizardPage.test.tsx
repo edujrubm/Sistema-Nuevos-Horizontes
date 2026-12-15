@@ -246,12 +246,25 @@ describe("AdmissionWizardPage", () => {
           seccion: "residencia",
           contenido: { direccionActual: "Dirección de prueba" },
         },
+        {
+          seccion: "salud",
+          contenido: {
+            tiposDiscapacidad: ["Otra discapacidad"],
+            otraDiscapacidad: "Detalle sintético guardado",
+          },
+        },
       ]),
     );
 
     renderWizard();
 
     const disability = await screen.findByLabelText("Discapacidad");
+    const other = screen.getByRole("checkbox", { name: "Otra discapacidad" });
+    expect(other).toBeChecked();
+    expect(
+      screen.getByRole("textbox", { name: /Especificar otra discapacidad/ }),
+    ).toHaveValue("Detalle sintético guardado");
+    fireEvent.click(other);
     fireEvent.change(disability, {
       target: { value: "Discapacidad visual" },
     });
@@ -264,6 +277,18 @@ describe("AdmissionWizardPage", () => {
       target: { value: "Discapacidad auditiva" },
     });
     expect(disability).toHaveValue("Discapacidad auditiva");
+
+    expect(
+      screen.queryByRole("option", { name: "Otra discapacidad" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(other);
+    expect(disability).toBeDisabled();
+    expect(
+      screen.getByRole("textbox", { name: /Especificar otra discapacidad/ }),
+    ).toBeVisible();
+    fireEvent.click(other);
+    expect(disability).toBeEnabled();
+    expect(disability).toHaveValue("");
   });
 
   it("muestra la entrevistadora como dato derivado y no la reenvía al guardar", async () => {

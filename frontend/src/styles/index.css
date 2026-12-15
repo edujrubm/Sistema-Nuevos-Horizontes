@@ -896,6 +896,18 @@ th {
   padding: 0;
   accent-color: var(--primary-700);
 }
+.select-with-other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.select-with-other select {
+  flex: 1 1 8rem;
+}
+.select-with-other .checkbox-choice {
+  min-height: 56px;
+}
 .wizard-actions {
   flex-wrap: wrap;
 }

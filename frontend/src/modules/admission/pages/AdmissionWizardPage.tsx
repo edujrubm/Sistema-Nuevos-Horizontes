@@ -8,6 +8,7 @@ import {
   saveAdmissionPage,
   type ChildDraft,
 } from "../api/admission-api";
+import { AdmissionSelect } from "../components/AdmissionSelect";
 import { admissionPages, requiredSectionKeys } from "../config/admission-pages";
 import { ApiError } from "@/shared/api/api-error";
 import {
@@ -748,7 +749,10 @@ export function AdmissionWizardPage() {
                       key={field.name}
                       aria-hidden={!visible}
                     >
-                      <label htmlFor={`${section.key}-${field.name}`}>
+                      <label
+                        id={`${section.key}-${field.name}-label`}
+                        htmlFor={`${section.key}-${field.name}`}
+                      >
                         {field.label}
                         {field.required && visible ? (
                           <span className="required-marker" aria-hidden="true">
@@ -781,60 +785,34 @@ export function AdmissionWizardPage() {
                             ) || undefined
                           }
                         />
-                      ) : field.type === "singleChoice" ? (
-                        <select
+                      ) : field.type === "select" ||
+                        field.type === "singleChoice" ? (
+                        <AdmissionSelect
                           id={`${section.key}-${field.name}`}
-                          value={selectedOption(
-                            values[section.key]?.[field.name],
-                          )}
-                          onChange={(event) =>
+                          options={optionsForField(field)}
+                          value={
+                            field.type === "singleChoice"
+                              ? selectedOption(
+                                  values[section.key]?.[field.name],
+                                )
+                              : String(values[section.key]?.[field.name] ?? "")
+                          }
+                          onChange={(value) =>
                             updateField(
                               section.key,
                               field.name,
-                              event.target.value ? [event.target.value] : [],
+                              field.type === "singleChoice"
+                                ? value
+                                  ? [value]
+                                  : []
+                                : value,
                             )
                           }
                           required={field.required && visible}
-                          aria-invalid={
-                            missingRequiredFields.includes(
-                              `${section.key}.${field.name}`,
-                            ) || undefined
-                          }
-                        >
-                          <option value="">Seleccionar</option>
-                          {optionsForField(field).map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : field.type === "select" ? (
-                        <select
-                          id={`${section.key}-${field.name}`}
-                          value={String(
-                            values[section.key]?.[field.name] ?? "",
+                          invalid={missingRequiredFields.includes(
+                            `${section.key}.${field.name}`,
                           )}
-                          onChange={(event) =>
-                            updateField(
-                              section.key,
-                              field.name,
-                              event.target.value,
-                            )
-                          }
-                          required={field.required && visible}
-                          aria-invalid={
-                            missingRequiredFields.includes(
-                              `${section.key}.${field.name}`,
-                            ) || undefined
-                          }
-                        >
-                          <option value="">Seleccionar</option>
-                          {optionsForField(field).map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       ) : (
                         <input
                           id={`${section.key}-${field.name}`}
@@ -987,27 +965,28 @@ export function AdmissionWizardPage() {
                     )}
                   </div>
                   <div className="field">
-                    <label htmlFor={`child-gender-${index}`}>
+                    <label
+                      id={`child-gender-${index}-label`}
+                      htmlFor={`child-gender-${index}`}
+                    >
                       Sexo{" "}
                       <span className="required-marker" aria-hidden="true">
                         *
                       </span>
                       <span className="sr-only"> (obligatorio)</span>
                     </label>
-                    <select
+                    <AdmissionSelect
                       id={`child-gender-${index}`}
+                      options={[
+                        { value: "F", label: "Femenino" },
+                        { value: "M", label: "Masculino" },
+                        { value: "O", label: "Otro" },
+                      ]}
                       value={child.genero ?? ""}
                       required
-                      aria-invalid={childGenderErrors.includes(index)}
-                      onChange={(event) =>
-                        updateChild(index, "genero", event.target.value)
-                      }
-                    >
-                      <option value="">Seleccionar</option>
-                      <option value="F">Femenino</option>
-                      <option value="M">Masculino</option>
-                      <option value="O">Otro</option>
-                    </select>
+                      invalid={childGenderErrors.includes(index)}
+                      onChange={(value) => updateChild(index, "genero", value)}
+                    />
                     {childGenderErrors.includes(index) && (
                       <small className="field-error">
                         Selecciona el sexo para la reportería.

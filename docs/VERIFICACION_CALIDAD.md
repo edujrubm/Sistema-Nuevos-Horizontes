@@ -1,5 +1,10 @@
 # Verificación y calidad
 
+## A.1 — Casilla «Otro» en Ficha Inicial — 2026-12-12
+
+- La casilla se muestra junto al selector y representa una única elección. Cuando la ficha se reabre con «Otro», la casilla aparece marcada y el detalle guardado queda visible. Las categorías específicas conservan su selector.
+- Pasaron 17 pruebas dirigidas de Admisión, el chequeo de tipos y la compilación web. Las pruebas verificaron la opción fuera del desplegable, la reapertura de «Otra discapacidad» con su detalle y el envío de `OTRO` con el documento alternativo sin arrastrar el DPI que se había introducido antes de cambiar el tipo.
+
 ## Merge de main en Ficha Inicial — 2026-12-12
 
 - `pnpm run check` aprobó la revisión de tipos, las compilaciones de API y web, 233 pruebas de backend y 325 de frontend. Se omitieron ocho pruebas de backend y tres de frontend.
