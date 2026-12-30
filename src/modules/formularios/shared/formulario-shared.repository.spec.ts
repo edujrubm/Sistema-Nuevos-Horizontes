@@ -27,6 +27,27 @@ describe("FormularioSharedRepository", () => {
     );
   });
 
+  it("limita los tipos a las áreas con capacidad vigente de creación", async () => {
+    const query = jest.fn().mockResolvedValue([]);
+    const repository = new FormularioSharedRepository(
+      { query } as unknown as DataSource,
+      config,
+      registro,
+    );
+
+    await repository.tipos("4");
+
+    const [sql, parametros] = query.mock.calls[0] as [string, string[]];
+    expect(parametros).toEqual(["4"]);
+    expect(sql).toContain("WITH roles AS");
+    expect(sql).toContain("r.id_area=tf.area_id");
+    expect(sql).toContain("rec.tipo_recursos IN");
+    expect(sql).toContain("p.tipo_permisos='gestionar'");
+    expect(sql).toContain("p.tipo_permisos='crear'");
+    expect(sql).toContain("rec.tipo_recursos='fichas_guarderia'");
+    expect(sql).toContain("a.vigente_hasta>CURRENT_TIMESTAMP");
+  });
+
   it("cambia a DESCARTADO dentro de la transacción auditada", async () => {
     const manager = {
       query: jest

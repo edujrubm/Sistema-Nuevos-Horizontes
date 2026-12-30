@@ -567,12 +567,14 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 
 ### D-32 — Autorización del catálogo de tipos de formularios de área
 
-- Estado: pendiente de definición con Seguridad (Frente B).
+- Estado: confirmada el 2026-12-30 por el usuario solicitante.
 - Fecha de registro: 2026-12-09.
 - Evidencia: en Docker local, la cuenta sintética `qa.medico` tiene `consultar:fichas_medicas`, pero `GET /api/v1/tipos-formulario` devolvió 403. El controlador no declara `@SoloSesion` ni `@RequierePermiso`, y `PermisosGuard` rechaza rutas protegidas sin política. Medicina y Psicología necesitan el catálogo para elegir variantes y confirmar si los estados permiten crear.
 - Opciones: (a) lectura de metadatos sólo con sesión autenticada; (b) permiso explícito por recurso/área y respuesta limitada a las variantes autorizadas. La opción elegida debe cubrir también las demás áreas consumidoras del endpoint.
 - Pregunta al responsable de B: ¿qué política debe usar este endpoint y debe filtrar tipos por las capacidades efectivas de cada cuenta?
 - Impacto: sin esa política, el catálogo devuelve 403 y las nuevas fichas clínicas no pueden iniciarse. C no agregará permisos, no abrirá la ruta ni usará catálogos locales para ocultar el rechazo.
+- Resolución (2026-12-30, responsable: usuario solicitante): requiere sesión autenticada y filtra los tipos por área usando las capacidades vigentes existentes para crear o gestionar fichas; no se agregan roles ni permisos. Guardería usa también su capacidad `crear:fichas_guarderia`, conforme a la autorización existente de creación.
+- Archivos modificados: `docs/DECISIONES_Y_DUDAS.md`, `src/modules/formularios/shared/formulario-shared.controller.ts`, `src/modules/formularios/shared/formulario-shared.service.ts`, `src/modules/formularios/shared/formulario-shared.repository.ts`, `src/modules/formularios/shared/formulario-shared.repository.spec.ts` y `src/modules/formularios/README.md`.
 
 ### D-33 — Fotografía de identidad en formularios de área
 
