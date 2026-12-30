@@ -679,7 +679,8 @@ export class FormularioSharedRepository {
     }
   }
 
-  async tipos() {
+  async tipos(actorId: string) {
+    const roles = ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$1::bigint");
     return this.dataSource.query<
       Array<{
         codigo: string;
@@ -688,11 +689,33 @@ export class FormularioSharedRepository {
         area: string;
       }>
     >(
-      `SELECT tf.codigo,tf.descripcion,tf.area_id::text AS "areaId",
+      `WITH roles AS (${roles})
+       SELECT tf.codigo,tf.descripcion,tf.area_id::text AS "areaId",
               a.nombre_area AS area
        FROM new_horizons.tipo_formulario tf
        JOIN new_horizons.area a ON a.id_area=tf.area_id
+       WHERE EXISTS (
+         SELECT 1 FROM roles
+         JOIN new_horizons.rol r ON r.id_rol=roles.rol_id AND r.id_area=tf.area_id
+         JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=r.id_rol
+         JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+         JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
+         WHERE (
+           (p.tipo_permisos='gestionar' AND rec.tipo_recursos IN (
+             'fichas_area',
+             CASE a.nombre_area
+               WHEN 'Medicina' THEN 'fichas_medicas'
+               WHEN 'Psicología' THEN 'fichas_psicologicas'
+               WHEN 'Legal' THEN 'fichas_legales'
+               WHEN 'Trabajo Social' THEN 'fichas_sociales'
+             END
+           ))
+           OR (a.nombre_area='Guardería' AND p.tipo_permisos='crear'
+             AND rec.tipo_recursos='fichas_guarderia')
+         )
+       )
        ORDER BY a.nombre_area,tf.codigo`,
+      [actorId],
     );
   }
 

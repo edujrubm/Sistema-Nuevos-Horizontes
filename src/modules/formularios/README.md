@@ -16,8 +16,9 @@ de Psicología, Medicina, Trabajo Social, Legal y Guardería.
   versión.
 - `POST /api/v1/formularios-area/:id/descartar`: descarta lógicamente un
   borrador; exige `version` y `motivo`.
-- `GET /api/v1/tipos-formulario`: publica variantes, área, sujeto requerido y
-  campos admitidos.
+- `GET /api/v1/tipos-formulario`: requiere sesión y publica únicamente las
+  variantes de las áreas donde la cuenta tenga capacidad vigente para crear o
+  gestionar fichas, además del sujeto requerido y los campos admitidos.
 
 Los códigos de estado se leen de `FORM_DRAFT_STATE_CODE`,
 `FORM_CONFIRMED_STATE_CODE` y `FORM_DISCARDED_STATE_CODE` (`BORRADOR`,

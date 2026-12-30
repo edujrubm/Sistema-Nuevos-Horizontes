@@ -359,9 +359,9 @@ export class FormularioSharedService {
     return { data: await this.repository.resolverCorreccion(id, operacion, motivo.trim(), actorId) };
   }
 
-  async tipos() {
+  async tipos(actorId: string) {
     const [filas, catalogoEstados] = await Promise.all([
-      this.repository.tipos(),
+      this.repository.tipos(actorId),
       this.repository.estados(),
     ]);
     const codigosEstado = this.repository.configuracionEstados();

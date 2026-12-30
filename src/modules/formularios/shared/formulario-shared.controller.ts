@@ -121,8 +121,9 @@ export class FormularioSharedController {
   }
 
   @Get("tipos-formulario")
+  @SoloSesion()
   @ApiOperation({ summary: "Lista tipos válidos, áreas y variantes" })
-  tipos() {
-    return this.service.tipos();
+  tipos(@Req() request: RequestAutenticado) {
+    return this.service.tipos(request.usuario!.id_usuario);
   }
 }
