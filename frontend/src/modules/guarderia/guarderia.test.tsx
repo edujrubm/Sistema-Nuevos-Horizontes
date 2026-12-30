@@ -11,7 +11,8 @@ import { soloLectura, type Capacidades, type Ficha } from "@/shared/types/api";
 
 import { guarderiaApi } from "./api/guarderia-api";
 import { AppLayout } from "@/app/layouts/AppLayout";
-import { AuthProvider } from "@/modules/auth/AuthContext";
+import * as auth from "@/modules/auth/AuthContext";
+const { AuthProvider } = auth;
 import {
   GuarderiaChildrenPage,
   GuarderiaEditorPage,
@@ -109,6 +110,11 @@ beforeEach(() => {
 });
 describe("Guardería: vistas propias", () => {
   it("mantiene navegación de Guardería sin ofrecer acciones de admisión", () => {
+    const useAuth = auth.useAuth;
+    vi.spyOn(auth, "useAuth").mockImplementation(() => ({
+      ...useAuth(),
+      can: (action, resource) => action === "inscribir" && resource === "datos_infantiles",
+    }));
     const router = createMemoryRouter(
       [
         {

@@ -28,6 +28,47 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2026-12-29 — Aplicación reportada de la migración 060 en QA
+
+El usuario responsable del proyecto reportó que aplicó `database/migrations/060_captura_identificacion_salud.sql` en Neon, base `nuevos_horizontes_qa`, alrededor de las 01:05 de Guatemala. La ejecución terminó sin errores, según su reporte.
+
+Queda pendiente verificar los flujos de Identificación, Salud y Borradores en QA. La aplicación se registra a partir del reporte del usuario.
+
+### 2026-12-28 — Aplicación reportada de la migración 059 en QA
+
+- Ambiente: Neon, base `nuevos_horizontes_qa`.
+- Responsable: usuario responsable del proyecto, según su reporte.
+- Momento: 2026-12-28 21:30 `America/Guatemala`, según el reporte.
+- Origen: no se confirmó la rama ni el commit usados para aplicar. La referencia disponible en el espacio de trabajo es `refactorizacion/modulos-atencion`, commit `6795b9962df0a479212185560cd5dd9590e0f170`.
+- Migración: `database/migrations/059_municipio_origen_departamento.sql`, SHA-256 `88ff832429187633d983f4869198efd56eb4cf70d0a92b4fb3f317ab488aedc5`; el manifiesto no registra nombres históricos equivalentes.
+- Previo: el último `node scripts/verificar-migraciones.cjs` ejecutado localmente informó inventario válido (57 migraciones) y base `NO_VERIFICADO`. No se aportó referencia de respaldo, ventana ni verificación previa del ambiente destino.
+- Resultado: aplicada sin errores, según reporte del usuario; el asistente no ejecutó la operación.
+- Verificación posterior: el usuario indica que quedó comprobada y sin errores. No se detallaron objetos ni casos verificados; el asistente no verificó independientemente la base.
+- Incidencias y siguiente acción: conservar como pendiente el detalle de la comprobación posterior y el commit aplicado; no reaplicar la migración.
+
+### 2026-12-15 — Cuentas numeradas para el equipo de QA
+
+- Alcance. Se añadieron 66 cuentas sintéticas a `nuevos_horizontes_qa`, con sufijos `.2`, `.3` y `.4` para cada uno de los 22 roles del lote original. Cada cuenta usa el mismo rol que su cuenta base y tiene contraseña propia.
+- Verificación. Se comprobaron los 66 eventos de alta auditados, la correspondencia de roles y las contraseñas contra sus hashes. Quedaron 88 accesos de QA y cinco cuentas de autoría. Las cuentas nuevas no recibieron asignaciones personales a expedientes y la matriz conservó 233 asignaciones rol-capacidad.
+- Entrega. El PDF actualizado y el lote privado de credenciales se guardaron fuera de Git. La operación se limitó a la base de QA.
+
+### 2026-12-15 — Instalación del esquema de QA en Neon
+
+- Responsable y ventana. Codex por autorización del usuario. Instalación de 12:48:36 a 12:50:53 en `America/Guatemala`.
+- Destino y punto de partida. `nuevos_horizontes_qa`, endpoint `ep-curly-cell-b5sfu6wa`. Se verificó por TLS que la base era la solicitada y todavía carecía del esquema `new_horizons`. El punto de partida recuperable es la base vacía creada desde `template0`, sin datos que respaldar antes de esta instalación.
+- Origen. `refactorizacion/modulos-atencion` en `6795b99`. SHA-256 de `database/migrations/manifest.json` `126b825a15f553cf224bd2d9024b6262b85e02bea30d3b687fb64d32319323f4`.
+- Aplicación. Se ejecutaron `01_new_horizons_postgresql.sql`, `02_ampliacion_formularios.sql` y los 54 scripts del plan limpio de 003 a 058. Se omitieron 025 y 029 conforme al manifiesto, sustituidas por 042 y 038 respectivamente.
+- Verificación posterior. Se comprobaron 96 tablas, la tabla de asignaciones de 047, el trigger de firma de 051 y la columna de acciones iniciales de 058. El esquema quedó instalado sin cuentas antes de sembrar. La instalación se limitó a la base QA.
+- Semillas. De 12:52:10 a 12:52:35 se cargaron 002, 003 y 004, las cuentas auditadas de QA, los datos y escenarios de 001 y 005 y el historial de 006. Los servicios hicieron las confirmaciones previstas y crearon un PDF sintético. La base quedó con 22 cuentas de acceso, cinco cuentas de autoría, 233 asignaciones rol-capacidad, cinco expedientes, dos fichas iniciales confirmadas y 19 fichas de área confirmadas. Las credenciales y el almacenamiento documental de QA se prepararon en una carpeta privada fuera del repositorio.
+- Comprobación desde la aplicación. La API local se conectó sólo a `nuevos_horizontes_qa`. Newman verificó sesiones, listado de fichas firmadas, descarga del PDF y consulta de reportes. Ver la evidencia de QA en `VERIFICACION_CALIDAD.md`.
+
+### 2026-12-15 — Creación de una base exclusiva de QA en Neon
+
+- Responsable y ventana. Codex por solicitud del usuario, alrededor de las 12:46 en `America/Guatemala`.
+- Destino. Base `nuevos_horizontes_qa` en el endpoint directo `ep-curly-cell-b5sfu6wa`, correspondiente a la rama de Neon configurada para pruebas. La operación usó la base de mantenimiento `postgres`.
+- Resultado. Se creó desde `template0` y se comprobó por TLS el nombre de la base, la ausencia del esquema `new_horizons` y cero tablas en `public`. La nueva base partió vacía. No se aplicaron migraciones, no se cargaron semillas y no se modificó la configuración de la aplicación.
+- Referencia del repositorio. `refactorizacion/modulos-atencion` en `6795b99`. Pendiente preparar el esquema y los datos sintéticos de QA en la nueva base.
+
 ### 2026-12-15 — Integración de main en módulos de atención
 
 - Alcance. Se integró `origin/main` en `9a02763` (PR #67 de Ficha Inicial). Se conservaron los registros de Atención y Admisión al resolver los conflictos de historial y calidad.

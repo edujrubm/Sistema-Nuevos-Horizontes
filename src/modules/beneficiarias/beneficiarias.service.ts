@@ -64,7 +64,7 @@ export class BeneficiariasService {
   }
 
   async crear(entrada: CrearBeneficiariaDto, actorId: string) {
-    this.validarEstructuraAdmision(entrada);
+    await this.validarEstructuraAdmision(entrada);
     const seccionesInvalidas = Object.keys(
       entrada.fichaInicial.seccionesIniciales ?? {},
     ).filter((seccion) => !esSeccionFicha(seccion));
@@ -119,7 +119,13 @@ export class BeneficiariasService {
       throw new ErrorPublicoException(
         409,
         "REGISTRO_DUPLICADO",
-        "Ya existe un registro con estos datos. Revisa el registro existente antes de continuar.",
+        "El DPI/CUI ingresado ya está registrado.",
+        [
+          {
+            campo: "cui",
+            mensaje: "Busca la ficha existente con ese DPI/CUI antes de continuar.",
+          },
+        ],
       );
     }
     if ("relacionIncompatible" in resultado) {
@@ -149,7 +155,7 @@ export class BeneficiariasService {
     };
   }
 
-  private validarEstructuraAdmision(entrada: CrearBeneficiariaDto) {
+  private async validarEstructuraAdmision(entrada: CrearBeneficiariaDto) {
     const errores: Array<{ campo: string; mensaje: string }> = [];
     const exigirPareja = (
       primero: string | undefined,
@@ -169,17 +175,19 @@ export class BeneficiariasService {
         });
     };
 
-    exigirPareja(
-      entrada.paisOrigenId,
-      "paisOrigenId",
-      entrada.departamentoOrigenId,
-      "departamentoOrigenId",
-    );
+    if (entrada.departamentoOrigenId && !entrada.paisOrigenId)
+      errores.push({ campo: "paisOrigenId", mensaje: "Selecciona el país de origen." });
     if (entrada.municipioOrigenId && !entrada.departamentoOrigenId)
       errores.push({
         campo: "departamentoOrigenId",
         mensaje: "Selecciona el departamento correspondiente al municipio.",
       });
+    if (entrada.paisOrigenId && !entrada.municipioOrigenId &&
+        await this.repository.esPaisGuatemala(entrada.paisOrigenId)) {
+      if (!entrada.departamentoOrigenId)
+        errores.push({ campo: "departamentoOrigenId", mensaje: "Selecciona el departamento de origen." });
+      errores.push({ campo: "municipioOrigenId", mensaje: "Selecciona el municipio de origen." });
+    }
 
     const residencia = entrada.residencia;
     if (residencia) {

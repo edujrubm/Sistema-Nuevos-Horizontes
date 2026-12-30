@@ -18,9 +18,13 @@ const apiMocks = vi.hoisted(() => ({
   reactivateBeneficiary: vi.fn(),
 }));
 const authMocks = vi.hoisted(() => ({ useCan: vi.fn() }));
+const getAdmissionSummary = vi.hoisted(() => vi.fn());
 
 vi.mock("../api/beneficiaries-api", () => apiMocks);
-vi.mock("@/modules/auth/AuthContext", () => authMocks);
+vi.mock("@/modules/admission/api/admission-api", () => ({ getAdmissionSummary }));
+vi.mock("@/modules/auth/AuthContext", () => ({
+  ...authMocks, useAuth: () => ({ can: authMocks.useCan, permissionsLoading: false }),
+}));
 
 import { BeneficiaryProfilePage } from "./BeneficiaryProfilePage";
 
@@ -62,6 +66,28 @@ describe("BeneficiaryProfilePage", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it("enlaza el borrador propio que devuelve la consulta autorizada del expediente", async () => {
+    apiMocks.getBeneficiary.mockResolvedValue(profile(true));
+    authMocks.useCan.mockImplementation((action, resource) => action === "crear" && resource === "ficha_inicial");
+    getAdmissionSummary.mockResolvedValue({ data: { id: "23", estado: "BORRADOR" } });
+
+    renderPage();
+
+    expect(await screen.findByRole("link", { name: "Continuar ficha inicial" })).toHaveAttribute("href", "/fichas/23");
+    expect(getAdmissionSummary).toHaveBeenCalledWith("10", expect.any(AbortSignal));
+  });
+
+  it("omite el enlace cuando la cuenta con capacidad de captura no tiene ficha propia en el expediente", async () => {
+    apiMocks.getBeneficiary.mockResolvedValue(profile(true));
+    authMocks.useCan.mockImplementation((action, resource) => action === "crear" && resource === "ficha_inicial");
+    getAdmissionSummary.mockResolvedValue({ data: null });
+
+    renderPage();
+
+    await screen.findByText("Este expediente todavía no tiene una ficha inicial disponible.");
+    expect(screen.queryByRole("link", { name: "Continuar ficha inicial" })).not.toBeInTheDocument();
   });
 
   it("A.1 inactiva el expediente con versión y motivo si tiene capacidad", async () => {
@@ -137,5 +163,43 @@ describe("BeneficiaryProfilePage", () => {
     expect(
       screen.queryByRole("button", { name: /Reactivar expediente/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("muestra el área autorizada y evita consultar datos infantiles sin permiso", async () => {
+    apiMocks.getBeneficiary.mockResolvedValue(profile(true));
+    authMocks.useCan.mockImplementation(
+      (action, resource) => action === "consultar" &&
+        ["perfil_compartido", "fichas_medicas", "documentos_medicos"].includes(resource),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("link", { name: "Abrir Medicina" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Abrir Medicina infantil" })).toHaveAttribute(
+      "href", "/beneficiarias/10/medicina-infantil",
+    );
+    expect(screen.getByRole("link", { name: "Documentos" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Abrir Psicología" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Abrir Psicología infantil" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Hijas e hijos vinculados" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Registrar hija o hijo" })).not.toBeInTheDocument();
+    expect(apiMocks.listBeneficiaryChildren).not.toHaveBeenCalled();
+  });
+
+  it("ofrece los historiales infantiles con consultar fichas de área sin consultar datos infantiles", async () => {
+    apiMocks.getBeneficiary.mockResolvedValue(profile(true));
+    authMocks.useCan.mockImplementation(
+      (action, resource) => action === "consultar" &&
+        ["perfil_compartido", "fichas_area"].includes(resource),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("link", { name: "Abrir Medicina infantil" })).toHaveAttribute(
+      "href", "/beneficiarias/10/medicina-infantil",
+    );
+    expect(screen.getByRole("link", { name: "Abrir Psicología infantil" })).toHaveAttribute(
+      "href", "/beneficiarias/10/psicologia-infantil",
+    );
+    expect(screen.queryByRole("heading", { name: "Hijas e hijos vinculados" })).not.toBeInTheDocument();
+    expect(apiMocks.listBeneficiaryChildren).not.toHaveBeenCalled();
   });
 });

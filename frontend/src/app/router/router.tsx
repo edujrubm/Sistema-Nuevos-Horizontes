@@ -2,14 +2,15 @@ import { legalRoutes } from "../../modules/legal/routes";
 import { socialRoutes } from "../../modules/social/routes";
 import { guarderiaRoutes } from "../../modules/guarderia/routes";
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, type RouteObject } from "react-router-dom";
 
 import { AppLayout } from "../layouts/AppLayout";
 import { NotFoundPage } from "@/shared/components/NotFoundPage";
 import { LoginPage } from "@/modules/auth/LoginPage";
 import { ChangePasswordPage } from "@/modules/auth/ChangePasswordPage";
 import { RequireAuth } from "@/modules/auth/RequireAuth";
-import { RequirePermission } from "@/modules/auth/RequirePermission";
+import { RequireSection, SessionHome } from "@/modules/auth/SectionAccess";
+import type { Section } from "@/modules/auth/section-access";
 
 const AreaRecordsLayout = lazy(() =>
   import("../AreaRecordsLayout").then((m) => ({
@@ -122,7 +123,11 @@ function lazyPage(page: ReactNode) {
   );
 }
 
-export const router = createBrowserRouter([
+function permittedPage(section: Section, page: ReactNode) {
+  return <RequireSection section={section}>{lazyPage(page)}</RequireSection>;
+}
+
+export const appRoutes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
   {
     path: "/cambiar-contrasena",
@@ -140,67 +145,75 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <Navigate to="/beneficiarias" replace /> },
-      { path: "beneficiarias", element: lazyPage(<BeneficiariesPage />) },
+      { index: true, element: <SessionHome /> },
+      { path: "beneficiarias", element: permittedPage("beneficiarias", <BeneficiariesPage />) },
       {
         path: "beneficiarias/:beneficiaryId/documentos",
-        element: lazyPage(<DocumentsPage />),
+        element: permittedPage("documentos", <DocumentsPage />),
       },
       {
         path: "beneficiarias/:id",
-        element: lazyPage(<BeneficiaryProfilePage />),
+        element: permittedPage("beneficiarias", <BeneficiaryProfilePage />),
       },
       {
         path: "beneficiarias/:beneficiaryId/psicologia",
-        element: lazyPage(<PsychologyBeneficiaryPage />),
+        element: permittedPage("psicologia", <PsychologyBeneficiaryPage />),
       },
       {
         path: "beneficiarias/:beneficiaryId/psicologia-infantil",
-        element: lazyPage(<PsychologyChildPage />),
+        element: permittedPage("psicologia", <PsychologyChildPage />),
       },
       {
         path: "beneficiarias/:beneficiaryId/medicina",
-        element: lazyPage(<MedicineBeneficiaryPage />),
+        element: permittedPage("medicina", <MedicineBeneficiaryPage />),
       },
       {
         path: "beneficiarias/:beneficiaryId/medicina-infantil",
-        element: lazyPage(<MedicineChildPage />),
+        element: permittedPage("medicina", <MedicineChildPage />),
       },
-      { path: "albergue", element: lazyPage(<ShelterDashboardPage />) },
-      { path: "albergue/ingreso", element: lazyPage(<ShelterEntryPage />) },
+      { path: "albergue", element: permittedPage("albergue", <ShelterDashboardPage />) },
+      { path: "albergue/ingreso", element: permittedPage("ingreso", <ShelterEntryPage />) },
       {
         path: "albergue/movimientos",
-        element: lazyPage(<ShelterMovementsPage />),
+        element: permittedPage("movimientos", <ShelterMovementsPage />),
       },
-      { path: "albergue/cierres", element: lazyPage(<ShelterClosurePage />) },
+      { path: "albergue/cierres", element: permittedPage("egreso", <ShelterClosurePage />) },
       {
         path: "albergue/nacimientos",
-        element: lazyPage(<ShelterClosurePage mode="nacimiento" />),
+        element: permittedPage("nacimiento", <ShelterClosurePage mode="nacimiento" />),
       },
-      { path: "albergue/historial", element: lazyPage(<ShelterHistoryPage />) },
-      { path: "reportes", element: <RequirePermission action="consultar" resource="reportes_institucionales">{lazyPage(<ReportsPage />)}</RequirePermission> },
-      { path: "fichas/nueva", element: lazyPage(<StartAdmissionPage />) },
+      { path: "albergue/historial", element: permittedPage("albergue", <ShelterHistoryPage />) },
+      { path: "reportes", element: permittedPage("reportes", <ReportsPage />) },
+      { path: "fichas/nueva", element: permittedPage("fichas", <StartAdmissionPage />) },
       {
         path: "fichas/borradores",
-        element: lazyPage(<AdmissionListPage status="BORRADOR" />),
+        element: permittedPage("fichas", <AdmissionListPage status="BORRADOR" />),
       },
       {
         path: "fichas/confirmadas",
-        element: lazyPage(<AdmissionListPage status="CONFIRMADA" />),
+        element: permittedPage("fichas", <AdmissionListPage status="CONFIRMADA" />),
       },
-      { path: "fichas/:id", element: lazyPage(<AdmissionWizardPage />) },
+      { path: "fichas/:id", element: permittedPage("fichas", <AdmissionWizardPage />) },
       {
         path: "beneficiarias/:beneficiariaId",
         element: lazyPage(<AreaRecordsLayout />),
         children: [
-          ...legalRoutes,
-          ...socialRoutes,
-          ...guarderiaRoutes,
+          ...legalRoutes.map((route) => ({
+            ...route, element: <RequireSection section={route.path?.startsWith("referencias") ? "referencias" : "legal"}>{route.element}</RequireSection>,
+          })),
+          ...socialRoutes.map((route) => ({
+            ...route, element: <RequireSection section="social">{route.element}</RequireSection>,
+          })),
+          ...guarderiaRoutes.map((route) => ({
+            ...route, element: <RequireSection section="guarderia">{route.element}</RequireSection>,
+          })),
           { path: "fichas/:fichaId", element: lazyPage(<EditorFicha />) },
-          { path: "evolucion", element: lazyPage(<Evolucion />) },
+          { path: "evolucion", element: permittedPage("evolucion", <Evolucion />) },
         ],
       },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(appRoutes);

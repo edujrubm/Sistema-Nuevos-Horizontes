@@ -44,7 +44,7 @@ const CAMPOS_REQUERIDOS: Partial<
     "tipos-violencia": ["seleccion"],
   },
   referencias: {
-    referencias: ["origen"],
+    referencias: ["origenes"],
   },
 };
 
@@ -95,7 +95,7 @@ export function validarCamposReporteriaPagina(
   const errores = Object.entries(CAMPOS_REQUERIDOS[pagina] ?? {}).flatMap(
     ([seccion, campos]) =>
       campos.flatMap((campo) =>
-        tieneValor(secciones[seccion]?.[campo])
+        tieneValor(secciones[seccion]?.[campo] ?? (campo === "origenes" ? secciones[seccion]?.origen : undefined))
           ? []
           : [
               {

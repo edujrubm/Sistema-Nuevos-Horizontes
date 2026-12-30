@@ -60,12 +60,16 @@ interface PsychologyFormEditorProps {
   formId: string;
   draftStateCode: string;
   onClose: () => void;
+  canManageForms: boolean;
+  actorId?: string;
 }
 
 function PsychologyFormEditor({
   formId,
   draftStateCode,
   onClose,
+  canManageForms,
+  actorId,
 }: PsychologyFormEditorProps) {
   const queryClient = useQueryClient();
   const formQuery = useQuery({
@@ -148,6 +152,7 @@ function PsychologyFormEditor({
               : "idle";
   const fieldErrors = [...apiFieldErrors(operationError), ...validationErrors];
   const form = formQuery.data?.data;
+  const canEditDraft = canManageForms && !!actorId && form?.capturadoPor === actorId;
   const canConfirm = Boolean(
     String(value.detail.fechaReferencia ?? "").trim() &&
     String(value.detail.motivoConsulta ?? "").trim() &&
@@ -234,6 +239,8 @@ function PsychologyFormEditor({
         error={apiMessage(operationError ?? formQuery.error)}
         draftStateCode={draftStateCode}
         canConfirm={canConfirm}
+        showSave={canEditDraft}
+        showConfirm={canEditDraft}
         onSave={(reason) => updateMutation.mutate(reason)}
         onConfirm={confirm}
         showFeedback={!uncertain}
@@ -246,7 +253,7 @@ function PsychologyFormEditor({
             registry={psychologyVariantRegistry}
             value={value}
             errors={fieldErrors}
-            readOnly={form.estado !== draftStateCode}
+            readOnly={!canEditDraft || form.estado !== draftStateCode}
             onChange={changeValue}
             onUnsupported={onClose}
           />
@@ -325,12 +332,17 @@ export function PsychologyBeneficiaryPage() {
   );
   const draftStateCode =
     typesQuery.data?.estados.codigos.borrador ?? "BORRADOR";
-  const professionalId = useAuth().session?.user.employeeId;
+  const { session, can, permissionsLoading } = useAuth();
+  const professionalId = session?.user.employeeId;
+  const canManageForms = !permissionsLoading &&
+    (can("gestionar", "fichas_psicologicas") || can("gestionar", "fichas_area"));
 
   if (selectedFormId) {
     return (
       <PsychologyFormEditor
         formId={selectedFormId}
+        canManageForms={canManageForms}
+        actorId={session?.user.id}
         draftStateCode={draftStateCode}
         onClose={() => setSelectedFormId(undefined)}
       />
@@ -397,7 +409,7 @@ export function PsychologyBeneficiaryPage() {
         </div>
       )}
 
-      {creating ? (
+      {creating && canManageForms ? (
         <NewAreaFormPanel
           types={psychologyTypes}
           professionalId={professionalId}
@@ -426,9 +438,10 @@ export function PsychologyBeneficiaryPage() {
           onLoadMore={() => void formsQuery.fetchNextPage()}
           onOpen={(form: AreaForm) => setSelectedFormId(form.id)}
           onPrepareDiscard={() => discardMutation.reset()}
-          onDiscard={async (form, reason) => {
+          canDiscard={(form) => form.capturadoPor === session?.user.id}
+          onDiscard={canManageForms ? async (form, reason) => {
             await discardMutation.mutateAsync({ form, reason });
-          }}
+          } : undefined}
           createDisabled={
             createUncertain ||
             typesQuery.isError ||
@@ -439,7 +452,7 @@ export function PsychologyBeneficiaryPage() {
               ? "No se pudo consultar el catálogo de Psicología."
               : "El catálogo de Psicología no está listo para crear fichas."
           }
-          onCreate={() => setCreating(true)}
+          onCreate={canManageForms ? () => setCreating(true) : undefined}
           onRetry={() => {
             void formsQuery.refetch();
             void typesQuery.refetch();

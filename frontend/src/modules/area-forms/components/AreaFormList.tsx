@@ -15,9 +15,10 @@ interface AreaFormListProps {
   createDisabled?: boolean;
   createDisabledReason?: string;
   onOpen: (form: AreaForm) => void;
+  canDiscard?: (form: AreaForm) => boolean;
   onDiscard?: (form: AreaForm, reason: string) => Promise<void>;
   onPrepareDiscard?: () => void;
-  onCreate: () => void;
+  onCreate?: () => void;
   onRetry: () => void;
   onLoadMore?: () => void;
 }
@@ -55,6 +56,7 @@ export function AreaFormList({
   createDisabled = false,
   createDisabledReason,
   onOpen,
+  canDiscard,
   onDiscard,
   onPrepareDiscard,
   onCreate,
@@ -109,6 +111,7 @@ export function AreaFormList({
           <h2 id="area-form-list-title">Fichas del área</h2>
           <p>Consulta borradores y fichas confirmadas del expediente.</p>
         </div>
+        {onCreate && (
         <button
           className="button primary"
           type="button"
@@ -118,12 +121,13 @@ export function AreaFormList({
         >
           Nueva ficha
         </button>
+        )}
       </header>
 
       {forms.length === 0 ? (
         <div className="empty-state">
           <h3>No hay fichas registradas</h3>
-          <p>Crea la primera ficha del área para esta beneficiaria.</p>
+          {onCreate && <p>Crea la primera ficha del área para esta beneficiaria.</p>}
         </div>
       ) : (
         <div className="table-panel">
@@ -176,7 +180,7 @@ export function AreaFormList({
                           >
                             {draft ? "Continuar" : "Consultar"}
                           </button>
-                          {draft && onDiscard ? (
+                          {draft && onDiscard && (!canDiscard || canDiscard(form)) ? (
                             <button
                               className="button danger-outline"
                               type="button"

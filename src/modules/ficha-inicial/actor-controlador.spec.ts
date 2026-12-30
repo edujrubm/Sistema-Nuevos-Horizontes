@@ -30,14 +30,15 @@ describe("Identidad autenticada en Ficha Inicial", () => {
     expect(service.descartar).toHaveBeenCalledWith("1", entrada, "9007199254740993");
   });
 
-  it("habilita la consulta de confirmadas propias en el contexto de Secretaría", () => {
+  it("usa la cuenta autenticada para consultar confirmadas propias de Secretaría y Medicina", () => {
     const filtro = { estado: "CONFIRMADA" as const, limite: 25 };
     const secretaria = { usuario: { id_usuario: "38", tipo_rol: "secretaria" } } as RequestAutenticado;
     controller.listar(filtro, secretaria);
     controller.consultar("1", secretaria);
-    controller.listar(filtro, request);
-    controller.consultar("1", request);
-    expect(service.listar.mock.calls).toEqual([[filtro, "38", true], [filtro, "9007199254740993", false]]);
-    expect(service.consultar.mock.calls).toEqual([["1", "38", true], ["1", "9007199254740993", false]]);
+    const medico = { usuario: { id_usuario: "49", tipo_rol: "medico" } } as RequestAutenticado;
+    controller.listar(filtro, medico);
+    controller.consultar("1", medico);
+    expect(service.listar.mock.calls).toEqual([[filtro, "38"], [filtro, "49"]]);
+    expect(service.consultar.mock.calls).toEqual([["1", "38"], ["1", "49"]]);
   });
 });

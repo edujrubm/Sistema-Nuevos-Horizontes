@@ -23,7 +23,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/modules/auth/AuthContext", () => ({
-  useAuth: () => ({ session: { user: { employeeId: apiMocks.professionalId } } }),
+  useAuth: () => ({ can: () => true, permissionsLoading: false, session: { user: { id: "4", employeeId: apiMocks.professionalId } } }),
 }));
 vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
   getBeneficiary: apiMocks.getBeneficiary,

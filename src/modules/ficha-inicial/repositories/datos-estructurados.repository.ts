@@ -87,8 +87,8 @@ export async function aplicarDatosEstructurados(
     resultado["motivo-consulta"] &&
     "seleccion" in resultado["motivo-consulta"]
   ) {
-    const { seleccion, ...resto } = resultado["motivo-consulta"];
-    await guardarMotivoConsulta(manager, ficha.id, seleccion);
+    const { seleccion, otroMotivo, ...resto } = resultado["motivo-consulta"];
+    await guardarMotivoConsulta(manager, ficha.id, seleccion, otroMotivo);
     resultado["motivo-consulta"] = resto;
   }
 
@@ -260,16 +260,41 @@ export async function aplicarDatosEstructurados(
       telefonoCelular,
       direccionAlternativa,
       areaResidencial,
+      tienePersonaEnlace,
       personaEnlace,
       relacionPersonaEnlace,
+      otraRelacionPersonaEnlace,
       telefonoPersonaEnlace,
       celularPersonaEnlace,
       ...exclusivo
     } = contenido;
-    const [actual] = await manager.query<Array<{ id: string | null }>>(
-      `SELECT residencia_id::text AS id FROM new_horizons.beneficiaria WHERE id_beneficiaria=$1::bigint`,
+    if (tienePersonaEnlace !== undefined && typeof tienePersonaEnlace !== "boolean")
+      throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Indica si hay una persona enlace.", [
+        { campo: "residencia.tienePersonaEnlace", mensaje: "Selecciona si hay una persona enlace." },
+      ]);
+    const retirarPersonaEnlace = tienePersonaEnlace === false;
+    const [actual] = await manager.query<Array<{ id: string | null; relacion: string | null; otra: string | null }>>(
+      `SELECT b.residencia_id::text AS id, r.relacion_persona_enlace AS relacion,
+              r.otra_relacion_persona_enlace AS otra
+       FROM new_horizons.beneficiaria b LEFT JOIN new_horizons.residencia r ON r.id_residencia=b.residencia_id
+       WHERE b.id_beneficiaria=$1::bigint`,
       [beneficiariaId],
     );
+    const relacion = retirarPersonaEnlace ? null : persona.relacion ?? relacionPersonaEnlace;
+    const otraRelacion = otraRelacionPersonaEnlace ?? actual?.otra;
+    if (relacion === "Otro" && (typeof otraRelacion !== "string" || !otraRelacion.trim()))
+      throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Especifica la otra relación.", [
+        { campo: "residencia.otraRelacionPersonaEnlace", mensaje: "Describe la relación con la persona enlace." },
+      ]);
+    if (relacion && relacion !== actual?.relacion) {
+      const [opcion] = await manager.query(
+        "SELECT 1 FROM new_horizons.parentesco WHERE nombre=$1", [relacion],
+      );
+      if (!opcion)
+        throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "La relación de la persona enlace no existe en el catálogo.", [
+          { campo: "residencia.relacionPersonaEnlace", mensaje: "Selecciona una opción del catálogo." },
+        ]);
+    }
     let residenciaId = actual?.id;
     if (!residenciaId) {
       const [creada] = await manager.query<Array<{ id: string }>>(
@@ -282,14 +307,30 @@ export async function aplicarDatosEstructurados(
       );
     }
     await manager.query(
-      `UPDATE new_horizons.residencia SET direccion_actual=COALESCE($2,direccion_actual),num_celular=COALESCE($3,num_celular),direccion_alternativa=COALESCE($4,direccion_alternativa),persona_enlace=COALESCE($5,persona_enlace),relacion_persona_enlace=COALESCE($6,relacion_persona_enlace),urbano=COALESCE($7,urbano),pais_residencia_id=COALESCE($8::bigint,pais_residencia_id),departamento_residencia_id=COALESCE($9::bigint,departamento_residencia_id),municipio_residencia_id=COALESCE($10::bigint,municipio_residencia_id),telefono_casa=COALESCE($11,telefono_casa),telefono_persona_enlace=COALESCE($12,telefono_persona_enlace),celular_persona_enlace=COALESCE($13,celular_persona_enlace) WHERE id_residencia=$1::bigint`,
+      `UPDATE new_horizons.residencia SET
+        direccion_actual=COALESCE($2,direccion_actual),
+        num_celular=COALESCE($3,num_celular),
+        direccion_alternativa=COALESCE($4,direccion_alternativa),
+        persona_enlace=CASE WHEN $15::boolean THEN NULL ELSE COALESCE($5,persona_enlace) END,
+        relacion_persona_enlace=CASE WHEN $15::boolean THEN NULL ELSE COALESCE($6,relacion_persona_enlace) END,
+        urbano=COALESCE($7,urbano),
+        pais_residencia_id=COALESCE($8::bigint,pais_residencia_id),
+        departamento_residencia_id=COALESCE($9::bigint,departamento_residencia_id),
+        municipio_residencia_id=COALESCE($10::bigint,municipio_residencia_id),
+        telefono_casa=COALESCE($11,telefono_casa),
+        telefono_persona_enlace=CASE WHEN $15::boolean THEN NULL ELSE COALESCE($12,telefono_persona_enlace) END,
+        celular_persona_enlace=CASE WHEN $15::boolean THEN NULL ELSE COALESCE($13,celular_persona_enlace) END,
+        otra_relacion_persona_enlace=CASE
+          WHEN $15::boolean THEN NULL WHEN $6::text IS NULL THEN otra_relacion_persona_enlace ELSE $14
+        END
+       WHERE id_residencia=$1::bigint`,
       [
         residenciaId,
         direccionActual ?? null,
         telefonoCelular ?? null,
         direccionAlternativa ?? null,
-        persona.nombreCompleto ?? personaEnlace ?? null,
-        persona.relacion ?? relacionPersonaEnlace ?? null,
+        persona.nombreCompleto ?? (typeof personaEnlace === "string" ? personaEnlace : null),
+        relacion ?? null,
         areaResidencial === "URBANA"
           ? true
           : areaResidencial === "RURAL"
@@ -301,6 +342,8 @@ export async function aplicarDatosEstructurados(
         telefonoCasa ?? null,
         telefonoPersonaEnlace ?? null,
         celularPersonaEnlace ?? null,
+        relacion === "Otro" && typeof otraRelacion === "string" ? otraRelacion.trim() : null,
+        retirarPersonaEnlace,
       ],
     );
     // Copiar la ubicación normalizada de la residencia en la misma transacción.

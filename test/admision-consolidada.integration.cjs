@@ -153,6 +153,8 @@ test(
       assert.ok(detalle.residencia.departamentoResidenciaId);
       const ficha = await fichas.obtener(detalle.fichaInicial.id);
       assert.equal(ficha.ficha.tipo, "INICIAL");
+      const borradores = await repoFichas.listar({ estado: "BORRADOR", limite: 25 }, actor.id);
+      assert.equal(borradores.find((borrador) => borrador.id === ficha.ficha.id)?.nombreBeneficiaria, lista[0].nombre);
       assert.equal(
         ficha.secciones.find((s) => s.seccion === "identificacion").contenido
           .cui,
@@ -279,14 +281,15 @@ test(
         "residencia",
         {
           residencia: {
-            telefonoCasa: "1111-1111",
+            telefonoCasa: "11111111",
             colonia: "Colonia sintética",
             barrioPopular: "Barrio sintético",
             asentamiento: "Asentamiento sintético",
             zona: "Zona sintética",
-            telefonoPersonaEnlace: "2222-2222",
-            celularPersonaEnlace: "3333-3333",
-            relacionPersonaEnlace: "Amistad",
+            telefonoPersonaEnlace: "22222222",
+            celularPersonaEnlace: "33333333",
+            relacionPersonaEnlace: "Otro",
+            otraRelacionPersonaEnlace: "Amistad",
           },
         },
         [],
@@ -297,13 +300,59 @@ test(
       const residenciaReabierta = (
         await fichas.obtener(detalle.fichaInicial.id)
       ).secciones.find((s) => s.seccion === "residencia").contenido;
-      assert.equal(residenciaReabierta.telefonoCasa, "1111-1111");
+      assert.equal(residenciaReabierta.telefonoCasa, "11111111");
       assert.equal(residenciaReabierta.colonia, "Colonia sintética");
       assert.equal(residenciaReabierta.barrioPopular, "Barrio sintético");
       assert.equal(residenciaReabierta.asentamiento, "Asentamiento sintético");
       assert.equal(residenciaReabierta.zona, "Zona sintética");
-      assert.equal(residenciaReabierta.telefonoPersonaEnlace, "2222-2222");
-      assert.equal(residenciaReabierta.celularPersonaEnlace, "3333-3333");
+      assert.equal(residenciaReabierta.telefonoPersonaEnlace, "22222222");
+      assert.equal(residenciaReabierta.celularPersonaEnlace, "33333333");
+      assert.equal(residenciaReabierta.relacionPersonaEnlace, "Otro");
+      assert.equal(residenciaReabierta.otraRelacionPersonaEnlace, "Amistad");
+      let versionResidencia = residenciaGuardada.ficha.version;
+      await t.test("Persona enlace guarda y reabre Madre e Hija/o del catálogo general", async () => {
+        const { CatalogosRepository, CATALOGOS_PERMITIDOS } = require("../dist/modules/catalogos/repositories/catalogos.repository");
+        const catalogos = new CatalogosRepository(data);
+        const parentescos = await catalogos.catalogo(CATALOGOS_PERMITIDOS.parentescos);
+        for (const opcion of ["Madre", "Hija/o"]) {
+          assert.equal(parentescos.filter(({ nombre }) => nombre === opcion).length, 1);
+          const guardado = await fichas.guardarPagina(
+            detalle.fichaInicial.id,
+            "residencia",
+            { residencia: { relacionPersonaEnlace: opcion } },
+            [],
+            versionResidencia,
+            "Parentesco sintético de persona enlace",
+          );
+          assert.equal(guardado.estado, "ACTUALIZADA");
+          versionResidencia = guardado.ficha.version;
+          const { contenido } = (await fichas.obtener(detalle.fichaInicial.id)).secciones.find(
+            ({ seccion }) => seccion === "residencia",
+          );
+          assert.equal(contenido.relacionPersonaEnlace, opcion);
+          assert.ok(contenido.otraRelacionPersonaEnlace == null);
+        }
+        assert.equal(parentescos.filter(({ nombre }) => nombre === "Otro").length, 1);
+      });
+      await t.test("Residencia se puede guardar sin persona enlace y retirar un contacto anterior", async () => {
+        const guardado = await fichas.guardarPagina(
+          detalle.fichaInicial.id,
+          "residencia",
+          { residencia: { tienePersonaEnlace: false } },
+          [],
+          versionResidencia,
+          "Retiro de persona enlace en ficha sintética",
+        );
+        assert.equal(guardado.estado, "ACTUALIZADA");
+        versionResidencia = guardado.ficha.version;
+        const { contenido } = (await fichas.obtener(detalle.fichaInicial.id)).secciones.find(
+          ({ seccion }) => seccion === "residencia",
+        );
+        for (const campo of ["personaEnlace", "relacionPersonaEnlace", "otraRelacionPersonaEnlace", "telefonoPersonaEnlace", "celularPersonaEnlace"])
+          assert.ok(contenido[campo] == null);
+        assert.equal(contenido.telefonoCasa, "11111111");
+        assert.equal(contenido.colonia, "Colonia sintética");
+      });
       const riesgo = await fichas.guardarPagina(
         detalle.fichaInicial.id,
         "riesgo",
@@ -315,7 +364,7 @@ test(
           },
         },
         [],
-        residenciaGuardada.ficha.version,
+        versionResidencia,
         "Ensayo de relación estructurada",
       );
       assert.equal(riesgo.estado, "ACTUALIZADA");
@@ -369,7 +418,7 @@ test(
       const refsLeidas = await fichas.obtener(detalle.fichaInicial.id);
       assert.deepEqual(
         refsLeidas.secciones.find((s) => s.seccion === "referencias").contenido,
-        { origen: "PNC", referenciasInternas: [interna] },
+        { origen: "PNC", origenes: ["PNC"], referenciasInternas: [interna] },
       );
       assert.deepEqual(
         refsLeidas.secciones.find((s) => s.seccion === "apoyo-recibido")
@@ -387,7 +436,7 @@ test(
             edad: 35,
             ocupacion: "Ocupación sintética",
             relacionParentesco: "Esposo",
-            telefono: "0000-0000",
+            telefono: "00000000",
             direccion: "Dirección sintética",
             horarioInicio: "08:00",
             horarioFin: "17:00",
@@ -573,6 +622,17 @@ test(
         FichaInicialService,
       } = require("../dist/modules/ficha-inicial/ficha-inicial.service");
       const servicioFichas = new FichaInicialService(repoFichas, {});
+      await t.test("El resumen del expediente selecciona el mismo borrador propio que la bandeja", async () => {
+        const bandeja = await servicioFichas.listar({ estado: "BORRADOR", limite: 100 }, actor.id);
+        const resumen = await servicioFichas.consultarResumenPorBeneficiaria(detalle.beneficiaria.id, actor.id);
+        assert.equal(resumen.data.id, detalle.fichaInicial.id);
+        assert.ok(bandeja.data.some(({ id }) => id === resumen.data.id));
+        assert.equal(resumen.data.estado, "BORRADOR");
+        assert.deepEqual(
+          await servicioFichas.consultarResumenPorBeneficiaria(detalle.beneficiaria.id, "9223372036854775807"),
+          { data: null },
+        );
+      });
       const servicio = { guardarPagina: (...args) => servicioFichas.guardarPagina(...args, actor.id) };
       let actual = await fichas.obtener(detalle.fichaInicial.id);
       const guardar = async (pagina, secciones) => {
@@ -788,7 +848,7 @@ test(
       await guardar("datos-salud", {
         "datos-generales": {
           lugarTrabajoOEstudio: "Lugar sintético",
-          telefonoTrabajoOEstudio: "5555-5555",
+          telefonoTrabajoOEstudio: "55555555",
           personaContactoTrabajoOEstudio: "Contacto sintético",
           cargoPersonaContacto: "Contacto",
         },
@@ -796,7 +856,7 @@ test(
       });
       await guardar("datos-salud", {
         "datos-generales": {
-          telefonoTrabajoOEstudio: "6666-6666",
+          telefonoTrabajoOEstudio: "66666666",
           alfabetismo: "false",
         },
       });
@@ -810,7 +870,7 @@ test(
       );
       assert.equal(
         contenido("datos-generales").telefonoTrabajoOEstudio,
-        "6666-6666",
+        "66666666",
       );
       assert.equal(contenido("datos-generales").alfabetismo, false);
       await guardar("identificacion", {
@@ -903,6 +963,292 @@ test(
         ),
       );
       assert.ok(revision.rows.every((r) => r.actor_id && r.motivo));
+      await t.test("Confirmación: identifica el municipio faltante y conserva el borrador", async () => {
+        const { clasificarError } = require("../dist/common/errors/errores.filter");
+        const { establecerActorAutenticado } = require("../dist/common/database/actor-autenticado");
+        const [ubicacion] = (await client.query(
+          `SELECT b.id_beneficiaria, b.pais_origen_id, b.departamento_origen_id,
+                  b.municipio_origen_id, r.id_residencia, r.pais_residencia_id,
+                  r.departamento_residencia_id, r.municipio_residencia_id,
+                  p.pais_id AS guatemala, d.departamento_id AS quetzaltenango
+           FROM new_horizons.beneficiaria b
+           JOIN new_horizons.expediente e ON e.beneficiaria_id=b.id_beneficiaria
+           JOIN new_horizons.residencia r ON r.id_residencia=b.residencia_id
+           JOIN new_horizons.pais p ON p.nombre=$2
+           JOIN new_horizons.departamento d ON d.pais_id=p.pais_id AND d.nombre=$3
+           WHERE e.id_expediente=$1`,
+          [actual.ficha.expedienteId, "Guatemala", "Quetzaltenango"],
+        )).rows;
+        assert.ok(ubicacion);
+        const modificar = (sql, params) => data.transaction(async (manager) => {
+          await establecerActorAutenticado(manager, actor.id, "Preparación geográfica sintética");
+          await manager.query(sql, params);
+        });
+        const verificar = async (campo, mensaje) => {
+          await assert.rejects(servicioFichas.confirmar(detalle.fichaInicial.id, {
+            version: actual.ficha.version,
+            motivo: "Confirmación de ensayo con municipio faltante",
+          }, actor.id), (error) => {
+            assert.deepEqual(clasificarError(error), {
+              estado: 409, codigo: "ESTADO_NO_PERMITIDO",
+            });
+            assert.deepEqual(error.errores, [{ campo, mensaje }]);
+            return true;
+          });
+          const [persistida] = (await client.query(
+            "SELECT estado,version,firmado_en FROM new_horizons.ficha_atencion WHERE id_ficha_atencion=$1",
+            [detalle.fichaInicial.id],
+          )).rows;
+          assert.equal(persistida.estado, "BORRADOR");
+          assert.equal(Number(persistida.version), actual.ficha.version);
+          assert.equal(persistida.firmado_en, null);
+        };
+
+        const origen = `UPDATE new_horizons.beneficiaria SET pais_origen_id=$1,
+          departamento_origen_id=$2,municipio_origen_id=$3 WHERE id_beneficiaria=$4`;
+        await modificar(origen, [null, ubicacion.quetzaltenango, null, ubicacion.id_beneficiaria]);
+        try {
+          await verificar("identificacion.municipioOrigenId",
+            "Falta el municipio de origen en Quetzaltenango. Revisa Identificación.");
+        } finally {
+          await modificar(origen, [ubicacion.pais_origen_id, ubicacion.departamento_origen_id,
+            ubicacion.municipio_origen_id, ubicacion.id_beneficiaria]);
+        }
+
+        const residencia = `UPDATE new_horizons.residencia SET pais_residencia_id=$1,
+          departamento_residencia_id=$2,municipio_residencia_id=$3 WHERE id_residencia=$4`;
+        await modificar(residencia, [ubicacion.guatemala, null, null, ubicacion.id_residencia]);
+        try {
+          await verificar("residencia.municipioResidenciaId",
+            "Falta el municipio de residencia en Guatemala. Revisa Residencia y contacto.");
+        } finally {
+          await modificar(residencia, [ubicacion.pais_residencia_id, ubicacion.departamento_residencia_id,
+            ubicacion.municipio_residencia_id, ubicacion.id_residencia]);
+        }
+      });
+      await t.test(
+        "Origen acepta municipios de Guatemala y rechaza municipios de otro departamento",
+        async () => {
+          const { establecerActorAutenticado } = require("../dist/common/database/actor-autenticado");
+          const [pasaco] = (
+            await client.query(
+              `SELECT p.pais_id, d.departamento_id, m.municipio_id
+               FROM new_horizons.pais p
+               JOIN new_horizons.departamento d ON d.pais_id=p.pais_id
+               JOIN new_horizons.municipio m ON m.departamento_id=d.departamento_id
+               WHERE p.nombre='Guatemala' AND d.nombre='Jutiapa' AND m.nombre='Pasaco'`,
+            )
+          ).rows;
+          const [santaRosa] = (
+            await client.query(
+              `SELECT departamento_id FROM new_horizons.departamento
+               WHERE nombre='Santa Rosa' AND pais_id=$1`,
+              [pasaco?.pais_id],
+            )
+          ).rows;
+          const [beneficiariaOriginal] = (
+            await client.query(
+              `SELECT b.id_beneficiaria, b.pais_origen_id,
+                      b.departamento_origen_id, b.municipio_origen_id
+               FROM new_horizons.beneficiaria b
+               JOIN new_horizons.expediente e ON e.beneficiaria_id=b.id_beneficiaria
+               WHERE e.id_expediente=$1`,
+              [actual.ficha.expedienteId],
+            )
+          ).rows;
+          const [fotoOriginal] = (
+            await client.query(
+              `SELECT pais_origen_id, departamento_origen_id, municipio_origen_id
+               FROM new_horizons.ficha_atencion_foto_demografica
+               WHERE ficha_atencion_id=$1`,
+              [detalle.fichaInicial.id],
+            )
+          ).rows;
+          assert.ok(pasaco);
+          assert.ok(santaRosa);
+          assert.ok(beneficiariaOriginal);
+          assert.ok(fotoOriginal);
+
+          const actualizarOrigen = (beneficiariaGeo, fotoGeo) =>
+            data.transaction(async (manager) => {
+              await establecerActorAutenticado(
+                manager,
+                actor.id,
+                "Prueba geográfica sintética",
+              );
+              await manager.query(
+                `UPDATE new_horizons.beneficiaria
+                 SET pais_origen_id=$1, departamento_origen_id=$2, municipio_origen_id=$3
+                 WHERE id_beneficiaria=$4`,
+                [...beneficiariaGeo, beneficiariaOriginal.id_beneficiaria],
+              );
+              await manager.query(
+                `UPDATE new_horizons.ficha_atencion_foto_demografica
+                 SET pais_origen_id=$1, departamento_origen_id=$2, municipio_origen_id=$3
+                 WHERE ficha_atencion_id=$4`,
+                [...fotoGeo, detalle.fichaInicial.id],
+              );
+            });
+          const pasacoGeo = [
+            pasaco.pais_id,
+            pasaco.departamento_id,
+            pasaco.municipio_id,
+          ];
+          const actualizarDepartamentoOrigen = (sql, parametros) =>
+            data.transaction(async (manager) => {
+              await establecerActorAutenticado(
+                manager,
+                actor.id,
+                "Prueba geográfica sintética",
+              );
+              await manager.query(sql, parametros);
+            });
+
+          try {
+            await actualizarOrigen(pasacoGeo, pasacoGeo);
+            const { rows: origenes } = await client.query(
+              `SELECT origen.pais_id, origen.departamento_id, origen.municipio_id
+               FROM new_horizons.beneficiaria b
+               CROSS JOIN LATERAL new_horizons.resolver_jerarquia_geografica(
+                 b.pais_origen_id, b.departamento_origen_id, b.municipio_origen_id
+               ) origen
+               WHERE b.id_beneficiaria=$1`,
+              [beneficiariaOriginal.id_beneficiaria],
+            );
+            assert.equal(String(origenes[0].pais_id), String(pasaco.pais_id));
+            assert.equal(
+              String(origenes[0].departamento_id),
+              String(pasaco.departamento_id),
+            );
+            assert.equal(
+              String(origenes[0].municipio_id),
+              String(pasaco.municipio_id),
+            );
+
+            await assert.rejects(
+              actualizarDepartamentoOrigen(
+                `UPDATE new_horizons.beneficiaria
+                 SET departamento_origen_id=$1 WHERE id_beneficiaria=$2`,
+                [santaRosa.departamento_id, beneficiariaOriginal.id_beneficiaria],
+              ),
+              (error) =>
+                error.code === "23514" ||
+                error.driverError?.code === "23514",
+            );
+            await assert.rejects(
+              actualizarDepartamentoOrigen(
+                `UPDATE new_horizons.ficha_atencion_foto_demografica
+                 SET departamento_origen_id=$1 WHERE ficha_atencion_id=$2`,
+                [santaRosa.departamento_id, detalle.fichaInicial.id],
+              ),
+              (error) =>
+                error.code === "23514" ||
+                error.driverError?.code === "23514",
+            );
+
+            await assert.rejects(
+              actualizarOrigen(
+                [
+                  pasaco.pais_id,
+                  santaRosa.departamento_id,
+                  pasaco.municipio_id,
+                ],
+                [
+                  pasaco.pais_id,
+                  santaRosa.departamento_id,
+                  pasaco.municipio_id,
+                ],
+              ),
+              (error) =>
+                error.code === "23514" ||
+                error.driverError?.code === "23514",
+            );
+          } finally {
+            await actualizarOrigen(
+              [
+                beneficiariaOriginal.pais_origen_id,
+                beneficiariaOriginal.departamento_origen_id,
+                beneficiariaOriginal.municipio_origen_id,
+              ],
+              [
+                fotoOriginal.pais_origen_id,
+                fotoOriginal.departamento_origen_id,
+                fotoOriginal.municipio_origen_id,
+              ],
+            );
+          }
+        },
+      );
+      await t.test("Sin documento y respuestas negativas de Salud se guardan y reabren", async () => {
+        await guardar("familia", {
+          agresores: {
+            tipoDocumento: "SIN_DOCUMENTO",
+            relacionParentesco: "Otra relación",
+            otraRelacionParentesco: "Vínculo sintético",
+          },
+        });
+        assert.equal(contenido("agresores").tipoDocumento, "SIN_DOCUMENTO");
+        assert.equal(contenido("agresores").cuiPasaporte, undefined);
+        assert.equal(contenido("agresores").otraRelacionParentesco, "Vínculo sintético");
+        await guardar("datos-salud", { salud: { tiposDiscapacidad: [] } });
+        await assert.rejects(
+          servicioFichas.confirmar(detalle.fichaInicial.id, {
+            version: actual.ficha.version,
+            motivo: "Intento de confirmar sin responder discapacidad",
+          }, actor.id),
+          (error) => error.codigo === "SOLICITUD_INCOMPLETA" &&
+            error.erroresPublicos.some(({ campo }) => campo === "salud.tiposDiscapacidad"),
+        );
+        await guardar("datos-salud", {
+          salud: { enGestacion: "NINGUNA", enfermedadPermanente: false, tiposDiscapacidad: ["Ninguna"] },
+        });
+        assert.equal(contenido("salud").enGestacion, "NINGUNA");
+        assert.equal(contenido("salud").enfermedadPermanente, false);
+        assert.deepEqual(contenido("salud").tiposDiscapacidad, ["Ninguna"]);
+      });
+      await t.test("Violencia y Referencias guardan selecciones múltiples, Otros y origen heredado", async () => {
+        await guardar("violencia", {
+          "motivo-consulta": { seleccion: ["Otro"], otroMotivo: "Motivo alternativo sintético" },
+          "tipos-violencia": { seleccion: ["Física", "Psicológica", "Otra"], otra: "Violencia sintética" },
+          "objetos-agresion": { seleccion: ["Manos", "Brazos", "Otra"], otra: "Medio sintético" },
+        });
+        assert.equal(contenido("motivo-consulta").otroMotivo, "Motivo alternativo sintético");
+        assert.deepEqual(contenido("tipos-violencia").seleccion.sort(), ["Física", "Otra", "Psicológica"]);
+        assert.deepEqual(contenido("objetos-agresion").seleccion.sort(), ["Brazos", "Manos", "Otra"]);
+        await assert.rejects(
+          guardar("referencias", { referencias: { origen: "Seleccionar" } }),
+          (error) => error.codigo === "DATOS_INVALIDOS" &&
+            error.erroresPublicos.some(({ campo }) => campo === "referencias.origen"),
+        );
+        await guardar("referencias", {
+          referencias: {
+            origenes: ["Otros juzgados", "Otro"], otroOrigen: "Institución sintética",
+            referenciasInternas: ["Área Psicológica", "Área Social"],
+          },
+          "apoyo-recibido": { externas: ["CAIMUS", "ASCAN", "Otra"], otraExterna: "Entidad sintética" },
+        });
+        assert.deepEqual(contenido("referencias").origenes, ["Otros Juzgados", "Otro"]);
+        assert.equal(contenido("referencias").otroOrigen, "Institución sintética");
+        assert.deepEqual(contenido("referencias").referenciasInternas.sort(), ["Área Psicológica", "Área Social"]);
+        assert.deepEqual(contenido("apoyo-recibido").externas.sort(), ["ASCAN", "CAIMUS", "Otra"]);
+        assert.equal(contenido("apoyo-recibido").otraExterna, "Entidad sintética");
+      });
+      await t.test("Se guarda sin acompañante y se puede retirar uno ya registrado", async () => {
+        await guardar("identificacion", { identificacion: { tieneAcompanante: false } });
+        await guardar("identificacion", { identificacion: { parentescoAcompanante: "" } });
+        assert.equal(contenido("identificacion").parentescoAcompanante, undefined);
+        await guardar("identificacion", { identificacion: {
+          personaAcompanante: "Persona acompañante ficticia", parentescoAcompanante: "Madre",
+        } });
+        assert.equal(contenido("identificacion").parentescoAcompanante, "Madre");
+        await guardar("identificacion", { identificacion: { tieneAcompanante: false, parentescoAcompanante: "" } });
+        assert.equal(contenido("identificacion").personaAcompanante, undefined);
+        assert.equal(contenido("identificacion").parentescoAcompanante, undefined);
+        assert.equal((await client.query(
+          "SELECT 1 FROM new_horizons.v_aviso_dpi_acompanante WHERE ficha_atencion_id=$1",
+          [detalle.fichaInicial.id],
+        )).rowCount, 0);
+      });
       const confirmacion = await servicioFichas.confirmar(
         detalle.fichaInicial.id,
         {
@@ -920,20 +1266,26 @@ test(
       ).rows[0];
       assert.equal(firma.actor, actor.id);
       assert.ok(firma.firmado_en);
-      await t.test("Secretaría consulta las fichas que firmó", async () => {
+      await t.test("La cuenta consulta sus propias fichas firmadas", async () => {
         const filtro = { estado: "CONFIRMADA", limite: 1 };
-        const listadas = await servicioFichas.listar(filtro, actor.id, true);
+        const listadas = await servicioFichas.listar(filtro, actor.id);
         assert.deepEqual(listadas.data.map(({ id }) => id), [detalle.fichaInicial.id]);
         assert.equal(listadas.page.hasMore, false);
-        const propia = await servicioFichas.consultar(detalle.fichaInicial.id, actor.id, true);
+        const propia = await servicioFichas.consultar(detalle.fichaInicial.id, actor.id);
         assert.equal(propia.data.estado, "CONFIRMADA");
         assert.equal(propia.data.firmadoPorUsuarioId, actor.id);
+        const identificacionFirmada = propia.data.secciones.find(({ seccion }) => seccion === "identificacion").contenido;
+        assert.equal(listadas.data[0].nombreBeneficiaria, "Persona sintética corregida");
+        assert.equal(identificacionFirmada.tipoDocumento, "DPI_CUI");
+        assert.deepEqual(listadas.data[0].documentoIdentificacion, {
+          tipo: "DPI_CUI", numero: identificacionFirmada.cui,
+        });
 
         const otraCuentaId = "9223372036854775807";
-        assert.deepEqual((await servicioFichas.listar(filtro, otraCuentaId, true)).data, []);
-        await assert.rejects(servicioFichas.consultar(detalle.fichaInicial.id, otraCuentaId, true), { status: 404 });
-        await assert.rejects(servicioFichas.consultar(fichaHistorica.fichaInicial.id, actor.id, true), { status: 404 });
-        await assert.rejects(servicioFichas.listar(filtro, actor.id), { status: 403 });
+        assert.deepEqual((await servicioFichas.listar(filtro, otraCuentaId)).data, []);
+        await assert.rejects(servicioFichas.consultar(detalle.fichaInicial.id, otraCuentaId), { status: 404 });
+        await assert.rejects(servicioFichas.consultar(fichaHistorica.fichaInicial.id, actor.id), { status: 404 });
+        await assert.rejects(servicioFichas.listar({ ...filtro, estado: "DESCARTADA" }, actor.id), { status: 403 });
       });
       await t.test(
         "A.1: el estado del expediente conserva ficha, auditoría e historial y avanza versión",
@@ -1135,6 +1487,21 @@ test(
             const altaEjemplo = await servicioAlta.iniciar(entrada, actor.id);
             assert.equal(altaEjemplo.data.fichaInicial.estado, "BORRADOR");
           }
+          const [paisExtranjero] = (await client.query(
+            "SELECT pais_id::text AS id FROM new_horizons.pais WHERE lower(btrim(nombre)) <> 'guatemala' LIMIT 1",
+          )).rows;
+          assert.ok(paisExtranjero);
+          const { departamentoOrigenId, municipioOrigenId, ...altaBase } = ejemplos.sinDocumento.value;
+          const pasaporte = await servicioAlta.iniciar(await validacionApi().transform({
+            ...altaBase, tipoDocumento: "PASAPORTE", documentoAlternativo: "QA-ORIGEN-EXTRANJERO",
+            paisCuiId: paisExtranjero.id, paisOrigenId: paisExtranjero.id,
+          }, { type: "body", metatype: IniciarFichaInicialDto }), actor.id);
+          const { secciones } = await fichas.obtener(pasaporte.data.fichaInicial.id);
+          const identificacion = secciones.find(({ seccion }) => seccion === "identificacion").contenido;
+          assert.equal(identificacion.paisOrigenId, paisExtranjero.id);
+          assert.ok(identificacion.departamentoOrigenId == null);
+          assert.ok(identificacion.municipioOrigenId == null);
+          assert.equal(identificacion.paisEmisionId, paisExtranjero.id);
         } finally {
           await aplicacion.close();
         }
@@ -1228,6 +1595,8 @@ async function verificarPermisosFichasArea(
   const trabajadora = await crearCuenta("trabajador_guarderia");
   const trabajadoraVencida = await crearCuenta("trabajador_guarderia", false);
   const legal = await crearCuenta("abogado");
+  const administracion = await crearCuenta("administrador_general", true, false);
+  const secretaria = await crearCuenta("secretaria", true, false);
   const vencida = await crearCuenta("coordinador_guarderia", false);
   const entrada = {
     tipo: "GUARDERIA",
@@ -1486,6 +1855,8 @@ async function verificarPermisosFichasArea(
     legal,
     ninoId,
     id,
+    administracion,
+    secretaria,
   );
 }
 
@@ -1497,6 +1868,8 @@ async function verificarHttpHistorialGuarderia(
   legal,
   ninoId,
   fichaId,
+  administracion,
+  secretaria,
 ) {
   const { randomUUID } = require("node:crypto");
   const { ValidationPipe } = require("@nestjs/common");
@@ -1529,6 +1902,22 @@ async function verificarHttpHistorialGuarderia(
   const {
     FormularioSharedService,
   } = require("../dist/modules/formularios/shared/formulario-shared.service");
+  const { BeneficiariasController } = require("../dist/modules/beneficiarias/beneficiarias.controller");
+  const { BeneficiariasService } = require("../dist/modules/beneficiarias/beneficiarias.service");
+  const { BeneficiariasRepository } = require("../dist/modules/beneficiarias/repositories/beneficiarias.repository");
+  const { BeneficiariaEntity } = require("../dist/modules/beneficiarias/entities/beneficiaria.entity");
+  const { FichaInicialController } = require("../dist/modules/ficha-inicial/ficha-inicial.controller");
+  const { FichaInicialService } = require("../dist/modules/ficha-inicial/ficha-inicial.service");
+  const { FichaInicialRepository } = require("../dist/modules/ficha-inicial/repositories/ficha-inicial.repository");
+  const { FichaInicialEntity } = require("../dist/modules/ficha-inicial/entities/ficha-inicial.entity");
+  const { ErroresApiModule } = require("../dist/common/errors/errores.module");
+  const beneficiarias = new BeneficiariasService(
+    new BeneficiariasRepository(data.getRepository(BeneficiariaEntity), data),
+  );
+  const fichaInicial = new FichaInicialService(
+    new FichaInicialRepository(data.getRepository(FichaInicialEntity), data),
+    beneficiarias,
+  );
   const jwt = new JwtService({ secret: randomUUID() });
   const token = async (cuenta) => {
     const sid = randomUUID();
@@ -1543,11 +1932,14 @@ async function verificarHttpHistorialGuarderia(
     );
   };
   const modulo = await Test.createTestingModule({
-    controllers: [GuarderiaController, FormularioSharedController],
+    imports: [ErroresApiModule],
+    controllers: [GuarderiaController, FormularioSharedController, BeneficiariasController, FichaInicialController],
     providers: [
       { provide: JwtService, useValue: jwt },
       { provide: DataSource, useValue: data },
       { provide: FormularioSharedService, useValue: fichas },
+      { provide: BeneficiariasService, useValue: beneficiarias },
+      { provide: FichaInicialService, useValue: fichaInicial },
       {
         provide: GuarderiaService,
         useValue: new GuarderiaService(guarderia, fichas),
@@ -1589,6 +1981,22 @@ async function verificarHttpHistorialGuarderia(
     const directa = await consultar(detalle, permitido);
     assert.equal(directa.status, 200);
     assert.equal((await directa.json()).data.id, fichaId);
+
+    const admin = await token(administracion);
+    const admision = await token(secretaria);
+    for (const ruta of ["/api/v1/beneficiarias", "/api/v1/fichas-iniciales?estado=BORRADOR"]) {
+      const rechazo = await consultar(ruta, admin);
+      assert.equal(rechazo.status, 403);
+      assert.equal((await rechazo.json()).codigo, "ACCESO_DENEGADO");
+      assert.equal((await consultar(ruta, admision)).status, 200);
+    }
+    const altaDenegada = await fetch(base + "/api/v1/fichas-iniciales", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + admin, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(altaDenegada.status, 403);
+    assert.equal((await altaDenegada.json()).codigo, "ACCESO_DENEGADO");
   } finally {
     await app.close();
   }

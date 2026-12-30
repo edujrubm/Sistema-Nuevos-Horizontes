@@ -15,6 +15,13 @@ La persistencia usa `ficha_atencion` y filtra `tipo=INICIAL`; las rutas pública
 el motivo; la 046 elimina los datos propios del borrador y conserva auditoría
 mínima. No se consulta de nuevo la fila después de esa transición.
 
+`GET /api/v1/beneficiarias/:id/ficha-inicial/resumen` permite abrir la ficha
+desde el expediente con `crear:ficha_inicial`. Proyecta la cabecera mínima de
+un borrador de la cuenta autora o de una ficha que la cuenta haya firmado,
+siempre en un expediente activo. Prioriza el borrador propio y devuelve
+`data: null` cuando no hay una ficha visible para esa cuenta. El perfil
+compartido conserva su proyección básica.
+
 Identificación resuelve `idiomaAtencion` y `estadoMigratorio` por nombre exacto
 vigente del catálogo; nacionalidad declarada y país de nacionalidad son datos
 independientes y no se deducen entre sí. La residencia recibe `colonia`,
@@ -30,6 +37,21 @@ Datos generales admite identificadores de catálogo y las etiquetas exactas
 Los detalles de Otra/Otros se guardan en la fotografía; al cambiar a otra opción
 se limpia su detalle vigente. La reapertura devuelve identificadores y etiquetas.
 No se crean ni equiparan opciones de catálogo desde la captura.
+
+En Referencias y apoyo, un arreglo vacío en `apoyo-recibido.externas` retira
+la referencia externa vigente y conserva su historial. La consulta de la ficha
+devuelve `sinReferenciaExterna` para distinguir «Ninguna» de un campo sin
+selección registrada.
+
+D-34 y la migración 061 amplían la captura de Violencia y Referencias.
+`motivo-consulta.seleccion` admite un motivo, con `otroMotivo` para «Otro».
+`tipos-violencia.seleccion` y `objetos-agresion.seleccion` admiten varios
+valores, con el detalle `otra` cuando se elige «Otra». `referencias.origenes`
+admite varios valores ordenados y `referencias.otroOrigen` guarda el detalle
+de «Otro». Se acepta `referencias.origen` en los clientes anteriores y la
+lectura lo devuelve con el primer origen. `referencias.referenciasInternas`
+y `apoyo-recibido.externas` también admiten varios valores. El detalle
+`apoyo-recibido.otraExterna` corresponde a la opción externa «Otra».
 
 Riesgo guarda `tiempoAgresion` en el catálogo de duración y `otroPeriodo` en la
 cabecera. Sus opciones aprobadas son Varios días, Varios meses, Varios años y

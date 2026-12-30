@@ -5,6 +5,8 @@ export const AcompananteInicial = new EntitySchema<{
   nombre: string | null;
   cui: string | null;
   parentesco: string | null;
+  otroParentesco: string | null;
+  personaRelacionadaId: string | null;
 }>({
   name: "AcompananteInicial",
   schema: "new_horizons",
@@ -12,9 +14,11 @@ export const AcompananteInicial = new EntitySchema<{
   columns: {
     id: { type: "bigint", primary: true, generated: true },
     fichaId: { name: "ficha_atencion_id", type: "bigint" },
+    personaRelacionadaId: { name: "persona_relacionada_id", type: "bigint", nullable: true },
     nombre: { type: String, nullable: true },
     cui: { name: "dpi", type: String, nullable: true },
     parentesco: { name: "parentesco_codigo", type: String, nullable: true },
+    otroParentesco: { name: "otro_parentesco", type: String, nullable: true },
   },
 });
 export const ParentescoAcompanante = new EntitySchema<{

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type PropsWithChildren, useState } from "react";
+import { type PropsWithChildren, useCallback, useState } from "react";
 import { AuthProvider } from "@/modules/auth/AuthContext";
 
 export function AppProviders({ children }: PropsWithChildren) {
@@ -12,10 +12,12 @@ export function AppProviders({ children }: PropsWithChildren) {
         },
       }),
   );
+  // Una nueva sesión debe volver a consultar los datos protegidos con sus permisos.
+  const clearSessionQueries = useCallback(() => queryClient.clear(), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider onSessionEnd={clearSessionQueries}>{children}</AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -11,51 +11,74 @@ import {
   TipoSocioeconomicaFicha,
 } from "../entities/relaciones-sociales.entity";
 
+/** Vacía la fila auditada al retirar el acompañante y admite campos omitidos en borradores. */
+async function guardarAcompanante(
+  manager: EntityManager,
+  fichaId: string,
+  identificacion: Record<string, unknown>,
+) {
+  const { tieneAcompanante } = identificacion;
+  if (tieneAcompanante !== undefined && typeof tieneAcompanante !== "boolean")
+    throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Indica si hay una persona acompañante.", [
+      { campo: "identificacion.tieneAcompanante", mensaje: "Selecciona si hay una persona acompañante." },
+    ]);
+
+  const texto = (campo: string) => {
+    const valor = identificacion[campo];
+    delete identificacion[campo];
+    return typeof valor === "string" ? valor.trim() || undefined : valor;
+  };
+  const nombre = texto("personaAcompanante");
+  const relacion = texto("parentescoAcompanante");
+  const cui = texto("cuiAcompanante");
+  const otro = texto("otroParentescoAcompanante");
+  delete identificacion.tieneAcompanante;
+
+  if (tieneAcompanante === false) {
+    await manager.getRepository(AcompananteInicial).createQueryBuilder()
+      .update()
+      .set({ nombre: null, cui: null, parentesco: null, otroParentesco: null, personaRelacionadaId: null })
+      .where("ficha_atencion_id = :fichaId", { fichaId })
+      .andWhere("COALESCE(nombre, dpi, parentesco_codigo, otro_parentesco, persona_relacionada_id::text) IS NOT NULL")
+      .execute();
+    return;
+  }
+  if (nombre === undefined && relacion === undefined && cui === undefined && otro === undefined) return;
+
+  const parentesco = relacion == null ? undefined : await manager
+    .getRepository(ParentescoAcompanante).findOne({ where: { nombre: String(relacion) } });
+  if (relacion != null && !parentesco)
+    throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "El parentesco del acompañante no existe.", [
+      { campo: "identificacion.parentescoAcompanante", mensaje: "Indica un parentesco válido para la persona acompañante." },
+    ]);
+
+  const repository = manager.getRepository(AcompananteInicial);
+  const actual = await repository.findOne({ where: { fichaId } });
+  const codigoParentesco = parentesco?.codigo ?? actual?.parentesco;
+  const detalle = otro ?? actual?.otroParentesco;
+  if (codigoParentesco === "OTRO" && (typeof detalle !== "string" || !detalle.trim()))
+    throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Especifica el otro parentesco.", [
+      { campo: "identificacion.otroParentescoAcompanante", mensaje: "Describe el parentesco." },
+    ]);
+  const valores = {
+    ...(nombre != null && { nombre: String(nombre) }),
+    ...(cui != null && { cui: String(cui) }),
+    ...(parentesco && { parentesco: parentesco.codigo }),
+    ...(codigoParentesco === "OTRO" && typeof detalle === "string" && { otroParentesco: detalle.trim() }),
+    ...(parentesco && parentesco.codigo !== "OTRO" && { otroParentesco: null }),
+  };
+  if (Object.keys(valores).length)
+    await repository.save(actual ? Object.assign(actual, valores) : repository.create({ fichaId, ...valores }));
+}
+
 /** Escribe únicamente campos presentes y conserva los vínculos históricos. */
 export async function guardarRelacionesSociales(
   manager: EntityManager,
   fichaId: string,
   secciones: Record<string, Record<string, unknown>>,
 ) {
-  const identificacion = secciones.identificacion;
-  if (
-    identificacion &&
-    ["personaAcompanante", "parentescoAcompanante", "cuiAcompanante"].some(
-      (campo) => campo in identificacion,
-    )
-  ) {
-    const { personaAcompanante, parentescoAcompanante, cuiAcompanante } =
-      identificacion;
-    const parentesco =
-      parentescoAcompanante === undefined
-        ? undefined
-        : await manager
-            .getRepository(ParentescoAcompanante)
-            .findOne({ where: { nombre: String(parentescoAcompanante) } });
-    if (parentescoAcompanante !== undefined && !parentesco)
-      throw new ErrorPublicoException(
-        400,
-        "DATOS_INVALIDOS",
-        "El parentesco del acompañante no existe.",
-      );
-    const repository = manager.getRepository(AcompananteInicial);
-    const actual = await repository.findOne({ where: { fichaId } });
-    const valores = {
-      ...(personaAcompanante !== undefined && {
-        nombre: String(personaAcompanante),
-      }),
-      ...(cuiAcompanante !== undefined && { cui: String(cuiAcompanante) }),
-      ...(parentesco && { parentesco: parentesco.codigo }),
-    };
-    await repository.save(
-      actual
-        ? Object.assign(actual, valores)
-        : repository.create({ fichaId, ...valores }),
-    );
-    delete identificacion.personaAcompanante;
-    delete identificacion.parentescoAcompanante;
-    delete identificacion.cuiAcompanante;
-  }
+  if (secciones.identificacion)
+    await guardarAcompanante(manager, fichaId, secciones.identificacion);
   for (const config of [
     {
       seccion: "datos-generales",
@@ -85,12 +108,13 @@ export async function guardarRelacionesSociales(
         "DATOS_INVALIDOS",
         "Selecciona una sola opción válida.",
       );
-    const opcion = seleccion.length
+    const sinDiscapacidad = config.foto && seleccion[0] === "Ninguna";
+    const opcion = seleccion.length && !sinDiscapacidad
       ? await manager
           .getRepository(config.catalogo)
           .findOne({ where: { nombre: seleccion[0] } })
       : null;
-    if (seleccion.length && !opcion)
+    if (seleccion.length && !opcion && !sinDiscapacidad)
       throw new ErrorPublicoException(
         400,
         "DATOS_INVALIDOS",
@@ -142,7 +166,13 @@ export async function guardarRelacionesSociales(
         }),
       );
     delete contenido[config.campo];
-    if (config.foto) delete contenido.otraDiscapacidad;
+    if (config.foto) {
+      await manager.query(
+        "UPDATE new_horizons.ficha_atencion SET sin_discapacidad=$2 WHERE id_ficha_atencion=$1",
+        [fichaId, seleccion.length ? sinDiscapacidad : null],
+      );
+      delete contenido.otraDiscapacidad;
+    }
   }
 }
 
@@ -197,11 +227,12 @@ export async function leerRelacionesSociales(
     ),
   );
   return {
-    identificacion: acompanante
+    identificacion: acompanante && (acompanante.nombre || acompanante.cui || acompanante.parentesco)
       ? {
           personaAcompanante: acompanante.nombre,
           cuiAcompanante: acompanante.cui,
           parentescoAcompanante: parentesco?.nombre,
+          otroParentescoAcompanante: acompanante.otroParentesco,
         }
       : {},
     "datos-generales": { situacionSocioeconomica: nombres },

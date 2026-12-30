@@ -118,7 +118,7 @@ WITH mujeres AS MATERIALIZED (
   SELECT o.codigo,o.nombre,o.categoria,o.orden,
          count(m.beneficiaria_id)::integer cantidad
   FROM new_horizons.origen_referencia o
-  LEFT JOIN new_horizons.ficha_atencion f ON f.origen_referencia_id=o.origen_referencia_id
+  LEFT JOIN new_horizons.ficha_atencion f ON o.origen_referencia_id=ANY(COALESCE(f.origenes_referencia_ids, ARRAY[f.origen_referencia_id]))
   LEFT JOIN mujeres m ON m.ficha_atencion_id=f.id_ficha_atencion
   GROUP BY o.codigo,o.nombre,o.categoria,o.orden
 ), relaciones_agresor AS (

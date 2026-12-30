@@ -1,5 +1,523 @@
 # Verificación y calidad
 
+## ÁR-03 · Hijo guardado en un borrador de Secretaría — 2026-12-30
+
+El usuario reportó que un hijo agregado desde Familia en un borrador de Secretaría no aparecía en el perfil compartido. Con Newman y una API local conectada a `nuevos_horizontes_qa`, se guardó un hijo ficticio en Familia y se verificó que reaparecía al consultar el borrador. El expediente activo carecía de derivación y asignación vigentes. Las tres cuentas pudieron abrir el perfil compartido. La ficha y las sesiones de prueba se revirtieron.
+
+| Cuenta y operación | HTTP | `X-Id-Solicitud` | Resultado |
+| --- | --- | --- | --- |
+| `qa.secretaria` · Guardar Familia | 200 | `SOL-970a2b98-21af-44d7-b7c7-4589597983e8` | El guardado devuelve el hijo. |
+| `qa.secretaria` · Reabrir el borrador | 200 | `SOL-2eb190b1-ad69-46e8-ace1-1ef5ca4bcfb1` | El borrador contiene al mismo hijo. |
+| `qa.secretaria` · Listado infantil del perfil | 403 | `SOL-a73127e9-879f-4a58-b14b-c3ec1e036101` | La cuenta carece de `consultar:datos_infantiles`. |
+| `qa.medico` · Listado infantil del perfil | 200 | `SOL-482f6dc3-45ed-415e-b0e1-1a78408e9694` | Lista vacía. La cuenta tiene capacidad, pero el caso está fuera de su alcance. |
+| `qa.psicologo` · Listado infantil del perfil | 200 | `SOL-3590fdf2-c610-4fcc-934d-273d6b8cab2a` | Lista vacía por la misma condición. |
+
+Para comprobar la captura de Secretaría, guardar y reabrir Familia con la cuenta autora. Para comprobar el listado de Médico y Psicólogo, usar un expediente activo con ficha confirmada, referencia interna al área correspondiente y asignación vigente a cada profesional. El historial infantil de Coordinación se verifica por separado. Este incidente conserva el aviso de lista vacía fuera de alcance como hallazgo de interfaz.
+
+## Persona enlace opcional en Residencia — 2026-12-29
+
+La casilla «Hay una persona enlace» empieza desmarcada si el borrador carece de contacto y se recupera marcada si ya hay datos. Desmarcarla oculta nombre, parentesco, detalle de «Otro» y teléfonos. Al guardar, el comando `residencia.tienePersonaEnlace: false` vacía esos campos sin perder el resto de Residencia. La integración comprobó la reapertura sin datos de contacto y la conservación del teléfono de casa y la colonia. Pasaron 31 pruebas de frontend, 30 de backend, 13 de integración con PostgreSQL desechable, el chequeo de tipos y ambas compilaciones.
+
+## Identificación en Fichas confirmadas — 2026-12-29
+
+La bandeja muestra nombre y documento de identificación de la ficha firmada. El documento sale de la fotografía de atención y se presenta como DPI/CUI, pasaporte u otro documento. Si esa ficha carece de documento, la celda muestra un guion. Para una ficha histórica sin nombre en la fotografía se usa el nombre del perfil. La API conserva el límite de cuenta firmante y expediente activo. Pasaron 7 pruebas de navegación e interfaz, 30 de Ficha Inicial, 12 de integración con PostgreSQL desechable, el chequeo de tipos y ambas compilaciones.
+
+## Parentesco de la persona enlace — 2026-12-29
+
+La migración 063 carga «Madre» e «Hija/o» en el catálogo general. La integración con PostgreSQL desechable verificó que ambas opciones aparecen en el catálogo y que cada una se guarda y se recupera al reabrir Residencia. Se comprobó que al cambiar de «Otro» a una opción del catálogo se limpia el detalle anterior. La prueba de interfaz verificó la selección de ambos valores y la casilla «Otro» con su campo de detalle. Pasaron 12 pruebas de integración, 21 de interfaz, el inventario y el chequeo de tipos. Queda aplicar la migración en QA.
+
+## Alta con origen extranjero y acompañamiento opcional — 2026-12-29
+
+- El alta admite pasaporte y origen extranjero. Si el país de origen es distinto de Guatemala, el frontend muestra «N/A» y omite departamento y municipio. Para Guatemala sigue solicitando ambos. El selector de Sexo muestra «Otro» dentro de sus opciones.
+- Por el 400 `SOL-98d3c0d7-bade-404a-bcd1-c1c7edc83f0a` en `identificacion.parentescoAcompanante`, el formulario deja vacíos y oculta esos datos si no se marca la casilla de acompañante. La API admite el guardado sin acompañante y permite retirarlo del borrador. La migración 062 conserva la auditoría y excluye la fila vacía de las validaciones de acompañamiento al confirmar y de los avisos de DPI. Queda pendiente aplicar la migración en QA.
+- En QA, `GET /api/v1/catalogos/parentescos` devolvió 200 con una sola opción, «Otro» (`SOL-95fa2916-4174-4ec6-9198-9e199dafb347`). El selector anterior la presentaba como casilla, por lo que el combo quedaba vacío. El usuario confirmó conservar «Otro» como casilla y usar el catálogo general en el combo. La prueba de interfaz verifica la selección de un valor del catálogo y el detalle de «Otro». La migración 063 incorpora las opciones iniciales aprobadas «Madre» e «Hija/o». El catálogo independiente `parentescos-acompanante` devolvió nueve opciones (`SOL-632607b9-b03f-42c6-a967-52ea4d074d05`). La sesión del ensayo se revirtió.
+- Pasaron 33 pruebas de frontend de Admisión, 42 de backend, el inventario, ambas compilaciones y 11 pruebas de integración con PostgreSQL desechable. Se verificó el alta con pasaporte extranjero, la lectura del país emisor y del país de origen sin departamento ni municipio, y la confirmación después de retirar al acompañante. La relación de persona enlace con detalle «Otro» también se comprobó en la integración.
+
+## FI-04 · Confirmación completa desde el frontend de QA — 2026-12-29
+
+El usuario reportó que completó y confirmó correctamente una Ficha Inicial con `qa.secretaria`. El control válido queda aprobado por reporte manual. La evidencia recibida es el resultado observado en pantalla. Los tres 409 históricos conservan su causa individual pendiente de atribución.
+
+## Medicina · 403 al cargar variantes — 2026-12-29
+
+La captura de Red de `qa.medico` confirma que `GET /api/v1/tipos-formulario` devolvió HTTP 403 `ACCESO_DENEGADO` con el `X-Id-Solicitud` original `SOL-1bf05cb9-e9e3-492f-8457-f660b3e3f67a`. La pantalla mostró «No fue posible cargar las variantes de Medicina». La reproducción mediante Newman y la API local conectada a QA obtuvo el mismo 403. El controlador carece de una política explícita para esa ruta y el guard aplica la denegación por defecto. La política pendiente se sigue en D-32.
+
+| Operación con `qa.medico` | HTTP | `X-Id-Solicitud` | Resultado |
+| --- | --- | --- | --- |
+| Catálogo de variantes | 403 | `SOL-ac71ad22-4afe-4aa7-bdae-59f7d8aa0ded` | Rechazo reproducido. |
+| Listado desde `SYN-FI-001` | 200 | `SOL-92cdfac3-fca8-4415-b936-386cd4c325a6` | La respuesta contiene seis registros de Medicina. |
+| Detalle de una ficha de Medicina de `SYN-FI-001` | 200 | `SOL-a6113d3b-b278-4528-85ca-b4827e61c040` | La ficha abre. |
+| Listado desde `SYN-FI-002` | 200 | `SOL-74516642-ea0e-406e-aef9-84e49215e75c` | Cero registros de Medicina en la respuesta. |
+
+Pasaron 14 pruebas del frontend de Medicina, incluida la consulta del historial cuando falla el catálogo. La creación de una ficha médica nueva sigue bloqueada por D-32. Se revirtió la sesión de prueba. Si el expediente del reporte no lista fichas que deberían estar al alcance de la cuenta, queda comparar la solicitud de su historial con el estado, la derivación y la asignación del caso.
+
+## Accesos de Ficha Inicial desde expediente y bandeja — 2026-12-29
+
+- **FI-02 · Continuar borrador desde el expediente.** La persona que probó reportó que el expediente carecía del botón «Continuar ficha inicial», mientras que la pestaña Borradores permitió continuar el mismo borrador. El perfil solo muestra el enlace si recibe el ID de la ficha, la sesión permite entrar al asistente y la consulta `GET /api/v1/fichas-iniciales/:id` termina con éxito. La reproducción de abajo identifica en qué punto se omite el dato.
+- **Bandeja Fichas confirmadas con `qa.medico`.** El menú permitió entrar. `GET /api/v1/fichas-iniciales?estado=CONFIRMADA&limite=20` devolvió HTTP 403 con `SOL-b70382df-cd8e-4b99-9622-ff624618f103`. El frontend mostraba las tres entradas de Admisión con la capacidad `crear:ficha_inicial`. La API aplica además la regla de D-02 que reserva esta bandeja de Fichas Iniciales firmadas a Secretaría. El 403 coincide con esa regla. El historial de fichas médicas es un flujo distinto.
+
+La versión probada en el ensayo inicial exigía el rol de Secretaría y la capacidad `crear:ficha_inicial` para la bandeja de confirmadas. D-02 se actualizó después para permitir que cada cuenta con esa capacidad consulte las Fichas Iniciales que ella misma firmó.
+
+En una API local conectada a `nuevos_horizontes_qa`, se creó un borrador ficticio como `qa.secretaria`. Newman comparó estos recorridos y se verificó la reversión de la ficha y las dos sesiones de prueba.
+
+| Operación | HTTP | `X-Id-Solicitud` | Resultado |
+| --- | --- | --- | --- |
+| Bandeja Borradores de Secretaría | 200 | `SOL-39359f5c-420f-4ba2-8ceb-1d7e8ac29bbe` | Incluye el borrador propio. |
+| Perfil del mismo expediente | 200 | `SOL-e6faf6c4-3010-47a8-880e-9107a91a6940` | Expediente activo. El perfil básico omite `fichaInicial`. |
+| Detalle del borrador desde Borradores | 200 | `SOL-77c7558e-5aa7-4567-89f9-cb80b460a735` | Abre la ficha en estado `BORRADOR` y pertenece al mismo expediente. |
+| Fichas confirmadas con Secretaría | 200 | `SOL-4a80b2e6-4e30-4e5a-9b03-3255ef5c2451` | La API permite consultar la bandeja. |
+| Fichas confirmadas con Médico | 403 | `SOL-21d64247-6326-4368-9eeb-2a3f172bc251` | `ACCESO_DENEGADO` al consultar directamente la API. |
+
+La falta del campo `fichaInicial` dejaba al frontend sin identificador para pedir el detalle desde el expediente. La bandeja recibía directamente el identificador y por eso sí permitía continuar.
+
+### Fichas Iniciales confirmadas por la propia cuenta — actualización D-02
+
+La navegación y la ruta de confirmadas usan `crear:ficha_inicial`, incluida la cuenta de Médico. La API verifica la firma de confirmación y el expediente activo en listado y detalle. El acceso al borrador continúa sujeto a la autoría. Pasaron 7 pruebas de navegación, 17 dirigidas de backend, 9 de integración con PostgreSQL desechable, el chequeo de tipos y las compilaciones de API y frontend.
+
+Con Newman y la API local conectada a `nuevos_horizontes_qa`, Médico y Secretaría confirmaron cada uno una ficha ficticia. La bandeja de cada cuenta incluyó su ficha firmada. Cada detalle propio devolvió 200 y cada intento de abrir el detalle de la otra cuenta devolvió 404. Se verificó que ambas fichas y ambas sesiones quedaron revertidas.
+
+| Cuenta | Confirmación · 201 | Listado propio · 200 | Detalle propio · 200 | Detalle ajeno · 404 |
+| --- | --- | --- | --- | --- |
+| `qa.secretaria` | `SOL-1287b065-65ba-4e6e-a604-c71216c5553e` | `SOL-fbbd7ed7-6f22-443f-9fbb-80371f74b87c` | `SOL-24740f2e-6096-4969-a335-a09365704bbd` | `SOL-2a0f2352-002b-4160-8b94-54b76c98363a` |
+| `qa.medico` | `SOL-ba7dcfb0-3178-40e7-8964-8619251a48d2` | `SOL-a18a412f-dcc6-4064-801c-14facca74dba` | `SOL-f1cfa50d-c5cb-4253-a7ba-c0fb27a97dd8` | `SOL-43c43ffb-a5a0-4dc2-bcab-253dee199d45` |
+
+### FI-02 · Continuar la Ficha Inicial desde el expediente — 2026-12-29
+
+La tarjeta consulta `GET /api/v1/beneficiarias/:id/ficha-inicial/resumen`. La API exige `crear:ficha_inicial` y devuelve el resumen del borrador propio o de la ficha firmada por la cuenta en un expediente activo. La tarjeta usa ese ID para abrir el asistente. El acceso a un expediente compartido por sí mismo no concede acceso al borrador. Pasaron 34 pruebas de frontend, 30 de Ficha Inicial, 10 de integración con PostgreSQL desechable, el chequeo de tipos y ambas compilaciones.
+
+Newman verificó el cambio con la API local conectada a `nuevos_horizontes_qa`. `qa.secretaria` creó el borrador ficticio. El perfil y Borradores identificaron la misma ficha mediante la nueva consulta. `qa.medico`, que cuenta con capacidad de captura, accedió al perfil compartido pero recibió un resumen vacío para esa ficha. Después del intento de edición ajeno, la autora guardó con la versión original y recuperó el cambio desde el ID devuelto al expediente. El borrador y ambas sesiones se revirtieron y se comprobó su ausencia.
+
+| Cuenta y operación | HTTP | `X-Id-Solicitud` |
+| --- | --- | --- |
+| Secretaría · listado de Borradores | 200 | `SOL-7ef1437a-3d36-4902-98da-e2c906555c6c` |
+| Secretaría · perfil compartido | 200 | `SOL-1bb0aa05-534a-49a7-aa8a-7fa6f346b085` |
+| Secretaría · resumen de la ficha del mismo expediente | 200 | `SOL-e4c4026e-e0d3-4158-b95e-438835bdee2e` |
+| Secretaría · apertura de la ficha | 200 | `SOL-a48381dd-815e-471b-b2d0-8afb90086e5c` |
+| Secretaría · guardado de Residencia | 200 | `SOL-16751500-c0e9-46cd-9fa8-fa8ea0944e1c` |
+| Secretaría · reapertura desde el ID del resumen | 200 | `SOL-f43a19fc-8e7d-4df4-81d2-501f0087adfd` |
+| Médico · perfil compartido | 200 | `SOL-c891ca64-9ad4-4715-bb86-c930f3135e3d` |
+| Médico · resumen de ficha con `data: null` | 200 | `SOL-1b12633e-201c-4d64-a70c-0efd42d13c72` |
+| Médico · lectura directa del borrador ajeno | 404 | `SOL-6c94afe0-569d-4851-98c4-78de0232c778` |
+| Médico · intento de edición directa | 403 | `SOL-3b1b8bcd-cee7-48ef-b166-14524d429a1f` |
+
+## Selecciones múltiples y validación de Referencias — 2026-12-29
+
+- `qa.secretaria` reportó el 400 `DATOS_INVALIDOS` de Referencias con `SOL-36fea67a-5fb6-4c2e-a59a-6772fd775e46`. La respuesta JSON aportada lleva `SOL-5ff0d0a5-d6fe-4cf7-b014-3b9f0db86669`. El cuerpo aportado contiene `referencias.origen: "Otros juzgados"`, `referenciasInternas: ["Área Social"]` y `apoyo-recibido.externas: ["ASCAN"]`. La comparación exacta de nombres rechazaba la minúscula de «juzgados». El formulario ahora usa «Otros Juzgados» y la API también acepta la etiqueta enviada por el cliente anterior. Si queda «Seleccionar» como único valor del origen, se pide elegir una opción y se identifica el campo.
+- La prueba con PostgreSQL desechable guardó y reabrió el detalle de «Otro» en Motivo de consulta, varios tipos de violencia y medios de agresión, orígenes múltiples, referencias internas y externas de apoyo previo, y sus detalles de «Otro» cuando corresponden. Recuperó «Otros Juzgados» y «ASCAN» en el mismo guardado. El control de ficha completa confirmó la ficha. La prueba de React verificó también la opción externa «Ninguna» y el aviso del selector vacío.
+- Pasaron 31 pruebas de frontend de Admisión, 41 de Ficha Inicial y Reportes, 9 del ensayo de integración de Admisión con el esquema completo y 5 del inventario de migraciones. Pasaron el chequeo de tipos y las compilaciones de frontend y API. La migración 061 se probó en PostgreSQL desechable. Su aplicación en Neon y la repetición desde el frontend desplegado quedan pendientes en el [plan de arreglos](PLANES_TECNICOS.md#4-estado-de-incidentes-y-flujos-pendientes--2026-12-30).
+
+## Captura de Identificación, Salud y bandeja de borradores — 2026-12-29
+
+- Los teléfonos de Ficha Inicial solo admiten ocho dígitos al escribir o pegar. Son opcionales y se valida la longitud de los valores enviados. Los DPI/CUI conservan su formato de trece dígitos.
+- Salud exige responder gestación o lactancia, enfermedad permanente y discapacidad. Se comprobó que «No» y «Ninguna» se recuperan al reabrir, y que confirmar sin responder discapacidad devuelve el campo que falta.
+- La bandeja de borradores identifica a la beneficiaria. En Familia, «Sin documento» retira el número de la fotografía de la persona agresora y la selección se conserva al reabrir. Los tres selectores de relación o parentesco usan los catálogos vigentes y permiten guardar el detalle de «Otro».
+- Pasaron 31 pruebas de frontend de Admisión, 19 de servicio, 8 con PostgreSQL desechable y 5 de inventario de migraciones. Pasaron las compilaciones, el chequeo de tipos y `git diff --check`. La migración 060 se probó en la base desechable. El 2026-12-29, el usuario reportó que la aplicó en Neon, base `nuevos_horizontes_qa`, sin errores. Queda pendiente la verificación funcional en QA.
+
+## DPI/CUI duplicado y parentesco de acompañante en Admisión — 2026-12-28
+
+- QA reportó un rechazo esperado al intentar un alta con un DPI/CUI ya registrado (`SOL-8aa87c46-1513-4646-a68a-13694be2013e`). El mensaje anterior omitía el nombre del campo. Se ajustó el HTTP 409 `REGISTRO_DUPLICADO` de alta para identificar el DPI/CUI y devolver `errores[].campo: "cui"`. La prueba dirigida comprueba el código, el texto y el campo.
+- En Identificación se reportó «El parentesco del acompañante no existe» (`SOL-81183c33-653c-4a08-b6f2-64c61eb817fb`). El formulario admite texto libre, pero la API compara el nombre exacto con `new_horizons.parentesco_acompanante`, creado en la migración 042. El error ahora señala `identificacion.parentescoAcompanante`. El texto exacto enviado en esa solicitud queda pendiente de capturar. Se planificó sustituir el texto libre por un selector del catálogo de acompañantes.
+- Pasaron 19 pruebas dirigidas de Beneficiarias y Ficha Inicial. Las correcciones de mensajes requieren verificación en QA.
+
+## Arreglos locales de Ficha Inicial — 2026-12-28
+
+- Se retiró «Lugar de nacimiento» de Identificación y se omite ese dato si existe en borradores antiguos. El paso muestra en solo lectura el origen y el país de nacionalidad capturados al iniciar.
+- Los selectores de estado civil, etnia, ocupación y escolaridad usan las opciones de catálogo por ID y sincronizan etiqueta e ID al guardar.
+- Quedaron incluidos los ajustes de encabezado, límite del DPI/CUI en búsqueda, país emisor y fecha por defecto, además de la migración 059 para aceptar municipios de origen de cualquier departamento guatemalteco, manteniendo la validación de jerarquía.
+- `./frontend/node_modules/.bin/vitest run --config frontend/vite.config.ts frontend/src/modules/admission/config/admission-pages.test.ts frontend/src/modules/admission/pages/AdmissionWizardPage.test.tsx frontend/src/modules/admission/pages/StartAdmissionPage.test.tsx`: correcto, 29 pruebas aprobadas.
+- `./frontend/node_modules/.bin/tsc -p frontend/tsconfig.json --noEmit`: correcto.
+- `./frontend/node_modules/.bin/vite build --config frontend/vite.config.ts`: correcto.
+- `./node_modules/.bin/nest build`: correcto.
+- `node scripts/verificar-migraciones.cjs && node --test test/migraciones-inventario.unit.cjs`: correcto, inventario válido (57 migraciones) y 5 pruebas aprobadas; la base de datos figura `NO_VERIFICADO`.
+- `node --test test/admision-consolidada.integration.cjs`: correcto, 7 pruebas aprobadas con PostgreSQL desechable local, incluidos Pasaco/Jutiapa, el rechazo de municipio en otro departamento y la lectura posterior de geografía.
+- `git diff --check`: correcto.
+- El usuario reportó que aplicó la migración 059 en Neon, base `nuevos_horizontes_qa`, el 2026-12-28 a las 21:30 `America/Guatemala`, sin errores, y que la verificación posterior quedó comprobada. No detalló los objetos ni los casos revisados; el asistente no verificó independientemente la base. El asistente no ejecutó pruebas ni escrituras en QA; no reaplicar la migración.
+
+## 400 de Identificación por «Lugar de nacimiento» — 2026-12-28
+
+- La cuenta `qa.secretaria` aportó el cuerpo y la respuesta de `SOL-c0bec56b-3847-4526-8675-d8a88a2daf00`. El guardado devolvió HTTP 400 `DATOS_INVALIDOS` y señaló `identificacion.lugarNacimiento`. El asistente ofrece el campo «Lugar de nacimiento», pero el contrato vigente de Identificación carece de ese campo. El alta captura país, departamento y municipio de origen, además del país de nacionalidad.
+- Newman reprodujo el mismo error y campo en un borrador ficticio, con la API local conectada a PostgreSQL de QA (`SOL-8a60f4d6-88a8-42af-9751-cad56692c9fd`). Al omitir solo `lugarNacimiento`, el guardado devolvió 200 (`SOL-7ffc9baa-9810-44b9-8a48-5f07febb6300)). La consulta posterior recuperó el país de nacionalidad y la nacionalidad declarada (`SOL-256688ed-8b2d-4de8-a8ac-2ceaa1988311)). La primera solicitud conservó la versión. Se cerró la sesión y se revirtió el borrador ficticio.
+- La visibilidad de los campos de acompañamiento se sigue en D-34. El valor vacío de «Sin acompañante o pendiente» se omite al enviar el alta, por lo que el paso siguiente carece de una declaración de ausencia que pueda aplicar con certeza.
+
+## 400 al cambiar Estado civil a «Divorciada» — 2026-12-28
+
+- QA reportó `SOL-d489fa12-ceb6-4553-be17-61c55744049c` en Datos y salud. La respuesta devolvió HTTP 400 `DATOS_INVALIDOS` en `datos-generales.estadoCivilDeclarado`. La captura muestra «Divorciada» seleccionada. El catálogo de QA devuelve «Soltera» con ID `5` y «Divorciada» con ID `1`. El borrador sintético `SYN-FI-003` aún tenía «Soltera» al consultarlo en modo de lectura.
+- El asistente carga la etiqueta y el ID guardados. Al cambiar la etiqueta conserva el ID anterior y envía ambos en el guardado. Newman reprodujo el mismo campo y mensaje enviando «Divorciada» con el ID `5` en otra ficha ficticia (`SOL-0ce8fe37-fe8b-46b9-b4d3-154f17df926c`). El envío de «Divorciada» como única representación del estado civil devolvió 200 (`SOL-389d3255-d9cb-431f-9cfb-77d5be083d21`). La reapertura devolvió la etiqueta correcta y el ID `1` (`SOL-e12056d0-131b-4a19-bc9d-ed653bc83682`).
+- La comprobación usó la API local conectada a PostgreSQL de QA. El rechazo conservó la versión y el ensayo se revirtió. El cuerpo de la solicitud original `SOL-d489fa12-ceb6-4553-be17-61c55744049c` confirmó que el frontend envió `estadoCivilDeclarado: "Divorciada"` con `estadoCivilId: "5"`, el identificador de «Soltera». Los 400 históricos siguen pendientes de atribución individual.
+
+## Cierre de sesión durante la captura y demora al guardar Residencia — 2026-12-28
+
+- **Recuperación tras cierre manual — 2026-12-29.** La persona que probó continuó un borrador, cerró sesión y volvió a ingresar. El asistente regresó al mismo paso con la información correcta. Resultado satisfactorio reportado desde el frontend de QA. Queda por comprobar qué sucede al vencer la sesión automáticamente.
+- **Sesión de Secretaría.** La persona que probó reportó que la sesión se cerró cerca de las 18:44 de Guatemala mientras trabajaba en un borrador, después de guardar Residencia. La pestaña Red estaba abierta y la captura disponible no muestra un 401. Una consulta de solo lectura a PostgreSQL de QA encontró un inicio de sesión de `qa.secretaria` a las 18:28:59, sin revocación registrada. En la versión probada, el token de acceso de 15 minutos vencía aproximadamente a las 18:43:59. El frontend aplica un temporizador local al vencimiento y no usa renovación automática en este flujo. La coincidencia respalda el vencimiento local como explicación. Falta verificar el aviso que mostró la pantalla y qué datos se recuperan al volver a entrar. D-02 confirma ahora el límite de 24 horas; queda validarlo en QA.
+- **Demora al avanzar.** El frontend espera el guardado y la lectura posterior antes de mostrar el paso siguiente. Los tiempos visibles de ambas solicitudes suman 8,99 s. La espera de respuesta del navegador incluye la comunicación con el servidor y el procesamiento hasta el primer byte.
+
+| Operación e identificador | HTTP | Total en navegador | Espera de respuesta | Sesión | Permisos | PostgreSQL | Lógica de ficha |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Guardar Residencia · `SOL-bbf95dd5-8443-4b6e-a48e-009bed84f34d` | 200 | 5,40 s | 5,40 s | Sin medición | Sin medición | Sin medición | Sin medición |
+| Leer la ficha tras guardar · `SOL-281dbbb1-45de-4b92-b338-fb731d95ff12` | 200 | 3,59 s | 3,58 s | Sin medición | Sin medición | Sin medición | Sin medición |
+
+- **Correlación revisada el 2026-12-29.** La búsqueda de ambos IDs en archivos de registro accesibles y en el registro del sistema no encontró trazas con tiempos internos. Las capturas tampoco muestran métricas `Server-Timing`. El código actual genera `X-Id-Solicitud` y el filtro `ErroresApi` registra excepciones. Ese registro no aporta mediciones por etapa para estas respuestas HTTP 200.
+- **Comprobación posterior.** La medición instrumentada de abajo cuantifica la latencia para solicitudes nuevas. Las dos solicitudes históricas conservan su tiempo de navegador y siguen sin desglose interno.
+
+### Q4 · Medición instrumentada de Residencia en QA — 2026-12-29
+
+Newman envió tres pares consecutivos de guardado y lectura a una API Nest local instrumentada, conectada a Neon `nuevos_horizontes_qa`. Se usó la cuenta `qa.secretaria` y un borrador ficticio creado para el ensayo (`SOL-b7e34205-1f69-43ec-b766-3116a12a9c6a`, HTTP 201). Los seis guardados y lecturas de la tabla devolvieron HTTP 200. Cada guardado avanzó una versión y cada lectura recuperó la dirección sintética de ese intento. Una transacción exterior usó una conexión ya abierta y revirtió los cambios. Se comprobó en una consulta posterior que la ficha y la sesión de prueba quedaron ausentes.
+
+| Intento y operación | `X-Id-Solicitud` | Total HTTP (ms) | API (ms) | Sesión (ms) | Permisos (ms) | Servicio de ficha (ms) | Espera PostgreSQL desde la API (ms) | Operaciones SQL |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 · Guardado | `SOL-4ffb4684-7279-4e57-8714-b2b760f224c8` | 2065 | 2061,30 | 464,38 | 91,21 | 1500,93 | 2041,22 | 22 |
+| 1 · Lectura | `SOL-0274d7b2-4117-45f8-a875-d7647d9934ac` | 2791 | 2786,92 | 461,71 | 91,46 | 2231,61 | 2767,04 | 29 |
+| 2 · Guardado | `SOL-168ceb9d-8d3a-4b01-a00d-53d013950318` | 1870 | 1863,45 | 476,64 | 92,07 | 1291,93 | 1852,91 | 20 |
+| 2 · Lectura | `SOL-a2a53f9f-7417-4daf-81fd-0590fe18e5c7` | 2688 | 2684,47 | 461,82 | 92,88 | 2128,48 | 2672,55 | 29 |
+| 3 · Guardado | `SOL-32500956-d7f1-402e-8a15-470190b6690a` | 1851 | 1847,01 | 460,14 | 91,75 | 1292,78 | 1839,37 | 20 |
+| 3 · Lectura | `SOL-fce9ca56-71b8-472b-9caa-557beb51b6ed` | 2688 | 2684,59 | 465,76 | 91,93 | 2125,03 | 2672,32 | 29 |
+
+- **Distribución.** En cada solicitud el guard de sesión hizo cinco consultas y consumió 460,14–476,64 ms. El guard de permisos hizo una y consumió 91,21–92,88 ms. Juntos ocuparon 551,89–568,71 ms por solicitud. El servicio de guardado hizo 14–16 operaciones SQL y la lectura posterior de la ficha completa hizo 23. La espera de PostgreSQL dentro del servicio fue de 1287,83–1489,87 ms al guardar y 2117,32–2215,80 ms al leer.
+- **Interpretación.** Aproximadamente el 99 % del tiempo de la API transcurrió esperando operaciones de PostgreSQL en este ensayo. La medición incluye el viaje de red y la espera en el cliente PostgreSQL. Mide intervalos superpuestos una sola vez y ya está incluida en sesión, permisos y servicio de ficha. Queda sin medir cuánto de esa espera corresponde a ejecución dentro de Neon, red o cola del cliente. La conexión dedicada y los puntos de guardado de la transacción de prueba también limitan la comparación con las solicitudes históricas. El mayor tramo medido fue la lectura completa de la ficha después de guardar.
+
+### Límite de sesión actualizado a 24 horas — 2026-12-28
+
+- El incidente anterior corresponde a la versión que emitía tokens de acceso de 15 minutos y registraba sesiones de ocho horas. D-02 confirma ahora un vencimiento absoluto de 24 horas desde el inicio de sesión para el JWT y la sesión persistida; renovar el token no extiende el límite.
+- La API no detecta inactividad. El cambio reduce cierres por el vencimiento corto, pero una sesión seguirá habilitada hasta cumplir 24 horas o ser revocada. El frontend no utiliza el refresh token, por lo que deberá iniciar sesión otra vez al vencer el acceso.
+- El cambio aplica a nuevos inicios de sesión tras el despliegue; no extiende tokens ni filas de sesión existentes.
+- Validación local: `./node_modules/.bin/jest --config jest.config.cjs src/modules/seguridad/testing/login-limitador.spec.ts src/modules/seguridad/testing/login-http-limitador.spec.ts src/modules/seguridad/testing/refresh-token-integracion.spec.ts --runInBand` pasó con 8 pruebas aprobadas y la suite de renovación PostgreSQL omitida (no se habilitó la integración). `./node_modules/.bin/nest build` pasó. El chequeo contra QA desplegado sigue pendiente; no se ejecutaron escrituras en ese ambiente.
+
+## Alta de Ficha Inicial con origen en Pasaco, Jutiapa — 2026-12-28
+
+- Secretaría reportó el conflicto al crear una ficha con origen Guatemala, Jutiapa, Pasaco. La captura y el log de Nest correlacionan `SOL-18a5e854-6b1e-4442-8645-b7f4f208af36` con `POST /api/v1/fichas-iniciales` y HTTP 409 `RELACION_INCOMPATIBLE` a las 18:33:39 de Guatemala. El log compartido registra el error público.
+- Newman repitió el alta con `qa.secretaria`, datos ficticios y la API local conectada a PostgreSQL de QA. Se verificó que Pasaco pertenece a Jutiapa en el catálogo. La API devolvió 409 `RELACION_INCOMPATIBLE` sin señalar el campo (`SOL-af71c5a3-f599-4362-82a0-b56698f4d9bd`). Antes de la traducción, PostgreSQL devolvió `23514` en `new_horizons.validar_municipio_origen()` para esa solicitud.
+- Al cambiar únicamente el departamento y municipio de origen a Quetzaltenango, la misma prueba devolvió HTTP 201 y creó un borrador (`SOL-a108fc50-e944-4d9c-807a-0283fe9cb0d3`). La sesión de prueba se cerró y se verificó la reversión de los datos ficticios. El caso se suma a las reproducciones de Santa Rosa y Petén. D-34 confirmó admitir municipios de origen de cualquier departamento de Guatemala. La corrección está implementada y validada localmente; su aplicación y verificación en QA siguen pendientes.
+
+## Listado infantil desde el frontend conectado a QA — 2026-12-28
+
+Se inició sesión y se abrieron los dos expedientes sintéticos en Firefox, con el frontend compilado localmente y la API local conectada a PostgreSQL de QA. Se comprobó el contenido renderizado de «Hijas e hijos vinculados» y se registró la cabecera `X-Id-Solicitud` de cada consulta `GET /api/v1/beneficiarias/:id/hijos` generada por la pantalla.
+
+| Hora de Guatemala | Cuenta | Expediente | Resultado en pantalla | HTTP | Identificador de solicitud |
+| --- | --- | --- | --- | --- | --- |
+| 18:23:05 | `qa.medico` | `SYN-FI-001` | 3 filas | 200 | `SOL-faa79a17-c7ac-44f7-90bb-3fb1ce8a88e2` |
+| 18:23:09 | `qa.medico` | `SYN-FI-002` | «No hay hijas o hijos registrados en este expediente.» | 200 | `SOL-79f2da5e-1e20-46c0-a2fd-c558eb67659b` |
+| 18:23:17 | `qa.psicologo` | `SYN-FI-001` | 3 filas | 200 | `SOL-836cfa46-0774-4df1-a8dc-8afd86f90e86` |
+| 18:23:21 | `qa.psicologo` | `SYN-FI-002` | «No hay hijas o hijos registrados en este expediente.» | 200 | `SOL-69c5a2ac-0859-4649-b2ad-d1f2d5d4c1bb` |
+
+En SYN-FI-002 la consulta de alcance filtró el registro activo porque faltaban la derivación y la asignación para ambas cuentas. Se cerraron ambas sesiones. La ejecución consultó los expedientes existentes sin modificarlos.
+
+## Listado de hijas e hijos para Medicina y Psicología en QA — 2026-12-28
+
+Newman consultó el listado `GET /api/v1/beneficiarias/:id/hijos` en la API local conectada a PostgreSQL de QA. `SYN-FI-001` es el expediente ficticio de la semilla B.1 con una ficha inicial confirmada. Para cada cuenta se verificó el permiso efectivo, la derivación interna a su área, la asignación vigente al profesional y que el expediente y el registro infantil estuvieran activos.
+
+| Hora de Guatemala | Cuenta | Caso | HTTP y resultado | Identificador de solicitud |
+| --- | --- | --- | --- | --- |
+| 18:20:03 | `qa.medico` | SYN-FI-001, con derivación y asignación vigente | 200 · 3 registros | `SOL-c2d428cb-c2b2-4fac-a8e0-af669c2a780b` |
+| 18:20:04 | `qa.medico` | SYN-FI-002, control de expediente de la semilla | 200 · lista vacía · 1 registros infantiles activos en la base | `SOL-e46a1f4a-95e1-43a9-b1e8-4bc483ed5492` |
+| 18:20:07 | `qa.psicologo` | SYN-FI-001, con derivación y asignación vigente | 200 · 3 registros | `SOL-24c0f720-ba7e-4f36-a856-4b7566090e91` |
+| 18:20:08 | `qa.psicologo` | SYN-FI-002, control de expediente de la semilla | 200 · lista vacía · 1 registros infantiles activos en la base | `SOL-39b7e9c3-9c9a-49f7-a1e8-95976eec3f0b` |
+| 18:17:18 | `qa.medico` | Expediente temporal con asignación vigente y sin derivación | 200 · lista vacía | `SOL-48a2d83c-8e75-4d0b-b396-6c0b13378185` |
+
+Las dos cuentas informaron `consultar:datos_infantiles` en la consulta de capacidades (`SOL-edaf7940-374a-4472-af98-b28836e6df7b`, `SOL-cfbd433b-d266-4644-8627-198840d1a999`). En el control de Medicina, una asignación vigente y un registro activo fueron insuficientes en ausencia de una derivación interna. PostgreSQL rechazó registrar la derivación del expediente temporal porque su Ficha Inicial aún era un borrador (`23514`, `validar_ingreso_atencion()`). Ese expediente temporal se revirtió. El recorrido positivo consultó el expediente confirmado de la semilla sin modificarlo. Se cerraron ambas sesiones.
+
+## Acceso al historial de Medicina y Psicología infantil desde el expediente — 2026-12-28
+
+- Los enlaces a Medicina y Psicología infantil se muestran junto a los accesos de área del expediente. La tabla «Hijas e hijos vinculados» conserva su requisito `consultar:datos_infantiles`.
+- Con `consultar:fichas_area` y sin `consultar:datos_infantiles`, las pruebas de interfaz verificaron los enlaces y la apertura de una ficha infantil confirmada en ambas áreas. Las páginas de historial consultaron las fichas del expediente sin solicitar el listado general de niñez ni el catálogo de captura.
+- Pasaron 25 pruebas dirigidas de frontend, el chequeo de tipos y la compilación. En PostgreSQL 16 desechable pasaron las 6 pruebas de Admisión, incluida la verificación de que Coordinación solo recibe y abre las fichas confirmadas de su área conforme a D-24. Queda pendiente verificar el cambio en el frontend desplegado.
+
+## Opción «Ninguna» en Referencia externa — 2026-12-28
+
+El asistente envía `apoyo-recibido.externas: []` al elegir «Ninguna». Recupera esa etiqueta mediante `sinReferenciaExterna`, incluida en la consulta de la ficha. La prueba de interfaz parte de CAIMUS, selecciona «Ninguna», comprueba la lista vacía enviada y reabre con «Ninguna» guardada. Pasaron las 25 pruebas de Admisión, el chequeo de tipos y las compilaciones de API y frontend.
+
+Newman probó la API local recompilada contra PostgreSQL de QA con una ficha ficticia. El resultado de la primera corrida mostró que la consulta omitía la marca persistida (`SOL-e7d63a96-2a81-4a40-bb4c-fabbbc79a64c`). El recorrido final comprobó el valor devuelto después de guardar.
+
+| Hora de Guatemala | Operación | Resultado | Identificador de solicitud |
+| --- | --- | --- | --- |
+| 18:02:49 | Guardar CAIMUS | 200 · se guardó `["CAIMUS"]` | `SOL-a79fc18b-4e48-4483-8765-45e7cd8a7481` |
+| 18:02:52 | Comprobar CAIMUS | 200 · devolvió `["CAIMUS"]` y `sinReferenciaExterna: false` | `SOL-51fa3126-1a33-4db7-aad3-af58a2ca1ad8` |
+| 18:02:55 | Guardar Ninguna | 200 · se guardó `[]` | `SOL-33e31373-4038-48e0-8743-2a90e0cf5f2b` |
+| 18:02:59 | Reabrir borrador | 200 · devolvió `[]` y `sinReferenciaExterna: true` | `SOL-92724318-3b05-4df4-8939-104eff3b1da2` |
+
+CAIMUS quedó inactiva en el historial y la ficha quedó sin referencias externas activas. La referencia interna se conservó. El cierre de sesión devolvió 200 (`SOL-6cb9e3ec-b8d9-4cd3-b23e-5ffc1509a86f`) y se comprobó la reversión de la ficha ficticia. El despliegue de la corrección queda pendiente.
+
+## Guardado de referencias internas con los valores del catálogo de QA — 2026-12-28
+
+El asistente muestra «Psicología» y «Trabajo Social» y envía `Área Psicológica` y `Área Social` en `referencias.referenciasInternas`. Las pruebas de React comprueban la selección, el valor enviado y la etiqueta al recuperar el valor del catálogo. La suite de frontend registró 341 pruebas aprobadas y 3 omitidas, con las 24 pruebas de Admisión aprobadas. El chequeo de tipos y la compilación también pasaron.
+
+Newman usó las opciones del frontend corregido para ejecutar `PATCH /api/v1/fichas-iniciales/:id/paginas/referencias` contra la API local conectada a PostgreSQL de QA. Se usó una ficha ficticia de Secretaría con «Juzgado de la Niñez» como origen. Cada guardado y cada lectura posterior devolvieron 200. Se comprobó que la versión avanzó y que ambas referencias se recuperaron.
+
+| Hora de Guatemala | Referencia interna en pantalla | Referencia externa | ID del guardado | ID de la lectura |
+| --- | --- | --- | --- | --- |
+| 17:54:53 | Psicología | CAIMUS | `SOL-d3441d36-f092-40f6-812b-dec9343d066f` | `SOL-3eced616-dc20-4154-8b9b-e6dedfea950c` |
+| 17:55:00 | Psicología | Consulado de México | `SOL-933221a4-8ba5-40fd-a0b8-5002851a9fff` | `SOL-245a05e0-f957-4e88-bf96-504e900d46ac` |
+| 17:55:06 | Psicología | Patronato del Diabético | `SOL-8e36d67d-a8b1-40f4-ac4c-baeb2344f8f4` | `SOL-d51fb9ff-90a9-435e-88cc-a42fa2008347` |
+| 17:55:13 | Trabajo Social | CAIMUS | `SOL-99edff44-5414-475b-9f1a-2fa11f707e9b` | `SOL-e7d9ae45-eb33-4ee4-9415-60d394e26345` |
+| 17:55:19 | Trabajo Social | Consulado de México | `SOL-af2525ea-a80a-4480-bd38-043e427f803e` | `SOL-f08e663a-91a7-4667-8961-88c67c2de68c` |
+| 17:55:27 | Trabajo Social | Patronato del Diabético | `SOL-dc01a490-b2a0-439e-aa35-a02068f28437` | `SOL-957b7011-f980-4ae3-8004-5a273b496407` |
+
+Se cerró la sesión con HTTP 200 (`SOL-f24ea249-78a7-46af-98ff-5160fe1843e6`) y se comprobó la reversión de la ficha ficticia. La corrección está en el árbol de trabajo y queda pendiente su despliegue.
+
+## Catálogos y guardado HTTP de Ficha Inicial con PostgreSQL de QA — 2026-12-28
+
+Newman ejecutó 27 solicitudes de verificación con la cuenta de Secretaría en la API local del árbol de trabajo sobre `6795b99`, conectada a `nuevos_horizontes_qa`. Se creó una ficha ficticia en una transacción reversible. Los identificadores corresponden a esta ejecución de la API local.
+
+### Consultas de catálogo
+
+Rutas relativas a `GET /api/v1/catalogos/`.
+
+| Hora de Guatemala | Catálogo | HTTP y resultado | Identificador de solicitud |
+| --- | --- | --- | --- |
+| 17:47:37 | `tipos-acompanante` | 404 `REGISTRO_NO_ENCONTRADO` · parámetro de ruta `tipo=tipos-acompanante` | `SOL-16836c39-93ab-4c9c-8878-9c5f6866ffc0` |
+| 17:47:38 | `paises` | 200 · 193 opciones, incluye «Guatemala» | `SOL-0015f447-f2fb-4732-bb8d-16785595ac62` |
+| 17:47:39 | `departamentos?paisId=1` | 200 · 22 opciones, incluye «Quetzaltenango» | `SOL-5c9a6ea8-08c0-42e9-844e-11b07559e027` |
+| 17:47:40 | `municipios?departamentoId=22` | 200 · 24 opciones, incluye «Quetzaltenango» | `SOL-8d75e846-4050-42f8-bcf4-88f9ba71a9fa` |
+| 17:47:40 | `estados-civiles` | 200 · 6 opciones, incluye «Soltera» | `SOL-56a86bb6-e0dc-411a-9855-0d73ec130bb2` |
+| 17:47:41 | `etnias` | 200 · 5 opciones, incluye «Maya» | `SOL-9eda7207-54e1-4ff0-b1e6-80fe7085e739` |
+| 17:47:42 | `ocupaciones` | 200 · 36 opciones, incluye «Comerciante» | `SOL-d71b8920-e378-44ee-b77d-5f7fb4d4883a` |
+| 17:47:43 | `niveles-estudio` | 200 · 10 opciones, incluye «Primaria completa» | `SOL-88635f5f-2a30-4d1b-b79d-4042df40b3e6` |
+| 17:47:44 | `parentescos` | 200 · 1 opciones | `SOL-3f315c03-03c9-43c2-a13c-b98daa9aa9f5` |
+| 17:47:45 | `tipos-violencia` | 200 · 10 opciones | `SOL-550192b9-7f8d-4844-9310-debbdfc779bd` |
+| 17:47:46 | `situaciones-riesgo` | 200 · 8 opciones | `SOL-785a5c97-8471-462e-88a1-e4672a21655f` |
+
+«Nueva ficha» aún consulta `tipos-acompanante`. La API excluye ese identificador del listado de tipos permitidos y su contrato de alta indica omitir `tipoAcompananteId`. La migración 042 retiró ese catálogo y su columna. Esto explica que el selector quede con «Sin acompañante o pendiente». Los 404 históricos `SOL-159e0bcc-37b6-4ca4-be62-13224c834b91` y `SOL-bb72a049-69b7-44ef-8f61-bd756800b7c2` siguen sin atribución individual porque el registro conserva únicamente la ruta parametrizada.
+
+### Guardado de Referencias y apoyo
+
+Se usó `PATCH /api/v1/fichas-iniciales/:id/paginas/referencias` con «Juzgado de la Niñez» como origen. Cada par cambia un valor. Los 400 devolvieron «La referencia no existe en el catálogo» con `errores: []`. La columna de campo recoge el resultado de la comparación con el control.
+
+| Hora de Guatemala | Selección interna y externa | HTTP | Campo que falla | Identificador de solicitud |
+| --- | --- | --- | --- | --- |
+| 17:47:48 | Psicología + CAIMUS | 400 `DATOS_INVALIDOS` | `referencias.referenciasInternas` | `SOL-5022af42-63ed-4ed1-91b3-1d9d6bc1c110` |
+| 17:47:51 | Área Psicológica + CAIMUS | 200 | — | `SOL-74efbdcd-1751-4ccf-ab6d-e6aa0f208e4d` |
+| 17:47:53 | Psicología + Consulado de México | 400 `DATOS_INVALIDOS` | `referencias.referenciasInternas` | `SOL-f377438f-e722-4517-8d97-28f0cd7d1935` |
+| 17:47:56 | Área Psicológica + Consulado de México | 200 | — | `SOL-4a2b6194-b49c-490e-91dd-02df393b8295` |
+| 17:47:58 | Psicología + Patronato del Diabético | 400 `DATOS_INVALIDOS` | `referencias.referenciasInternas` | `SOL-4d624435-8986-4bfe-87f3-cf9f0d243eff` |
+| 17:48:01 | Área Psicológica + Patronato del Diabético | 200 | — | `SOL-a85c09f0-e4af-470d-b9da-097cbbfa0d3d` |
+| 17:48:03 | Área Médica + Ninguna | 400 `DATOS_INVALIDOS` | `apoyo-recibido.externas` | `SOL-19e0c3d0-a91c-44b0-8a97-bba9e12733cd` |
+| 17:48:06 | Área Médica sin referencia externa | 200 | — | `SOL-2eb923a6-9f01-4b4e-af60-202562f71f0b` |
+| 17:48:08 | Trabajo Social sin referencia externa | 400 `DATOS_INVALIDOS` | `referencias.referenciasInternas` | `SOL-02a7c5cd-66b6-4dc6-9895-3309b959314d` |
+| 17:48:11 | Área Social sin referencia externa | 200 | — | `SOL-08f02e22-3cdc-44e1-9c5a-781332454a9b` |
+
+«Psicología» y «Trabajo Social» son valores que envía el asistente. En el catálogo de QA se aceptaron «Área Psicológica» y «Área Social», respectivamente. CAIMUS, Consulado de México y Patronato del Diabético se aceptaron al cambiar la referencia interna a «Área Psicológica». Para la referencia externa, enviar `["Ninguna"]` dio 400 y enviar `[]` dio 200. Las reglas pendientes de selección y captura siguen en D-34.
+
+### Guardado demográfico y reapertura
+
+Se usó `PATCH /api/v1/fichas-iniciales/:id/paginas/datos-salud`. En los cuatro controles negativos se reemplazó una sola etiqueta por un valor ficticio inexistente. La API devolvió el campo en `errores[].campo`.
+
+| Hora de Guatemala | Caso | HTTP | Campo devuelto | Identificador de solicitud |
+| --- | --- | --- | --- | --- |
+| 17:48:13 | Una etiqueta fuera del catálogo | 400 `DATOS_INVALIDOS` | `datos-generales.estadoCivilDeclarado` | `SOL-660d5994-8956-4b25-aae9-118b75880060` |
+| 17:48:14 | Una etiqueta fuera del catálogo | 400 `DATOS_INVALIDOS` | `datos-generales.etniaDeclarada` | `SOL-f3da27e7-4161-4f42-a36c-766be93fdea2` |
+| 17:48:16 | Una etiqueta fuera del catálogo | 400 `DATOS_INVALIDOS` | `datos-generales.ocupacionDeclarada` | `SOL-2e1d9e1b-c94c-432e-8012-eef9f208f629` |
+| 17:48:18 | Una etiqueta fuera del catálogo | 400 `DATOS_INVALIDOS` | `datos-generales.nivelEscolaridadDeclarado` | `SOL-aed3e73b-3e82-4fe3-bc91-69552d42c4c5` |
+| 17:48:21 | Demografía: cuatro etiquetas del catálogo | 200 | — | `SOL-ff53e9c1-0f1c-4c21-8da3-f0a6557aba9c` |
+| 17:48:25 | Reapertura del borrador por GET, valores recuperados | 200 | — | `SOL-91c94310-c5ed-4f1e-a226-d5901e0331d9` |
+
+Los controles negativos dejaron intacta la versión del borrador. Al reabrir por API se recuperaron los cuatro valores demográficos, el origen «Juzgado de la Niñez», la referencia interna «Área Social» y una lista vacía de referencias externas. Los 400 históricos demográficos y el guardado de las 17:34:12 quedan pendientes de identificar por página y campo. Para atribuirlos hace falta la URL efectiva y la respuesta JSON correlacionadas con el identificador de solicitud.
+
+El cierre de sesión devolvió 200 (`SOL-214485e2-90fb-4a90-b550-f3cc86d58b12`) y se comprobó la reversión de la ficha ficticia. Los PDF quedaron fuera del alcance.
+
+## Confirmación HTTP de Ficha Inicial con PostgreSQL de QA — 2026-12-28
+
+Newman ejecutó `POST /api/v1/fichas-iniciales/:id/confirmar` con la cuenta sintética de Secretaría en una API local compilada desde el árbol de trabajo sobre `6795b99`, conectada a `nuevos_horizontes_qa`. Se usó una ficha ficticia bajo una transacción reversible. Se ejecutaron también las restricciones diferidas de PostgreSQL antes de aceptar la confirmación. El destino probó la versión local de la API contra el esquema instalado en QA.
+
+| Hora de Guatemala | Caso | HTTP y resultado | Identificador de solicitud |
+| --- | --- | --- | --- |
+| 17:41:39 | Residencia en Guatemala sin municipio | 409 `ESTADO_NO_PERMITIDO`, campo `residencia.municipioResidenciaId`. BORRADOR, versión 3, sin firma. | `SOL-a278e297-b49e-4d9b-90d4-ec05605dd468` |
+| 17:41:42 | Origen en Quetzaltenango sin municipio | 409 `ESTADO_NO_PERMITIDO`, campo `identificacion.municipioOrigenId`. BORRADOR, versión 3, sin firma. | `SOL-390101af-5b3e-462e-9247-0ea732fc8595` |
+| 17:41:45 | Identificación, datos demográficos y ubicación completos | 201, CONFIRMADA, versión 4 y firma de la cuenta autora. | `SOL-5300eaa1-12df-446a-b46f-8d421c9943ab` |
+
+En los dos casos de municipio faltante, el log anterior a la traducción registró el SQLSTATE `23514` de `new_horizons.validar_geografia_ficha_confirmada()` para el mismo identificador HTTP. La versión y la firma permanecieron iguales tras cada rechazo. Se cerró la sesión de prueba con HTTP 200 y se verificó que el borrador y su confirmación se revirtieron.
+
+En la primera corrida, los dos rechazos geográficos también señalaron sus campos. Residencia: `SOL-b0ccac99-427d-4011-9017-5c71b148e982`. Origen: `SOL-a4e0b07c-96c1-40e6-8e86-b194d21ffe07`. El primer control con ubicación completa devolvió 409 `SOL-1898dc62-3448-4819-80da-8e01a44c7fc7` por `23514` de `validar_foto_inicial_completa()`. Faltaba la nacionalidad declarada en el dato ficticio y se completó antes de la corrida final. Esa transacción también se revirtió. Los tres 409 históricos del grupo 4 conservan su causa individual pendiente de atribución.
+
+## Visibilidad de accesos por capacidad — 2026-12-28
+
+- Con capacidades de Administración general, el frontend abre Reportes y oculta Beneficiarias y las opciones de captura de Ficha Inicial. Las URL directas de Beneficiarias, nueva ficha y borradores muestran el aviso de acceso denegado sin montar la pantalla protegida. Secretaría conserva Beneficiarias y Nueva ficha.
+- Se verificaron con los guards reales y PostgreSQL desechable los HTTP 403 `ACCESO_DENEGADO` de Administración ante el listado de beneficiarias, el listado de fichas iniciales y su alta directa. Los dos listados dieron 200 para la cuenta de Secretaría. No se modificaron políticas ni permisos del backend.
+- También se filtraron accesos del perfil compartido, consulta de niñez y acciones de captura según las capacidades disponibles. El enlace al borrador del perfil requiere una lectura autorizada de la ficha. Las acciones de borradores clínicos consideran la autoría. El registro infantil directo se retiró del perfil porque su ruta está cerrada por la política vigente. Se conserva la captura dentro de la Ficha Inicial.
+- Las capacidades generales de área no informan el alcance por expediente ni el área de cada asignación. La API conserva esos controles. Falta revalidar los diferentes alcances y los recorridos que requieren una política pendiente según D-02, D-24, D-31 y D-32, además de repetir el caso de Administración en la versión desplegada en QA.
+
+## Aviso de sesión vencida y reapertura del borrador — 2026-12-28
+
+- Al vencer la credencial local, el frontend abre el inicio de sesión y muestra el aviso incluso sin actividad. La detección también se aplica al leer una credencial vencida antes de una solicitud. El transporte solo invalida una sesión por 401 si la credencial usada sigue siendo la que está almacenada.
+- Con el asistente, el proveedor de autenticación y el formulario de ingreso reales de React, se simuló el vencimiento al intentar actualizar un borrador. Tras volver a iniciar sesión se consultó la misma ficha con la nueva credencial y se recuperó el último valor guardado. Un 401 demorado de la credencial anterior no cerró la sesión nueva. Una prueba adicional comprobó el aviso sin nuevas solicitudes.
+- Pasaron 39 pruebas dirigidas de frontend y el chequeo de tipos. Las respuestas de la API fueron simuladas. La verificación en QA queda pendiente. La duración y la renovación de credenciales se mantienen bajo D-02.
+
+## Estado de guardado y reapertura de Ficha Inicial — 2026-12-28
+
+- El asistente distingue los valores de captura de la copia confirmada por la API. Ante un primer guardado rechazado, el paso sigue «Pendiente». Ante una actualización rechazada, queda en «Cambios pendientes». En ambos casos el formulario conserva los valores ingresados y permite volver a intentar la operación.
+- La prueba de reapertura desmontó el asistente y abrió nuevamente el borrador. Simuló la respuesta de lectura posterior al guardado y verificó el estado «Guardada» y el valor recuperado desde esa respuesta.
+- Suite dirigida de React: 10 pruebas aprobadas. Chequeo de tipos del frontend aprobado. Se usaron respuestas sintéticas en Vitest. Verificación en QA pendiente.
+
+## Confirmación de Ficha Inicial identifica el municipio faltante — 2026-12-28
+
+- La API conserva el 409 `ESTADO_NO_PERMITIDO`. Para los dos rechazos conocidos del trigger geográfico agrega un detalle en `residencia.municipioResidenciaId` o `identificacion.municipioOrigenId`. El asistente muestra el detalle junto al identificador de solicitud. La traducción de los demás conflictos y las reglas de PostgreSQL conservan su comportamiento.
+- En PostgreSQL 16 desechable, los dos casos del informe de QA devolvieron el campo y el mensaje esperados. En ambos el registro conservó estado BORRADOR, versión y firma vacía. Con la ubicación completa, la ficha se confirmó y quedó firmada por su autora.
+- Compilación de API aprobada. Suite de integración de Admisión: 6 pruebas aprobadas. Suite React de Ficha Inicial: 8 pruebas aprobadas, incluidas las dos que muestran el aviso por municipio. El ensayo reprodujo los casos de QA en local. Verificación de la versión corregida en el ambiente compartido pendiente.
+
+## Clasificación previa al plan de arreglos — 2026-12-28
+
+Fuentes: informe del grupo 4 del 16 al 19 de diciembre, revisión por roles del 10 y 19 de diciembre, grafo de `src/` y verificaciones ya registradas. Un rechazo puede ser correcto y requerir un mensaje más claro. «Reproducir» indica que falta confirmar la causa del incidente reportado en QA. «Control» indica una prueba de regresión para un comportamiento conocido en el código, sin registrar un incidente adicional.
+
+**Alcance de la ronda.** Mientras la carga de PDF esté indisponible, sus rechazos se clasifican como esperados y quedan fuera de la reproducción y del plan de arreglos actual. Esto aplica a todos los roles y áreas.
+
+### Otras rutas con 409 ESTADO_NO_PERMITIDO
+
+Rutas relativas a `/api/v1`. Las 15 operaciones se agrupan cuando comparten causa. Las condiciones de la tabla se verificaron en el código.
+
+| Operaciones | Rechazo esperado | Mensaje que debe aclararse | Verificación en QA |
+| --- | --- | --- | --- |
+| `PATCH /fichas-iniciales/:id/paginas/:pagina` y `POST /fichas-iniciales/:id/descartar` | Expediente inactivo o ficha fuera de borrador. | Distinguir ambas causas y la acción intentada. | Control con borrador activo y con los dos estados rechazados. El 400 de guardado reportado sigue en su propio diagnóstico. |
+| `POST /beneficiarias/:id/inactivar` y `POST /beneficiarias/:id/reactivar` | Expediente ya inactivo o activo, respectivamente. | Indicar que ya está en el estado solicitado. | Control de repetición. |
+| `POST /hijos/:id/inactivar` y `POST /hijos/:id/reactivar` | Registro de hija o hijo ya inactivo o activo, respectivamente. | Indicar el estado actual. | Control de repetición. Los 403 al consultar o registrar tienen otro diagnóstico. |
+| `PATCH /formularios-area/:id` | Expediente inactivo o estado distinto de borrador y confirmado. Las correcciones de fichas confirmadas tienen controles propios. | Explicar si el expediente está inactivo o qué estado impide editar. | Control con borrador y con corrección autorizada donde aplique. |
+| `POST /formularios-area/:id/confirmar` y `POST /formularios-area/:id/descartar` | Expediente inactivo o formulario fuera de borrador. | Distinguir expediente inactivo de formulario fuera de borrador e identificar la operación. | Control por estado. Los rechazos de creación por coordinación se investigan aparte. |
+| `GET /guarderia/beneficiarias/:beneficiariaId/fichas/:formularioId/responsables` | Expediente inactivo o ficha en estado no consultable para la cuenta. Una cuenta con gestión puede consultar el borrador y el flujo admite la ficha confirmada tras autorizar al actor. | Precisar la condición de estado que impide consultar. | Control de consulta sobre borrador y confirmada. Reproducir los problemas de Guardería reportados con la ruta exacta antes de vincularlos con responsables. |
+| `POST` sobre esa ruta de responsables y `PATCH` con `/:responsableId` | Expediente inactivo o ficha fuera de borrador. | Explicar que el alta o la edición requiere un borrador en expediente activo. | Control de escritura. El listado de fichas y la hoja evolutiva se prueban aparte. |
+| `PATCH /legal/referencias/:id` y `POST /legal/referencias/:id/confirmar` | Estado distinto de borrador y confirmado. En confirmación, una referencia ya confirmada usa `FORMULARIO_YA_CONFIRMADO`. | Indicar qué estado impide la operación. | Control por estado, incluido el código de confirmación repetida. |
+| `POST /beneficiarias/:id/documentos/cargas` | Carga de PDF indisponible en esta ronda. El código incluye además un control para fichas de Trabajo Social sin confirmar cuando la carga está disponible y autorizada. | Fuera del plan actual. | Rechazo esperado para esta ronda. Excluido de la reproducción en QA. |
+
+### Incidentes y propuestas del informe completo
+
+Clasificación histórica del 2026-12-28. Consultar el cuadro actualizado del plan para el estado vigente de cada caso.
+
+| Clasificación | Hallazgos y siguiente evidencia |
+| --- | --- |
+| **Reproducido y con causa** | Confirmación de Ficha Inicial: residencia en Guatemala sin municipio, con solicitud de QA correlacionada al `23514`; origen en Quetzaltenango sin municipio, verificado en el servicio contra QA. Ambos requieren orientar al campo de ubicación. Catálogos y Referencias: el selector de acompañantes consulta un catálogo retirado. Los valores «Psicología», «Trabajo Social» y «Ninguna» reproducen un 400 en los campos aislados en la verificación HTTP. Alta de Ficha Inicial fuera de Quetzaltenango: existe un choque reproducido entre la obligatoriedad del municipio en formulario/API y su rechazo en base de datos. Confirmar qué regla debe prevalecer antes del arreglo. |
+| **Interfaz con causa o requisito verificable** | «Guardada» tras un rechazo y pérdida del aviso de sesión al vencer la credencial: mecanismos reproducidos de forma aislada. Revisar también asteriscos según obligatoriedad vigente, entradas DPI/CUI de 13 dígitos en búsqueda y niñez, texto técnico de Familia, formato de fecha MINGOB y el mensaje de lista vacía sin acceso. Ocultar acciones y menús no autorizados según capacidades y expediente. Revalidar la navegación corregida de Administración. |
+| **Reproducir en QA: sesión y captura** | 401 durante captura, cierre de sesión y listado de confirmadas de Secretaría, más los 403 de listado registrados en la misma secuencia. Medir vigencia y recuperación del borrador. Repetir la tarjeta del borrador con autora y otra cuenta. Los 400 y 404 de catálogos se conservan como historial. El usuario confirmó que actualmente funcionan. Revisar el parentesco de la persona agresora. Los tres 409 históricos de confirmación conservan su causa individual sin confirmar. |
+| **Reproducir en QA: roles y áreas** | Validar catálogo y recuperación del botón Nueva ficha de Medicina y Psicología (D-32), el menú y los flujos disponibles de Digitalización, accesos por área y las operaciones de coordinación (D-24). Separar consulta y registro de hijas e hijos en Secretaría y Medicina. Probar por separado ficha, niñez y responsables de Guardería (D-31), estancias y movimientos de Albergue, hoja evolutiva y asignaciones vigentes. Confirmar el alcance de Dirección antes de clasificar su consulta de fichas sensibles. |
+| **Rechazo condicionado por la política** | Los rechazos de acceso cruzado y de operaciones fuera de capacidad, área o asignación pueden ser correctos. Contrastar cada caso con una cuenta y un expediente autorizados. Que aparezca una opción no autorizada sí es un hallazgo de interfaz. |
+| **Requiere decisión institucional** | Selección múltiple de riesgos, agresores y acciones y reglas de «Otro» fuera del alcance aprobado en D-34. Siguen abiertas la captura de residencia u origen extranjero, la obligatoriedad del medio de agresión, el sexo infantil y la eventual restricción del país emisor de DPI. Verificar el bloqueo actual de residencia extranjera y registrar dónde ocurre. |
+
+Para cada caso por reproducir, registrar rol, asignación, estado, operación, respuesta pública e ID de solicitud. Correlacionar el diagnóstico interno cuando haya traducción de una excepción. Esta clasificación no ejecutó pruebas nuevas contra QA.
+
+La [lista actualizada de incidentes y flujos](PLANES_TECNICOS.md#4-estado-de-incidentes-y-flujos-pendientes--2026-12-30) recoge los arreglos posteriores, su verificación y los casos que aún requieren identificar la causa.
+
+## 409 correlacionado desde el frontend conectado a QA — 2026-12-21
+
+- **Reproducción.** Con la cuenta sintética de Secretaría, se abrió una Ficha Inicial ficticia ya preparada con residencia en Guatemala sin municipio. Se pulsó «Confirmar ficha» en el asistente React ejecutado en jsdom. El componente hizo la solicitud HTTP real a la API local instrumentada, conectada a `nuevos_horizontes_qa`. El ensayo inicia en el borrador preparado y cubre el paso de confirmación.
+- **Evidencia correlacionada.** `POST /api/v1/fichas-iniciales/:id/confirmar` devolvió 409 `ESTADO_NO_PERMITIDO`. React mostró en el aviso el mismo identificador del cuerpo y la cabecera `X-Id-Solicitud`: `SOL-f408767f-4437-479c-984b-dd09305e0761`. Con ese mismo identificador, TypeORM capturó antes de la traducción el SQLSTATE `23514`, función `new_horizons.validar_geografia_ficha_confirmada()` del trigger `geografia_confirmacion`, con el mensaje «La residencia en Guatemala requiere municipio al confirmar».
+- **Estado del incidente.** Causa confirmada de esta solicitud nueva. Los tres identificadores históricos de QA y el caso de origen en Quetzaltenango conservan sus evidencias previas. La prueba de integración pasó. La ficha quedó en BORRADOR y sin firma tras el rechazo. Se verificó la reversión del borrador ficticio y se cerró la API temporal.
+
+## Confirmación de Ficha Inicial reproducida en QA — 2026-12-21
+
+En `nuevos_horizontes_qa`, el servicio y el repositorio reales de confirmación se ejecutaron con dos fichas ficticias de autoría sintética y las secciones requeridas preparadas para aislar el control geográfico. TypeORM capturó el error original antes de que el repositorio lo tradujera. El clasificador de errores de la API devolvió el mismo 409 en los dos casos.
+
+| Caso reproducido | Error original de PostgreSQL | Resultado público |
+| --- | --- | --- |
+| Residencia en Guatemala sin municipio | `23514`: «La residencia en Guatemala requiere municipio al confirmar» | 409 `ESTADO_NO_PERMITIDO` |
+| Origen en Quetzaltenango sin municipio | `23514`: «El origen en Quetzaltenango requiere municipio al confirmar» | 409 `ESTADO_NO_PERMITIDO` |
+
+Ambos errores salieron de la función `new_horizons.validar_geografia_ficha_confirmada()`, asociada al trigger activo `geografia_confirmacion`. PostgreSQL no adjuntó un nombre de restricción declarativa. Las dos fichas conservaron estado BORRADOR, la versión previa y la firma vacía. Se revirtió la transacción y se verificó que ninguna ficha del ensayo quedara persistida.
+
+Estado del incidente: **reproducido en QA con dos causas confirmadas para datos sintéticos**. Los tres identificadores históricos siguen pendientes de atribución individual. El ensayo invocó el servicio y aplicó el clasificador del API dentro del proceso, por lo que carece de nuevos identificadores de solicitud HTTP.
+
+## Correlación de los 409 de confirmación en QA — 2026-12-21
+
+El informe del grupo 4 registra tres respuestas de `POST /api/v1/fichas-iniciales/:id/confirmar` del 19 de diciembre de 2026. La búsqueda por identificador en los archivos locales de registro y en el diario de usuario no encontró una traza original adicional de la API o PostgreSQL.
+
+| Hora en Guatemala | Identificador de solicitud | Evidencia disponible |
+| --- | --- | --- |
+| 17:38:02 | `SOL-abe9c12a-6585-4a9e-ae45-9e331d7b6420` | 409 `ESTADO_NO_PERMITIDO` |
+| 17:39:57 | `SOL-5efee074-56b9-4d47-a0ce-1a70c469e075` | 409 `ESTADO_NO_PERMITIDO` |
+| 17:51:06 | `SOL-7560c3fc-26ee-4562-ac32-1696c86ff494` | 409 `ESTADO_NO_PERMITIDO` |
+
+Estado del incidente: **reproducido en laboratorio, causa histórica de QA sin confirmar**. El repositorio reemplaza las excepciones PostgreSQL `23514` de confirmación por `STATE_CONFLICT` sin adjuntar el error original. Un estado no permitido también puede generar ese código sin que falle una restricción de PostgreSQL. Para atribuir cualquiera de las tres solicitudes a una restricción hace falta la traza previa a la traducción, con SQLSTATE y función, restricción o regla que falló. Las dos condiciones geográficas reproducidas siguen siendo causas posibles. El PATCH 400 de las 17:34:12 queda como antecedente sin vínculo demostrado con los 409.
+
+## Reproducción de los 409 de Ficha Inicial en PostgreSQL — 2026-12-21
+
+Ensayo sobre `6795b99`, con PostgreSQL 16 desechable, el plan limpio de migraciones y los datos sintéticos de la suite de Admisión. Se ejecutaron el DTO y los servicios y repositorios reales. El diagnóstico del error original se capturó en TypeORM antes de su traducción a un error público.
+
+| Incidente | Resultado | Condición identificada |
+| --- | --- | --- |
+| Alta con municipio de origen fuera de Quetzaltenango | **Reproducido** con Santa Rosa → Santa María Ixhuatán y Petén → El Chal. Ambos devuelven 409 `RELACION_INCOMPATIBLE`. El control con municipio de Quetzaltenango creó un borrador. | `23514` del trigger `municipio_origen_institucional`, función `validar_municipio_origen()` de la migración 040. El formulario y el DTO exigen municipio de origen, pero la base lo admite únicamente en Quetzaltenango. |
+| Confirmación de borrador con ubicación incompleta | **Dos condiciones reproducidas** por separado con una ficha sintética que ya tenía sus secciones requeridas: origen en Quetzaltenango sin municipio y residencia en Guatemala sin municipio. Ambas producen 409 `ESTADO_NO_PERMITIDO`. | `23514` del trigger `geografia_confirmacion`, función `validar_geografia_ficha_confirmada()` de la migración 040. Se conservó el borrador tras ambos rechazos. Al restaurar las ubicaciones del caso de control, la confirmación y su firma quedaron verificadas. |
+
+El alta se reprodujo tanto con nacionalidad distinta del país de origen como con ambos países iguales. Al omitir el municipio en Santa Rosa, el DTO devolvió 400 en `municipioOrigenId` antes de llegar a PostgreSQL. Para atribuir el 409 histórico de confirmación en QA a una de las condiciones observadas se requiere el error original asociado a la solicitud o evidencia de la ubicación persistida. El contrato de errores indica que se debe identificar el `23514` antes de traducirlo a un conflicto de negocio. La clasificación de este incidente incluye el mensaje genérico como problema de diagnóstico.
+
+Compilación de API aprobada. La suite base y el ensayo final con los casos dirigidos registraron cinco pruebas aprobadas cada uno. El guion de diagnóstico temporal se retiró al terminar. El alcance de la prueba fue el DTO y los servicios sobre PostgreSQL, con el código público de confirmación comprobado en el filtro de errores.
+
+## Diagnóstico local: sesión y Ficha Inicial — 2026-12-21
+
+- Alcance: revisión de código y ensayos aislados con valores sintéticos y respuestas HTTP simuladas; no se consultó ni modificó la base de QA ni el contenedor PostgreSQL existente. Los ensayos temporales se retiraron después de ejecutarlos.
+- Sesión: el backend emite un token de acceso de 900 segundos y registra una sesión de ocho horas; implementa renovación, pero el frontend actual no guarda ni usa la credencial de renovación. Una prueba de Vitest reprodujo que, tras el vencimiento local, la solicitud sale sin cabecera de autorización, se borra el almacenamiento y un 401 simulado no dispara el evento de sesión no autorizada. Como el contexto de React conserva su estado hasta recibir dicho evento u otra actualización, esto puede explicar encabezado visible y solicitudes 401. No acredita la duración ni la causa exacta de la sesión observada en QA, ni demuestra recuperación del borrador.
+- Indicador de guardado: una prueba aislada del asistente de Ficha Inicial rellenó identificación, simuló el rechazo del guardado y comprobó que el paso mostraba «Guardada» antes y después. La etiqueta se calcula con contenido presente en `values`, no con confirmación del último guardado. Se reprodujo el mecanismo de interfaz, no la solicitud concreta de Referencias en QA.
+- Continuar borrador: el perfil muestra «Continuar ficha inicial» cuando recibe una ficha con estado BORRADOR; el repositorio consulta la ficha inicial y prioriza borradores. Falta reproducir con datos reales sintéticos y la cuenta creadora para identificar por qué QA recibió la tarjeta vacía, y verificar autorización de edición por actor.
+- 409 de creación y confirmación: la revisión confirma que el repositorio agrupa errores de integridad y que la confirmación traduce un `23514` a conflicto. El código público no identifica la restricción concreta del caso reportado. Quedan pendientes reproducciones en PostgreSQL aislado con esquema y catálogos comparables a QA, sin inferir que ambas respuestas tengan causa común.
+- Secretaría y fichas confirmadas: el ensayo de sesión muestra un mecanismo posible para solicitudes sin credencial, pero no reproduce esa cuenta ni la solicitud de QA; falta comprobarlo con sesión nueva en el ambiente correspondiente.
+- Verificación: pruebas dirigidas existentes de frontend, 21 aprobadas; pruebas dirigidas de servicio y repositorios de backend, 17 aprobadas. Dos ensayos temporales adicionales: uno de expiración local y uno de indicador tras rechazo, ambos aprobados como reproducción del comportamiento actual. Estas pruebas simuladas no sustituyen la prueba HTTP/PostgreSQL ni una regresión de navegador.
+
+## Comprobación de arranque de QA en Neon — 2026-12-15
+
+- En `nuevos_horizontes_qa` se instalaron dos esquemas base, 54 migraciones del plan limpio y seis semillas versionadas. Se verificaron las 22 contraseñas contra sus hashes Argon2id y se compararon las capacidades del PDF privado con la matriz de QA. Las cinco cuentas adicionales de autoría D-24 no admiten inicio de sesión.
+- Newman ejecutó 16 solicitudes contra la API local conectada sólo a QA. Beneficiarias sin sesión devolvió 401. Los inicios de sesión, el perfil y las capacidades devolvieron 200 para Secretaría, Medicina y Dirección. Secretaría consultó Fichas Iniciales confirmadas, Medicina descargó el PDF sintético y Dirección consultó el consolidado de 2026. Se cerraron las tres sesiones.
+- Se conservó el PDF sintético en el directorio privado configurado para QA. Quedan pendientes los recorridos completos de navegador, la prueba por los demás roles y la matriz de casos positivos y negativos.
+
+## Formato de registro para la próxima ronda de QA
+
+El informe del 10 de diciembre de 2026 sirve como punto de partida para repetir pruebas. Registrarlo como evidencia histórica de una copia local. Cuando se repita un caso, conservar la observación original y añadir el resultado de la versión probada.
+
+### Ficha por hallazgo
+
+| Campo | Qué registrar |
+| --- | --- |
+| Identificador y título | `QA-AAAAMMDD-NNN` y una frase con módulo, operación y síntoma. Agrupar observaciones solo si comparten el mismo caso reproducible. |
+| Tipo | **Incidente** si el resultado contradice un contrato confirmado. **Cambio propuesto** si se solicita un comportamiento nuevo. **Por confirmar** si falta comprobar el permiso, el alcance o la regla. **Comportamiento esperado** si el resultado coincide con lo aprobado. |
+| Ronda y versión | Fecha y hora en Guatemala, persona que prueba, ambiente, rama o commit y navegador o cliente API. Indicar la referencia de migraciones y semilla o fixture usada. |
+| Rol y contexto del caso | Rol principal o adicional, área, referencia y asignación vigentes cuando apliquen, autoría y estado del registro. Usar identificadores sintéticos y referencias a fixtures. |
+| Precondiciones y pasos | Enumerar desde dónde se inicia, qué se selecciona y qué acción se ejecuta. Indicar si se probó en navegador, API o ambos y cuántas veces se reprodujo. |
+| Resultado esperado y fuente | Resultado observable y referencia a decisión D-XX, contrato o prueba aprobada. Si la regla sigue abierta, registrar la pregunta y las opciones para el equipo. |
+| Resultado observado y evidencia | Mensaje visible, efecto sobre el registro y, cuando aplique, método y ruta, código HTTP e `idSolicitud`. Adjuntar capturas o evidencia de persistencia con datos sintéticos, sin tokens ni datos personales. |
+| Impacto y prioridad | Señalar a quién afecta, si bloquea el flujo y si existe una alternativa. Registrar la prioridad cuando se revise con el equipo. |
+| Seguimiento | Estado inicial **Por reproducir**. Tras repetirlo, registrar **Confirmado**, **Pendiente de decisión**, **Comportamiento esperado** o **No reproducido**, con la razón. Para implementación posterior registrar responsable, decisión o PR, versión corregida y prueba de cierre. |
+
+En el resumen de cada ronda registrar cuántos casos pasaron, fallaron, quedaron bloqueados o se omitieron, y el motivo de los bloqueos u omisiones. Para cerrar una corrección, repetir el mismo caso en la versión corregida. Si afecta permisos, comprobar también el caso contrario con otra cuenta o contexto.
+
+### Plan de reproducción manual de incidentes pendientes
+
+Se cruzaron el informe del grupo 4 y la revisión por roles del 10 y 19 de diciembre con las pruebas ya registradas. Ejecutar primero la ronda 1, luego la 2 por módulos y al final los controles de la ronda 3. Los identificadores de la tabla sirven para nombrar las evidencias de esta ronda. La carga y las operaciones con PDF quedan fuera.
+
+El [plan de trabajo vigente](PLANES_TECNICOS.md#5-plan-de-trabajo-para-comprobar-los-pendientes--2026-12-30) indica el orden, los responsables propuestos y cómo actualizar el estado cuando haya nueva evidencia. Conservar los identificadores de los casos históricos y distinguirlos de los de cada reproducción nueva.
+
+**Preparación.** Usar las cuentas sintéticas de QA y registrar la versión visible del frontend y de la API, o pedir al equipo el identificador de despliegue si la pantalla no lo muestra. Abrir perfiles de navegador separados o iniciar una sesión nueva al cambiar de cuenta. Para las pruebas por ámbito, confirmar antes cuál es el expediente ficticio activo, quién es la persona asignada, a qué área se derivó y en qué estado están la ficha y el registro infantil. `SYN-FI-001` ya sirvió como control autorizado de consulta para Médico y Psicólogo y `SYN-FI-002` como control fuera de su alcance. Para otros roles se deben verificar las precondiciones de sus propios casos. Usar borradores nuevos para las pruebas de escritura. Si falta una segunda cuenta del mismo rol, un permiso o un caso sintético con la precondición requerida, marcar esa prueba como bloqueada e indicar qué preparación falta.
+
+#### Ronda 1. Bloqueos de sesión y Ficha Inicial
+
+| Caso | Rol o cuenta | Pasos y control | Evidencia adicional |
+| --- | --- | --- | --- |
+| FI-01 · Vencimiento de sesión y listado | Secretaría (`qa.secretaria`). Médico si reaparece un cierre temprano. | El cierre manual y la reapertura recuperaron el paso y los datos. Queda probar el aviso tras vencimiento automático y verificar los 401 de captura y 403 de listado por separado. | Hora de inicio, última actividad, primer fallo y reapertura. Método, URL e ID de cada 401/403 y versión guardada. |
+| FI-02 · «Continuar ficha inicial» | Secretaría autora y otra cuenta con capacidad de captura. | Arreglo probado por API en QA. En la versión desplegada verificar que la tarjeta abra el mismo borrador que la bandeja y que otra cuenta carezca del enlace y de edición. | ID de ficha, autoría y respuestas de resumen, detalle y edición. |
+| FI-03 · 400 y 404 de catálogos | Secretaría. | Verificado por el usuario. Los errores reportados ya se revisaron y actualmente no se reproducen. | Se conserva la evidencia histórica. |
+| FI-04 · 409 históricos de confirmación | Secretaría (`qa.secretaria`) y responsable de registros de QA. | La confirmación completa desde el frontend ya pasó. Correlacionar los tres IDs históricos con PostgreSQL. Reproducir desde el frontend solo si reaparece el conflicto. | Si reaparece, registrar ID de confirmación, versión, estado y último guardado. En servidor, buscar SQLSTATE, función o restricción por ID. |
+| FI-05 · Parentesco de la persona agresora | Secretaría (`qa.secretaria`). | El selector de catálogo y «Otro» ya están implementados. Como regresión en la versión desplegada, guardar un parentesco válido y reabrir Familia. | Opción enviada, respuesta de guardado y valor recuperado. Si falla, registrar el campo y el ID. |
+| FI-06 · Residencia extranjera | Secretaría (`qa.secretaria`). | En un borrador, elegir Guatemala y comprobar que cargan departamento y municipio. Repetir en otro borrador con Andorra como residencia, intentar seleccionar ubicación, guardar y reabrir si el sistema lo permite. | Qué campos se habilitan o exigen, sus opciones, si bloquea el navegador o existe un PATCH, respuesta y estado persistido. El criterio de captura sigue en D-34. |
+
+#### Ronda 2. Captura, historial y permisos por módulo
+
+| Caso | Rol o cuenta | Pasos y control | Evidencia adicional |
+| --- | --- | --- | --- |
+| ÁR-01 · Catálogo clínico y botón tras cancelar | Médico (`qa.medico`) y Psicólogo (`qa.psicologo`). | El 403 del catálogo se reprodujo con Médico y queda bloqueado por D-32. Una vez resuelto, abrir Nueva ficha en un caso habilitado, cancelar y volver a abrir. Comparar con historial y recarga. | ID del catálogo, si sale el alta y estado del botón antes y después de cancelar. |
+| ÁR-02 · Historial confirmado, captura y acceso cruzado | Coordinaciones de Medicina, Psicología, Legal y Trabajo Social (`qa.coordinador_medicina`, `qa.coordinador_psicologia`, `qa.coordinador_legal`, `qa.coordinador_trabajo_social`). Para el enlace cruzado, repetir con Trabajo Social (`qa.trabajador_social`) y Médico (`qa.medico`). | Abrir el historial del área y consultar una ficha confirmada de otra autoría sin asignación personal, según D-24. Separar ese control de intentar Nueva ficha en un expediente activo con referencia y asignación vigentes. Repetir el acceso en otra área y observar si el enlace o botón aparece y cómo se comunica el resultado. En Medicina y Psicología, abrir también el historial infantil. | Área y tipo persistido, autoría, estado, derivación y asignación por operación; captura del enlace o botón y del texto de lista vacía; IDs separados de catálogo, listado, detalle y alta. |
+| ÁR-03 · Alta infantil durante Admisión | Médico (`qa.medico`). | Secretaría ya guardó y reabrió el hijo desde Familia. La consulta general de Médico y Psicólogo ya se verificó con referencia y asignación. Repetir ahora el alta con Médico en un borrador propio y registrar si reaparece la acción de alta directa desde el perfil. | Capturar por separado el `PATCH .../paginas/familia`, la relectura y, si reaparece, la solicitud del flujo directo. El historial infantil de Coordinación se sigue en ÁR-02. |
+| ÁR-04 · Guardería: búsqueda, ficha, responsables y Evolución | Personal y Coordinación de Guardería (`qa.trabajador_guarderia`, `qa.coordinador_guarderia`), con un caso derivado y asignado cuando el flujo lo exija. | Buscar a la madre y abrir Ficha Inicial. En un borrador propio, comprobar si cargan países y se puede iniciar la admisión. En el módulo Guardería, abrir una ficha confirmada y recorrer sus secciones; revisar Nueva ficha, responsables y Hoja evolutiva en sus pantallas. Comparar el caso habilitado y un expediente fuera del alcance. Separar consulta, captura y confirmación conforme a D-31. | IDs de madre, niñez y ficha ficticias, tipo de asignación, ficha BORRADOR o CONFIRMADA, botón exacto y solicitudes por pantalla. Si el bloqueo es visual, registrar qué botón y qué estado lo deshabilitaron. |
+| ÁR-05 · Albergue y Hoja evolutiva | Personal y Coordinación de Albergue (`qa.trabajador_albergue`, `qa.coordinador_albergue`). Para Hoja evolutiva, Médico y Coordinación de Guardería. | En Albergue, abrir Concurrencia y la estancia sintética asignada; abrir Movimientos en una segunda prueba con Coordinación y comparar con el caso fuera de alcance. En el expediente de cada área, abrir Hoja evolutiva, consultar una entrada y comprobar si se ofrece la captura en el caso autorizado. | ID y estado de estancia, relación con la cuenta, área y asignación del expediente, filtro de Evolución, operación concreta, HTTP e ID de cada solicitud. |
+| ÁR-06 · Menú y rutas de Digitalización | `qa.digitalizador_ficha_inicial` primero. Comparar después con los digitalizadores de Medicina, Psicología, Legal, Trabajo Social, Guardería y Albergue. | Iniciar sesión, revisar destino y menú, buscar «Capturas propias» o el flujo de migración habilitado. Probar en el navegador rutas directas de Beneficiarias y Nueva ficha ordinaria. Con asignación adicional vigente, repetir solo si QA ya dispone de una cuenta preparada. | Captura de inicio y menú, capacidades efectivas de la sesión, ruta abierta y si la vista o la API bloqueó. Distinguir un flujo autorizado sin entrada de una ruta ordinaria denegada. |
+| ÁR-07 · Dirección y Administración general | `qa.directora` y `qa.administrador_general`. | Con Dirección, abrir Reportes y MINGOB; anotar el formato y día de una fecha conocida. Registrar por separado si puede consultar fichas clínicas sintéticas y pedir confirmación de la regla aplicable si hay duda sobre contenido sensible. Con Administración, comprobar página de inicio, visibilidad de Beneficiarias y rutas directas de consulta y alta. | Captura de inicio y menú, ruta, operación y estado. Para MINGOB, fecha de referencia y valor renderizado. Para Dirección, distinguir visibilidad de detalle y acceso al perfil compartido. |
+
+#### Ronda 3. Regresiones y reglas pendientes
+
+| Caso | Rol o cuenta | Qué repetir y cuándo |
+| --- | --- | --- |
+| RG-01 · Cambios pendientes y recuperación | Secretaría autora. | En una copia con la corrección, verificar primer guardado rechazado, actualización rechazada y guardado exitoso. Usar un rechazo controlado en un entorno aislado. Registrar indicador «Pendiente» o «Cambios pendientes», valores conservados y valor que se recupera después de reabrir. Un 401 de una sesión anterior se valida mediante una prueba controlada de Codex. |
+| RG-02 · Correcciones en la interfaz desplegada | Secretaría para Referencias y municipios; Coordinación de Medicina/Psicología para enlaces infantiles. | Si la compilación bajo prueba incluye los arreglos, comprobar que se guardan las etiquetas Psicología y Trabajo Social combinadas con CAIMUS, Consulado de México o Patronato del Diabético; guardar una referencia externa y cambiar a Ninguna, reabrir y verificar que se retiró. Para municipios, repetir los dos rechazos conocidos y una ficha válida solo si la preparación permite llegar al endpoint. Comprobar los enlaces infantiles desde el expediente sin pedir el listado general. La evidencia previa cubre API conectada a QA o frontend local, según cada caso. |
+| RG-03 · Validaciones visibles y reglas de captura | Secretaría. | Probar 13 y 14 dígitos ficticios en búsqueda y en Familia, y una búsqueda por nombre como control. Recorrer los ocho pasos para contrastar asteriscos con validación. Registrar en qué campo aparece «Otro», qué medios exige Violencia psicológica y qué opciones iniciales aparecen en fecha y país. Registrar comportamiento actual de selección única y exclusividad en violencia, medio, riesgo, referencias y acciones. Las solicitudes de cambio se resuelven según D-17 y D-34. |
+| RG-04 · Incidentes con causa y rechazos de estado | Codex por API en un entorno autorizado, con los roles de cada operación. | Conservar el diagnóstico del catálogo retirado de acompañantes y del conflicto de alta fuera de Quetzaltenango. Verificar estos casos solo para confirmar el comportamiento de una versión o una corrección. Usar la tabla de 409 de esta guía para contrastar borrador, confirmada, inactiva y operación repetida. Correlacionar los IDs originales de los tres 409 de confirmación si hay registros suficientes. |
+
+#### Entrega de evidencia y salida para el plan de arreglos
+
+1. Antes de repetir, abrir **Herramientas de desarrollo → Red**, activar **Conservar registro**, filtrar **Fetch/XHR** y limpiar el historial de solicitudes del caso anterior.
+2. Guardar por intento el caso, la cuenta o rol efectivo, el área, el expediente ficticio, ficha y versión, autoría, derivación y asignación cuando correspondan. Anotar versión probada, navegador, fecha y hora de Guatemala, precondiciones, pasos, esperado según la regla vigente y resultado real.
+3. De cada solicitud relevante, guardar método, URL efectiva, estado HTTP, `X-Id-Solicitud`, código público, mensaje y `errores[].campo`. Guardar solo los campos ficticios del cuerpo que explican el caso. Si el botón está oculto, deshabilitado o bloqueado y no hubo solicitud, guardar captura de la pantalla y anotar «sin solicitud».
+4. Para sesiones, guardar la secuencia de inicio, última actividad, primera falla y reapertura. Para guardados, anotar qué versión y valores reaparecen. Para permisos, conservar también el control permitido o fuera de alcance. Compartir capturas o extractos con datos ficticios y retirar token, cookies, contraseñas, DPI/CUI y datos personales.
+5. Entregar un resultado por caso. **Confirmado** requiere pasos reproducibles, un resultado que contradice una regla vigente y evidencia. **Comportamiento esperado** aplica cuando el rechazo corresponde a estado o alcance; un mensaje confuso puede quedar como incidente de interfaz separado. **Pendiente de decisión** aplica si falta una regla institucional. **No reproducido** y **Bloqueado** deben indicar versión, control probado y motivo. Si el incidente histórico no se puede correlacionar, conservarlo separado de una reproducción nueva.
+
 ## Merge de main en módulos de atención — 2026-12-15
 
 - `pnpm run check` aprobó el inventario de 56 migraciones y sus cinco pruebas, el chequeo de tipos, 234 pruebas de backend, 325 pruebas de frontend y ambas compilaciones. Se omitieron ocho pruebas de backend y tres de frontend.

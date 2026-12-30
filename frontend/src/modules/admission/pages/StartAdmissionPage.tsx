@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
@@ -10,14 +10,26 @@ import { AdmissionSelect } from "../components/AdmissionSelect";
 import { searchBeneficiaryMatches } from "@/modules/beneficiaries/api/beneficiaries-api";
 import { ApiError } from "@/shared/api/api-error";
 import {
-  getCatalog,
   getCountries,
   getDepartments,
   getMunicipalities,
 } from "@/shared/api/catalogs-api";
 import { PageHeader } from "@/shared/components/PageHeader";
 
-const schema = z
+function fechaActualGuatemala() {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Guatemala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const valores = Object.fromEntries(
+    partes.map(({ type, value }) => [type, value]),
+  );
+  return `${valores.year}-${valores.month}-${valores.day}`;
+}
+
+const schema = (guatemalaId: string | undefined) => z
   .object({
     nombre: z.string().trim().min(2, "Escribe al menos 2 caracteres.").max(60),
     tipoDocumento: z.enum(["DPI_CUI", "PASAPORTE", "OTRO", "SIN_DOCUMENTO"]),
@@ -26,13 +38,10 @@ const schema = z
     otroTipoDocumento: z.string().trim().max(40),
     fechaNacimiento: z.string().min(1, "Selecciona la fecha de nacimiento."),
     paisCuiId: z.string(),
-    tipoAcompananteId: z.string(),
     nacionalidadPaisId: z.string().min(1, "Selecciona el país de nacionalidad."),
     paisOrigenId: z.string().min(1, "Selecciona el país de origen."),
-    departamentoOrigenId: z
-      .string()
-      .min(1, "Selecciona el departamento de origen."),
-    municipioOrigenId: z.string().min(1, "Selecciona el municipio de origen."),
+    departamentoOrigenId: z.string(),
+    municipioOrigenId: z.string(),
     lugar: z
       .string()
       .trim()
@@ -43,6 +52,12 @@ const schema = z
     fechaEntrevista: z.string().min(1, "Selecciona la fecha de atención."),
   })
   .superRefine((values, context) => {
+    if (guatemalaId && values.paisOrigenId === guatemalaId) {
+      if (!values.departamentoOrigenId)
+        context.addIssue({ code: "custom", path: ["departamentoOrigenId"], message: "Selecciona el departamento de origen." });
+      if (!values.municipioOrigenId)
+        context.addIssue({ code: "custom", path: ["municipioOrigenId"], message: "Selecciona el municipio de origen." });
+    }
     if (values.tipoDocumento === "DPI_CUI" && !/^\d{13}$/.test(values.cui)) {
       context.addIssue({
         code: "custom",
@@ -73,14 +88,21 @@ const schema = z
     }
   });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof schema>>;
 
 export function StartAdmissionPage() {
   const navigate = useNavigate();
   const [showDuplicateSearch, setShowDuplicateSearch] = useState(false);
   const [duplicateSearchInput, setDuplicateSearchInput] = useState("");
+  const countriesQuery = useQuery({
+    queryKey: ["catalogs", "countries"],
+    queryFn: ({ signal }) => getCountries(signal),
+  });
+  const guatemalaId = countriesQuery.data?.data.find(
+    (option) => option.nombre?.trim().toLocaleLowerCase("es-GT") === "guatemala",
+  )?.id;
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema(guatemalaId)),
     defaultValues: {
       nombre: "",
       tipoDocumento: "DPI_CUI",
@@ -89,41 +111,41 @@ export function StartAdmissionPage() {
       otroTipoDocumento: "",
       fechaNacimiento: "",
       paisCuiId: "",
-      tipoAcompananteId: "",
       nacionalidadPaisId: "",
       paisOrigenId: "",
       departamentoOrigenId: "",
       municipioOrigenId: "",
       lugar: "",
-      fechaEntrevista: "",
+      fechaEntrevista: fechaActualGuatemala(),
     },
   });
   const countryId = form.watch("paisOrigenId");
   const departmentId = form.watch("departamentoOrigenId");
   const documentType = form.watch("tipoDocumento");
-  const countriesQuery = useQuery({
-    queryKey: ["catalogs", "countries"],
-    queryFn: ({ signal }) => getCountries(signal),
-  });
-  const companionTypesQuery = useQuery({
-    queryKey: ["catalogs", "tipos-acompanante"],
-    queryFn: ({ signal }) => getCatalog("tipos-acompanante", signal),
-  });
+  const originIsGuatemalan = !!guatemalaId && countryId === guatemalaId;
+  const foreignOrigin = !!countryId && !originIsGuatemalan;
   const departmentsQuery = useQuery({
     queryKey: ["catalogs", "departments", countryId],
     queryFn: ({ signal }) => getDepartments(countryId, signal),
-    enabled: !!countryId,
+    enabled: originIsGuatemalan,
   });
   const municipalitiesQuery = useQuery({
     queryKey: ["catalogs", "municipalities", departmentId],
     queryFn: ({ signal }) => getMunicipalities(departmentId, signal),
-    enabled: !!departmentId,
+    enabled: originIsGuatemalan && !!departmentId,
   });
+  const { getValues, setValue } = form;
+  useEffect(() => {
+    if (documentType !== "DPI_CUI" || getValues("paisCuiId")) return;
+    if (guatemalaId) setValue("paisCuiId", guatemalaId);
+  }, [guatemalaId, documentType, getValues, setValue]);
   const mutation = useMutation({
     mutationFn: ({
       cui,
       documentoAlternativo,
       otroTipoDocumento,
+      departamentoOrigenId,
+      municipioOrigenId,
       ...values
     }: FormValues) => {
       const documento =
@@ -136,7 +158,11 @@ export function StartAdmissionPage() {
               : {};
       return startAdmission(
         Object.fromEntries(
-          Object.entries({ ...values, ...documento }).filter(
+          Object.entries({
+            ...values,
+            ...documento,
+            ...(values.paisOrigenId === guatemalaId && { departamentoOrigenId, municipioOrigenId }),
+          }).filter(
             ([, value]) => value !== "",
           ),
         ) as FormValues,
@@ -218,7 +244,13 @@ export function StartAdmissionPage() {
                   autoComplete="off"
                   value={duplicateSearchInput}
                   onChange={(event) => {
-                    setDuplicateSearchInput(event.target.value);
+                    const value = event.target.value;
+                    if (
+                      /^[\d\s-]*$/.test(value) &&
+                      value.replace(/\D/g, "").length > 13
+                    )
+                      return;
+                    setDuplicateSearchInput(value);
                     duplicateSearch.reset();
                   }}
                   aria-describedby="duplicate-search-helper"
@@ -417,23 +449,12 @@ export function StartAdmissionPage() {
             )}
           </div>
           <div className="field">
-            <label htmlFor="cuiCountry">País de emisión del DPI/CUI</label>
+            <label htmlFor="cuiCountry">País de emisión del DPI/CUI o pasaporte</label>
             <select id="cuiCountry" {...form.register("paisCuiId")}>
               <option value="">Seleccionar país</option>
               {countriesQuery.data?.data.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.nombre ?? `País ${option.id}`}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="companionType">Tipo de acompañante</label>
-            <select id="companionType" {...form.register("tipoAcompananteId")}>
-              <option value="">Sin acompañante o pendiente</option>
-              {companionTypesQuery.data?.data.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.nombre ?? `Tipo ${option.id}`}
                 </option>
               ))}
             </select>
@@ -490,16 +511,16 @@ export function StartAdmissionPage() {
           </div>
           <div className="field">
             <label htmlFor="originDepartment">
-              Departamento de origen <span aria-hidden="true">*</span>
+              Departamento de origen {originIsGuatemalan && <span aria-hidden="true">*</span>}
             </label>
             <select
               id="originDepartment"
-              disabled={!countryId}
+              disabled={!originIsGuatemalan}
               {...form.register("departamentoOrigenId", {
                 onChange: () => form.setValue("municipioOrigenId", ""),
               })}
             >
-              <option value="">Seleccionar departamento</option>
+              <option value="">{foreignOrigin ? "N/A" : "Seleccionar departamento"}</option>
               {departmentsQuery.data?.data.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.nombre ?? `Departamento ${option.id}`}
@@ -514,14 +535,14 @@ export function StartAdmissionPage() {
           </div>
           <div className="field">
             <label htmlFor="originMunicipality">
-              Municipio de origen <span aria-hidden="true">*</span>
+              Municipio de origen {originIsGuatemalan && <span aria-hidden="true">*</span>}
             </label>
             <select
               id="originMunicipality"
-              disabled={!departmentId}
+              disabled={!originIsGuatemalan || !departmentId}
               {...form.register("municipioOrigenId")}
             >
-              <option value="">Seleccionar municipio</option>
+              <option value="">{foreignOrigin ? "N/A" : "Seleccionar municipio"}</option>
               {municipalitiesQuery.data?.data.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.nombre ?? `Municipio ${option.id}`}

@@ -38,15 +38,15 @@ describe("FichaInicialService", () => {
 
   it("rechaza varias opciones de catálogo sin guardar ni elegir una por la usuaria", async () => {
     await expect(
-      service.guardarSeccion("1", "tipos-violencia", {
-        contenido: { seleccion: ["Física", "Psicológica"] },
+      service.guardarSeccion("1", "motivo-consulta", {
+        contenido: { seleccion: ["Orientación", "Consulta médica"] },
         versionFicha: 1,
         motivo: "Prueba sintética",
       }, "38"),
     ).rejects.toMatchObject({
       codigo: "DATOS_INVALIDOS",
       erroresPublicos: [
-        { campo: "tipos-violencia.seleccion", mensaje: expect.any(String) },
+        { campo: "motivo-consulta.seleccion", mensaje: expect.any(String) },
       ],
     });
     expect(repository.guardarSeccion).not.toHaveBeenCalled();

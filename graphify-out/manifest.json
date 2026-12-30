@@ -1,0 +1,1910 @@
+{
+  "src/app.module.ts": {
+    "mtime": 1795676372.0241442,
+    "seen": 1798499229.8133242,
+    "ast_hash": "a8aaebcc76231f61505f3eccc3367244",
+    "semantic_hash": "a8aaebcc76231f61505f3eccc3367244"
+  },
+  "src/common/database/actor-autenticado.spec.ts": {
+    "mtime": 1796861183.4369786,
+    "seen": 1798499229.8133311,
+    "ast_hash": "d910cb93d543844d4bccf352558dcba4",
+    "semantic_hash": "d910cb93d543844d4bccf352558dcba4"
+  },
+  "src/common/database/actor-autenticado.ts": {
+    "mtime": 1796861183.43702,
+    "seen": 1798499229.8133347,
+    "ast_hash": "e10ad8a71cef8c44e7060d5f3318949f",
+    "semantic_hash": "e10ad8a71cef8c44e7060d5f3318949f"
+  },
+  "src/common/database/audited-transaction.spec.ts": {
+    "mtime": 1796861183.4370837,
+    "seen": 1798499229.8133366,
+    "ast_hash": "2a39a57c38dd1b52db032e242889e892",
+    "semantic_hash": "2a39a57c38dd1b52db032e242889e892"
+  },
+  "src/common/database/audited-transaction.ts": {
+    "mtime": 1796861183.4371784,
+    "seen": 1798499229.813338,
+    "ast_hash": "9a90d508e9ea63eb36731d7c2a75db44",
+    "semantic_hash": "9a90d508e9ea63eb36731d7c2a75db44"
+  },
+  "src/common/database/autorizacion-caso-referido.ts": {
+    "mtime": 1796861183.4372215,
+    "seen": 1798499229.8133397,
+    "ast_hash": "16a05941e38837df86d99307d62b443b",
+    "semantic_hash": "16a05941e38837df86d99307d62b443b"
+  },
+  "src/common/dto/pagina.dto.ts": {
+    "mtime": 1794721236.1859536,
+    "seen": 1798499229.8133414,
+    "ast_hash": "3bc92f256e29cd800d700d44f0ed06e2",
+    "semantic_hash": "3bc92f256e29cd800d700d44f0ed06e2"
+  },
+  "src/common/dto/version.dto.ts": {
+    "mtime": 1794721236.1871815,
+    "seen": 1798499229.813343,
+    "ast_hash": "7a6f00007452b0486e9c44474104e6fa",
+    "semantic_hash": "7a6f00007452b0486e9c44474104e6fa"
+  },
+  "src/common/errors/api-exception.filter.spec.ts": {
+    "mtime": 1794328893.3884838,
+    "seen": 1798499229.8133442,
+    "ast_hash": "9255edcd0ea5e90b1baf2cb25a34044b",
+    "semantic_hash": "9255edcd0ea5e90b1baf2cb25a34044b"
+  },
+  "src/common/errors/api-exception.filter.ts": {
+    "mtime": 1794328893.388745,
+    "seen": 1798499229.813346,
+    "ast_hash": "1722aed11d3895c87e0a541230aeab0c",
+    "semantic_hash": "1722aed11d3895c87e0a541230aeab0c"
+  },
+  "src/common/errors/catalogo.ts": {
+    "mtime": 1794331835.2345514,
+    "seen": 1798499229.813347,
+    "ast_hash": "fd31e021dcd1c48235e865ead5836842",
+    "semantic_hash": "fd31e021dcd1c48235e865ead5836842"
+  },
+  "src/common/errors/error-api.dto.ts": {
+    "mtime": 1794328893.388745,
+    "seen": 1798499229.8133488,
+    "ast_hash": "8c3b9448be2a1143fd872f62c63650b5",
+    "semantic_hash": "8c3b9448be2a1143fd872f62c63650b5"
+  },
+  "src/common/errors/error-api.ts": {
+    "mtime": 1794331835.234737,
+    "seen": 1798499229.8133502,
+    "ast_hash": "ce265df21c7b6f1f33a372f9b55618de",
+    "semantic_hash": "ce265df21c7b6f1f33a372f9b55618de"
+  },
+  "src/common/errors/error-publico.exception.ts": {
+    "mtime": 1794328893.389022,
+    "seen": 1798499229.8133514,
+    "ast_hash": "908cdc65b767d19a162f318c7551dfb6",
+    "semantic_hash": "908cdc65b767d19a162f318c7551dfb6"
+  },
+  "src/common/errors/errores.filter.ts": {
+    "mtime": 1796692398.7522497,
+    "seen": 1798499229.813353,
+    "ast_hash": "fcef10b99f5666903fb073509dcd2805",
+    "semantic_hash": "fcef10b99f5666903fb073509dcd2805"
+  },
+  "src/common/errors/errores.module.ts": {
+    "mtime": 1794331835.2349966,
+    "seen": 1798499229.8133543,
+    "ast_hash": "9e80d2e04b843369b288f13f3570f765",
+    "semantic_hash": "9e80d2e04b843369b288f13f3570f765"
+  },
+  "src/common/errors/id-solicitud.middleware.ts": {
+    "mtime": 1794328893.389022,
+    "seen": 1798499229.8133557,
+    "ast_hash": "055747839a7274053a022387bafde160",
+    "semantic_hash": "055747839a7274053a022387bafde160"
+  },
+  "src/common/errors/transporte.ts": {
+    "mtime": 1794331835.235261,
+    "seen": 1798499229.813357,
+    "ast_hash": "17281c310e569438c69f4080c0b63d89",
+    "semantic_hash": "17281c310e569438c69f4080c0b63d89"
+  },
+  "src/common/errors/validacion.ts": {
+    "mtime": 1794331835.2354078,
+    "seen": 1798499229.8133583,
+    "ast_hash": "781587fee955cfa6c7f3e66fdb5a247a",
+    "semantic_hash": "781587fee955cfa6c7f3e66fdb5a247a"
+  },
+  "src/common/errors/validation-exception.factory.spec.ts": {
+    "mtime": 1794328893.3893256,
+    "seen": 1798499229.81336,
+    "ast_hash": "97dc7e8c89efaf546d34683a0160d01b",
+    "semantic_hash": "97dc7e8c89efaf546d34683a0160d01b"
+  },
+  "src/common/errors/validation-exception.factory.ts": {
+    "mtime": 1794328893.3894935,
+    "seen": 1798499229.8133616,
+    "ast_hash": "ba0d63108c09ac85c81e0580d558648e",
+    "semantic_hash": "ba0d63108c09ac85c81e0580d558648e"
+  },
+  "src/common/pipes/parse-bigint-id.pipe.ts": {
+    "mtime": 1794721236.1871815,
+    "seen": 1798499229.8133633,
+    "ast_hash": "cc4cc7ef9a0c7de53e8de36888560955",
+    "semantic_hash": "cc4cc7ef9a0c7de53e8de36888560955"
+  },
+  "src/common/registros-area/ambito-local.service.ts": {
+    "mtime": 1794721236.1871815,
+    "seen": 1798499229.813365,
+    "ast_hash": "afb7fb267e601a849589659e02c802b7",
+    "semantic_hash": "afb7fb267e601a849589659e02c802b7"
+  },
+  "src/common/registros-area/registro-area.module.ts": {
+    "mtime": 1794721236.1874802,
+    "seen": 1798499229.8133662,
+    "ast_hash": "c024514488044bfa2a1f6be24bc65bba",
+    "semantic_hash": "c024514488044bfa2a1f6be24bc65bba"
+  },
+  "src/common/registros-area/registro-area.repository.ts": {
+    "mtime": 1796861183.4373035,
+    "seen": 1798499229.8133678,
+    "ast_hash": "b39e0af3b98818ef01860d03844836ef",
+    "semantic_hash": "b39e0af3b98818ef01860d03844836ef"
+  },
+  "src/common/validation/pg-id.validator.ts": {
+    "mtime": 1794721236.1874802,
+    "seen": 1798499229.813369,
+    "ast_hash": "b056bf3b5d216949cc72d19f1c1a61c5",
+    "semantic_hash": "b056bf3b5d216949cc72d19f1c1a61c5"
+  },
+  "src/database/database.module.ts": {
+    "mtime": 1794328893.3900645,
+    "seen": 1798499229.8133705,
+    "ast_hash": "783ae8ce2dff2a43874bc95f76b8d44c",
+    "semantic_hash": "783ae8ce2dff2a43874bc95f76b8d44c"
+  },
+  "src/documentacion-api.ts": {
+    "mtime": 1796862846.4902847,
+    "seen": 1798499229.813372,
+    "ast_hash": "34e954082bcbfa914c8571d2a77b0547",
+    "semantic_hash": "34e954082bcbfa914c8571d2a77b0547"
+  },
+  "src/main.ts": {
+    "mtime": 1796862846.4903667,
+    "seen": 1798499229.813373,
+    "ast_hash": "61104c709f84c2d38ea67728f01f052e",
+    "semantic_hash": "61104c709f84c2d38ea67728f01f052e"
+  },
+  "src/modules/administracion/administracion.controller.ts": {
+    "mtime": 1793385193.8816078,
+    "seen": 1798499229.8133748,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/administracion/administracion.module.ts": {
+    "mtime": 1793046588.6275303,
+    "seen": 1798499229.8133762,
+    "ast_hash": "2ee025ae0895757ea2f3b3402682d9b5",
+    "semantic_hash": "2ee025ae0895757ea2f3b3402682d9b5"
+  },
+  "src/modules/administracion/administracion.service.ts": {
+    "mtime": 1793385193.8816078,
+    "seen": 1798499229.8133774,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/albergue/albergue.controller.ts": {
+    "mtime": 1797357743.9647763,
+    "seen": 1798499229.8133788,
+    "ast_hash": "9b07df8eb59dbc073c293e4e8bd4b3b4",
+    "semantic_hash": "9b07df8eb59dbc073c293e4e8bd4b3b4"
+  },
+  "src/modules/albergue/albergue.module.ts": {
+    "mtime": 1796862846.4905462,
+    "seen": 1798499229.81338,
+    "ast_hash": "a88dbc8f00840fb950269d255859fd6d",
+    "semantic_hash": "a88dbc8f00840fb950269d255859fd6d"
+  },
+  "src/modules/albergue/albergue.service.ts": {
+    "mtime": 1796861183.4376423,
+    "seen": 1798499229.8133814,
+    "ast_hash": "7747db5eff681b726536040e97cdebb2",
+    "semantic_hash": "7747db5eff681b726536040e97cdebb2"
+  },
+  "src/modules/albergue/dto/crear-estancia.dto.ts": {
+    "mtime": 1795676372.0245,
+    "seen": 1798499229.8133826,
+    "ast_hash": "2b19c3fbf4da17bd874b610099adf6ab",
+    "semantic_hash": "2b19c3fbf4da17bd874b610099adf6ab"
+  },
+  "src/modules/albergue/dto/crear-nacimiento.dto.ts": {
+    "mtime": 1794504451.5724542,
+    "seen": 1798499229.8133843,
+    "ast_hash": "acf8f10a45e552f129a2fe99cc922fec",
+    "semantic_hash": "acf8f10a45e552f129a2fe99cc922fec"
+  },
+  "src/modules/albergue/dto/crear-salida-temporal.dto.ts": {
+    "mtime": 1796862846.4906142,
+    "seen": 1798499229.8133855,
+    "ast_hash": "a9093e2dbf5e7fb80f43d6aa5d4a5290",
+    "semantic_hash": "a9093e2dbf5e7fb80f43d6aa5d4a5290"
+  },
+  "src/modules/albergue/dto/operacion.dto.ts": {
+    "mtime": 1795676372.0245612,
+    "seen": 1798499229.8133867,
+    "ast_hash": "16f9c7d4a898dd03de2e6852a1c92020",
+    "semantic_hash": "16f9c7d4a898dd03de2e6852a1c92020"
+  },
+  "src/modules/albergue/entities/activo-albergue.entity.ts": {
+    "mtime": 1796862846.4906874,
+    "seen": 1798499229.8133883,
+    "ast_hash": "394e87701be853ab82c0936a857275d2",
+    "semantic_hash": "394e87701be853ab82c0936a857275d2"
+  },
+  "src/modules/albergue/entities/estado-albergue.entity.ts": {
+    "mtime": 1796666320.9567468,
+    "seen": 1798499229.8133895,
+    "ast_hash": "27fdaf41e17ad4c44ea85ac2b2cb2929",
+    "semantic_hash": "27fdaf41e17ad4c44ea85ac2b2cb2929"
+  },
+  "src/modules/albergue/entities/estancia-nino.entity.ts": {
+    "mtime": 1795676372.024653,
+    "seen": 1798499229.8133912,
+    "ast_hash": "3a83d99a58532d7429dc21b148424082",
+    "semantic_hash": "3a83d99a58532d7429dc21b148424082"
+  },
+  "src/modules/albergue/entities/evento-albergue.entity.ts": {
+    "mtime": 1795676372.0246866,
+    "seen": 1798499229.8133924,
+    "ast_hash": "7efaac1b75ff5f3f35c4d945a63e34c3",
+    "semantic_hash": "7efaac1b75ff5f3f35c4d945a63e34c3"
+  },
+  "src/modules/albergue/entities/movimiento-albergue.entity.ts": {
+    "mtime": 1796862846.4907446,
+    "seen": 1798499229.8133953,
+    "ast_hash": "22951e896e397366ec8991d8fcab0744",
+    "semantic_hash": "22951e896e397366ec8991d8fcab0744"
+  },
+  "src/modules/albergue/entities/movimiento-nino.entity.ts": {
+    "mtime": 1795676372.0246866,
+    "seen": 1798499229.8133965,
+    "ast_hash": "430259c753d935c7f8bd07aed4539fd4",
+    "semantic_hash": "430259c753d935c7f8bd07aed4539fd4"
+  },
+  "src/modules/albergue/repositories/albergue-consultas.repository.ts": {
+    "mtime": 1796862846.4908545,
+    "seen": 1798499229.8133976,
+    "ast_hash": "5639e6e0e1c5e4a2cb2453af4a49d07e",
+    "semantic_hash": "5639e6e0e1c5e4a2cb2453af4a49d07e"
+  },
+  "src/modules/albergue/repositories/albergue.repository.ts": {
+    "mtime": 1796862846.4910035,
+    "seen": 1798499229.813399,
+    "ast_hash": "783cdbcd83ea97ce546694d88f1db95e",
+    "semantic_hash": "783cdbcd83ea97ce546694d88f1db95e"
+  },
+  "src/modules/auditoria/auditoria.controller.ts": {
+    "mtime": 1796666320.9577467,
+    "seen": 1798499229.8134007,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/auditoria/auditoria.module.ts": {
+    "mtime": 1796666320.9577467,
+    "seen": 1798499229.8134022,
+    "ast_hash": "29b48dd5a49f66ecea9250ca49ce4231",
+    "semantic_hash": "29b48dd5a49f66ecea9250ca49ce4231"
+  },
+  "src/modules/auditoria/auditoria.service.ts": {
+    "mtime": 1796666320.9577467,
+    "seen": 1798499229.8134036,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/beneficiarias/actor-controlador.spec.ts": {
+    "mtime": 1796861183.4379785,
+    "seen": 1798499229.813405,
+    "ast_hash": "68e005001735e45ab94d913f354194c4",
+    "semantic_hash": "68e005001735e45ab94d913f354194c4"
+  },
+  "src/modules/beneficiarias/beneficiarias.controller.ts": {
+    "mtime": 1796861183.4380507,
+    "seen": 1798499229.8134062,
+    "ast_hash": "2cf351af7e1b7ac9679a4adf57fed962",
+    "semantic_hash": "2cf351af7e1b7ac9679a4adf57fed962"
+  },
+  "src/modules/beneficiarias/beneficiarias.module.ts": {
+    "mtime": 1796861183.4381316,
+    "seen": 1798499229.8134074,
+    "ast_hash": "5c69d3e7a3cb4b2dd4ef59aaba2ea9ee",
+    "semantic_hash": "5c69d3e7a3cb4b2dd4ef59aaba2ea9ee"
+  },
+  "src/modules/beneficiarias/beneficiarias.service.spec.ts": {
+    "mtime": 1796861183.4382093,
+    "seen": 1798499229.813409,
+    "ast_hash": "fa1a88b8c031cc255ae254e6a36433b8",
+    "semantic_hash": "fa1a88b8c031cc255ae254e6a36433b8"
+  },
+  "src/modules/beneficiarias/beneficiarias.service.ts": {
+    "mtime": 1796861183.4383237,
+    "seen": 1798499229.8134105,
+    "ast_hash": "7df9d0ddb7f93e44e54f4e8b15f341c8",
+    "semantic_hash": "7df9d0ddb7f93e44e54f4e8b15f341c8"
+  },
+  "src/modules/beneficiarias/dto/actualizar-beneficiaria.dto.ts": {
+    "mtime": 1794328893.391907,
+    "seen": 1798499229.813412,
+    "ast_hash": "9b90cc5f23689b32758d57535ebc0b96",
+    "semantic_hash": "9b90cc5f23689b32758d57535ebc0b96"
+  },
+  "src/modules/beneficiarias/dto/buscar-coincidencias.dto.ts": {
+    "mtime": 1796861183.4383984,
+    "seen": 1798499229.8134134,
+    "ast_hash": "a44172a168f06fe52b78967da881ad76",
+    "semantic_hash": "a44172a168f06fe52b78967da881ad76"
+  },
+  "src/modules/beneficiarias/dto/cambiar-estado.dto.ts": {
+    "mtime": 1794328893.392202,
+    "seen": 1798499229.8134146,
+    "ast_hash": "d14c5624d6baabfe08c0543768b88562",
+    "semantic_hash": "d14c5624d6baabfe08c0543768b88562"
+  },
+  "src/modules/beneficiarias/dto/crear-beneficiaria.dto.ts": {
+    "mtime": 1796861183.4388278,
+    "seen": 1798499229.8134162,
+    "ast_hash": "d3268b0b8b9da880ca6ee3c3246bdf8d",
+    "semantic_hash": "d3268b0b8b9da880ca6ee3c3246bdf8d"
+  },
+  "src/modules/beneficiarias/dto/crear-borrador-ficha.dto.ts": {
+    "mtime": 1794328893.3923707,
+    "seen": 1798499229.8134174,
+    "ast_hash": "a859ba1dd6656c1a42693080802d015e",
+    "semantic_hash": "a859ba1dd6656c1a42693080802d015e"
+  },
+  "src/modules/beneficiarias/dto/crear-lugar-ocupacion.dto.ts": {
+    "mtime": 1794328893.3926427,
+    "seen": 1798499229.813419,
+    "ast_hash": "51475d9bc264e233d24ea58724705cbb",
+    "semantic_hash": "51475d9bc264e233d24ea58724705cbb"
+  },
+  "src/modules/beneficiarias/dto/crear-residencia.dto.ts": {
+    "mtime": 1794328893.3928263,
+    "seen": 1798499229.8134203,
+    "ast_hash": "ade6218f558dddd8fc65889864f205c1",
+    "semantic_hash": "ade6218f558dddd8fc65889864f205c1"
+  },
+  "src/modules/beneficiarias/dto/listar-beneficiarias.dto.ts": {
+    "mtime": 1794328893.3929622,
+    "seen": 1798499229.8134215,
+    "ast_hash": "151999f45c1eb8e19243aece0ddf191a",
+    "semantic_hash": "151999f45c1eb8e19243aece0ddf191a"
+  },
+  "src/modules/beneficiarias/entities/beneficiaria.entity.ts": {
+    "mtime": 1796861183.4389281,
+    "seen": 1798499229.813423,
+    "ast_hash": "8cd5f105bb3eaea5df9ee10dcc9c87d3",
+    "semantic_hash": "8cd5f105bb3eaea5df9ee10dcc9c87d3"
+  },
+  "src/modules/beneficiarias/entities/categoria-residencial.entity.ts": {
+    "mtime": 1796861183.438987,
+    "seen": 1798499229.813424,
+    "ast_hash": "240aed8809a8b7193774f2af633ce0ce",
+    "semantic_hash": "240aed8809a8b7193774f2af633ce0ce"
+  },
+  "src/modules/beneficiarias/entities/documento-identificacion.entity.ts": {
+    "mtime": 1796861183.4390473,
+    "seen": 1798499229.8134253,
+    "ast_hash": "5adb25ff08e5308fc5880faa710d2706",
+    "semantic_hash": "5adb25ff08e5308fc5880faa710d2706"
+  },
+  "src/modules/beneficiarias/entities/expediente.entity.ts": {
+    "mtime": 1794328893.3934524,
+    "seen": 1798499229.8134272,
+    "ast_hash": "085034367b9d95a63ccfad0a644247a4",
+    "semantic_hash": "085034367b9d95a63ccfad0a644247a4"
+  },
+  "src/modules/beneficiarias/index.ts": {
+    "mtime": 1794721236.1879535,
+    "seen": 1798499229.8134284,
+    "ast_hash": "d1e9cb449749e4c0071ea30fecd01fe7",
+    "semantic_hash": "d1e9cb449749e4c0071ea30fecd01fe7"
+  },
+  "src/modules/beneficiarias/repositories/beneficiarias.repository.spec.ts": {
+    "mtime": 1796861183.4391422,
+    "seen": 1798499229.81343,
+    "ast_hash": "5cb374a7144eb56f8c00ebfac9028db5",
+    "semantic_hash": "5cb374a7144eb56f8c00ebfac9028db5"
+  },
+  "src/modules/beneficiarias/repositories/beneficiarias.repository.ts": {
+    "mtime": 1796862846.4912162,
+    "seen": 1798499229.813431,
+    "ast_hash": "a1f5c6fcd173923ef99625343d20f62d",
+    "semantic_hash": "a1f5c6fcd173923ef99625343d20f62d"
+  },
+  "src/modules/beneficiarias/repositories/documentos-identificacion.repository.spec.ts": {
+    "mtime": 1796861183.4394276,
+    "seen": 1798499229.8134327,
+    "ast_hash": "c5d549b380418ab84ac0688c3cc02cb5",
+    "semantic_hash": "c5d549b380418ab84ac0688c3cc02cb5"
+  },
+  "src/modules/beneficiarias/repositories/documentos-identificacion.repository.ts": {
+    "mtime": 1796861183.4394999,
+    "seen": 1798499229.813434,
+    "ast_hash": "4252016a15277a45aeced06cf5109765",
+    "semantic_hash": "4252016a15277a45aeced06cf5109765"
+  },
+  "src/modules/catalogos/catalogos.controller.ts": {
+    "mtime": 1796861183.439583,
+    "seen": 1798499229.813435,
+    "ast_hash": "5262b4a6a555ec946cd3813d3bf28d24",
+    "semantic_hash": "5262b4a6a555ec946cd3813d3bf28d24"
+  },
+  "src/modules/catalogos/catalogos.module.ts": {
+    "mtime": 1794328893.3943653,
+    "seen": 1798499229.8134367,
+    "ast_hash": "75eaccfb6c5d6a56169517a3c77360db",
+    "semantic_hash": "75eaccfb6c5d6a56169517a3c77360db"
+  },
+  "src/modules/catalogos/catalogos.service.ts": {
+    "mtime": 1796861183.4396474,
+    "seen": 1798499229.813438,
+    "ast_hash": "27247d67d5441777107e08d2c5d5d33a",
+    "semantic_hash": "27247d67d5441777107e08d2c5d5d33a"
+  },
+  "src/modules/catalogos/dto/filtro-geografico.dto.ts": {
+    "mtime": 1794328893.3947349,
+    "seen": 1798499229.8134398,
+    "ast_hash": "06109cbb0b2327f4686bdcd5b1fb3f53",
+    "semantic_hash": "06109cbb0b2327f4686bdcd5b1fb3f53"
+  },
+  "src/modules/catalogos/repositories/catalogos.repository.ts": {
+    "mtime": 1796861183.439723,
+    "seen": 1798499229.813441,
+    "ast_hash": "bc7168f1266cd2618d6422b894b31410",
+    "semantic_hash": "bc7168f1266cd2618d6422b894b31410"
+  },
+  "src/modules/documentos/carga-pdf.dto.ts": {
+    "mtime": 1796862846.4913805,
+    "seen": 1798499229.8134422,
+    "ast_hash": "d2a2f12ec7db7cc34ffe2191e32f50ea",
+    "semantic_hash": "d2a2f12ec7db7cc34ffe2191e32f50ea"
+  },
+  "src/modules/documentos/carga-pdf.service.ts": {
+    "mtime": 1796862846.491465,
+    "seen": 1798499229.813444,
+    "ast_hash": "06a6cb4c02795f94714569ab0f5b8efb",
+    "semantic_hash": "06a6cb4c02795f94714569ab0f5b8efb"
+  },
+  "src/modules/documentos/descarga.spec.ts": {
+    "mtime": 1796861183.439952,
+    "seen": 1798499229.813445,
+    "ast_hash": "752a7c7e3c80089dd78200951cbc6466",
+    "semantic_hash": "752a7c7e3c80089dd78200951cbc6466"
+  },
+  "src/modules/documentos/documentos-lista.dto.ts": {
+    "mtime": 1795676372.025207,
+    "seen": 1798499229.8134468,
+    "ast_hash": "e556396400612390f4a03e9fbee8e7f4",
+    "semantic_hash": "e556396400612390f4a03e9fbee8e7f4"
+  },
+  "src/modules/documentos/documentos.controller.ts": {
+    "mtime": 1796862846.491571,
+    "seen": 1798499229.813448,
+    "ast_hash": "e97c719d915420b5cf83350b4d9a495e",
+    "semantic_hash": "e97c719d915420b5cf83350b4d9a495e"
+  },
+  "src/modules/documentos/documentos.module.ts": {
+    "mtime": 1797357743.9647763,
+    "seen": 1798499229.8134494,
+    "ast_hash": "b5f22c0ec1725f8e6c7db72faf987d41",
+    "semantic_hash": "b5f22c0ec1725f8e6c7db72faf987d41"
+  },
+  "src/modules/documentos/documentos.service.ts": {
+    "mtime": 1796861301.6212354,
+    "seen": 1798499229.8134508,
+    "ast_hash": "d8d3e064af619d2aafa7c1c6f2292c56",
+    "semantic_hash": "d8d3e064af619d2aafa7c1c6f2292c56"
+  },
+  "src/modules/documentos/entities/documento-area.entity.ts": {
+    "mtime": 1796861183.4403358,
+    "seen": 1798499229.813452,
+    "ast_hash": "20700c1c82f296bb49d98fc859349d36",
+    "semantic_hash": "20700c1c82f296bb49d98fc859349d36"
+  },
+  "src/modules/documentos/limites.ts": {
+    "mtime": 1795676372.0254893,
+    "seen": 1798499229.8134537,
+    "ast_hash": "e2ebe359116a8d13e3119c9e754d7c40",
+    "semantic_hash": "e2ebe359116a8d13e3119c9e754d7c40"
+  },
+  "src/modules/documentos/repositories/carga-pdf.repository.ts": {
+    "mtime": 1796861183.4404256,
+    "seen": 1798499229.8134563,
+    "ast_hash": "fd72d2b0e40a9080c45f21587a314ac8",
+    "semantic_hash": "fd72d2b0e40a9080c45f21587a314ac8"
+  },
+  "src/modules/documentos/repositories/descarga-autorizacion.repository.ts": {
+    "mtime": 1796861183.4404888,
+    "seen": 1798499229.813458,
+    "ast_hash": "c3c7e7f8382e5087db9068e73e7b2be8",
+    "semantic_hash": "c3c7e7f8382e5087db9068e73e7b2be8"
+  },
+  "src/modules/documentos/repositories/documentos.repository.ts": {
+    "mtime": 1796861183.4406023,
+    "seen": 1798499229.8134592,
+    "ast_hash": "c11fcdb600c0ab52cede25c1bab7b876",
+    "semantic_hash": "c11fcdb600c0ab52cede25c1bab7b876"
+  },
+  "src/modules/domain.module.ts": {
+    "mtime": 1795676372.0256991,
+    "seen": 1798499229.8134606,
+    "ast_hash": "98ecc4cfe3fbbe9b364e4299237a38d1",
+    "semantic_hash": "98ecc4cfe3fbbe9b364e4299237a38d1"
+  },
+  "src/modules/evolucion/dto/entrada-evolutiva.dto.ts": {
+    "mtime": 1796666320.961747,
+    "seen": 1798499229.813462,
+    "ast_hash": "a8f90174a067ef49b2148c13c04996c3",
+    "semantic_hash": "a8f90174a067ef49b2148c13c04996c3"
+  },
+  "src/modules/evolucion/evolucion.controller.ts": {
+    "mtime": 1796862846.491571,
+    "seen": 1798499229.8134634,
+    "ast_hash": "c2dd94e785312dd5dd7ee8f5e8588fde",
+    "semantic_hash": "c2dd94e785312dd5dd7ee8f5e8588fde"
+  },
+  "src/modules/evolucion/evolucion.module.ts": {
+    "mtime": 1796862846.491571,
+    "seen": 1798499229.8134649,
+    "ast_hash": "eef8e00f6a0609acd0d9710af09aeb33",
+    "semantic_hash": "eef8e00f6a0609acd0d9710af09aeb33"
+  },
+  "src/modules/evolucion/evolucion.service.ts": {
+    "mtime": 1796666320.9627469,
+    "seen": 1798499229.8134663,
+    "ast_hash": "353c1ddac3ccc10046a5cd7e63a0152b",
+    "semantic_hash": "353c1ddac3ccc10046a5cd7e63a0152b"
+  },
+  "src/modules/evolucion/lectura/entrada-evolutiva-lectura.entity.ts": {
+    "mtime": 1796862846.491571,
+    "seen": 1798499229.813468,
+    "ast_hash": "480cd5de5b079a1d887d1290023018b7",
+    "semantic_hash": "480cd5de5b079a1d887d1290023018b7"
+  },
+  "src/modules/evolucion/lectura/evolucion-lectura.module.ts": {
+    "mtime": 1796862846.4919145,
+    "seen": 1798499229.8134692,
+    "ast_hash": "2ffc4206c2cd12258ccc173585268833",
+    "semantic_hash": "2ffc4206c2cd12258ccc173585268833"
+  },
+  "src/modules/evolucion/lectura/index.ts": {
+    "mtime": 1796666320.9627469,
+    "seen": 1798499229.8134704,
+    "ast_hash": "c87e512cf1e4ed7909cf37464987a136",
+    "semantic_hash": "c87e512cf1e4ed7909cf37464987a136"
+  },
+  "src/modules/expedientes/expedientes.controller.ts": {
+    "mtime": 1793385193.8819153,
+    "seen": 1798499229.813472,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/expedientes/expedientes.module.ts": {
+    "mtime": 1793046588.6292677,
+    "seen": 1798499229.8134732,
+    "ast_hash": "37e7724b01dc3e040e4c324c3956d0bc",
+    "semantic_hash": "37e7724b01dc3e040e4c324c3956d0bc"
+  },
+  "src/modules/expedientes/expedientes.service.ts": {
+    "mtime": 1793385193.8819153,
+    "seen": 1798499229.813475,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/ficha-inicial/actor-controlador.spec.ts": {
+    "mtime": 1797357801.1585066,
+    "seen": 1798499229.813476,
+    "ast_hash": "e8a61aa3e6e630a5ac4e424f61e52a47",
+    "semantic_hash": "e8a61aa3e6e630a5ac4e424f61e52a47"
+  },
+  "src/modules/ficha-inicial/borradores-ficha-expirados.service.spec.ts": {
+    "mtime": 1796862846.4920893,
+    "seen": 1798499229.8134773,
+    "ast_hash": "d87443d70b49f48822233f4df303256d",
+    "semantic_hash": "d87443d70b49f48822233f4df303256d"
+  },
+  "src/modules/ficha-inicial/borradores-ficha-expirados.service.ts": {
+    "mtime": 1796862846.4920893,
+    "seen": 1798499229.8134787,
+    "ast_hash": "eed3ac48e1135eb100a073151e159159",
+    "semantic_hash": "eed3ac48e1135eb100a073151e159159"
+  },
+  "src/modules/ficha-inicial/dto/actualizar-pagina.dto.ts": {
+    "mtime": 1794328893.3958983,
+    "seen": 1798499229.81348,
+    "ast_hash": "5fa112827ca58eac47827a354fed39fd",
+    "semantic_hash": "5fa112827ca58eac47827a354fed39fd"
+  },
+  "src/modules/ficha-inicial/dto/actualizar-seccion.dto.ts": {
+    "mtime": 1794328893.3960304,
+    "seen": 1798499229.8134816,
+    "ast_hash": "0ce0f2b7f0c0fd264f276469da4e2d8a",
+    "semantic_hash": "0ce0f2b7f0c0fd264f276469da4e2d8a"
+  },
+  "src/modules/ficha-inicial/dto/confirmar-ficha.dto.ts": {
+    "mtime": 1794328893.396162,
+    "seen": 1798499229.8134828,
+    "ast_hash": "5ec2cd8053c66b74699a8f8c11a2ef9a",
+    "semantic_hash": "5ec2cd8053c66b74699a8f8c11a2ef9a"
+  },
+  "src/modules/ficha-inicial/dto/descartar-ficha.dto.ts": {
+    "mtime": 1796861183.441013,
+    "seen": 1798499229.813484,
+    "ast_hash": "f325003251b81fa7b6e86c9724408d3e",
+    "semantic_hash": "f325003251b81fa7b6e86c9724408d3e"
+  },
+  "src/modules/ficha-inicial/dto/iniciar-ficha-inicial.dto.spec.ts": {
+    "mtime": 1796862846.4920893,
+    "seen": 1798499229.8134854,
+    "ast_hash": "0e0209c4ffab36303e97a877044df066",
+    "semantic_hash": "0e0209c4ffab36303e97a877044df066"
+  },
+  "src/modules/ficha-inicial/dto/iniciar-ficha-inicial.dto.ts": {
+    "mtime": 1796862846.4920893,
+    "seen": 1798499229.8134866,
+    "ast_hash": "52fa0281e07037098d7d43e950e2d57b",
+    "semantic_hash": "52fa0281e07037098d7d43e950e2d57b"
+  },
+  "src/modules/ficha-inicial/dto/listar-fichas.dto.ts": {
+    "mtime": 1795676372.0260954,
+    "seen": 1798499229.8134878,
+    "ast_hash": "e0c71209abc19c8d64a9e6b5aa512197",
+    "semantic_hash": "e0c71209abc19c8d64a9e6b5aa512197"
+  },
+  "src/modules/ficha-inicial/entities/agresores-referencias.entity.ts": {
+    "mtime": 1796861183.4412472,
+    "seen": 1798499229.8134892,
+    "ast_hash": "e710c9d4e4d16b5cf61e2360effb6ba5",
+    "semantic_hash": "e710c9d4e4d16b5cf61e2360effb6ba5"
+  },
+  "src/modules/ficha-inicial/entities/demografia-ficha.entity.ts": {
+    "mtime": 1796861183.4413087,
+    "seen": 1798499229.8134904,
+    "ast_hash": "0ecafba5b31e59c81aebb687ebae7b42",
+    "semantic_hash": "0ecafba5b31e59c81aebb687ebae7b42"
+  },
+  "src/modules/ficha-inicial/entities/ficha-inicial.entity.ts": {
+    "mtime": 1796861183.4413888,
+    "seen": 1798499229.8134918,
+    "ast_hash": "d2fae597077ed384517744d419cb8ca5",
+    "semantic_hash": "d2fae597077ed384517744d419cb8ca5"
+  },
+  "src/modules/ficha-inicial/entities/ficha-seccion.entity.ts": {
+    "mtime": 1796861183.4414663,
+    "seen": 1798499229.813493,
+    "ast_hash": "c7d2e5e838240f62c92ac074a8cc2832",
+    "semantic_hash": "c7d2e5e838240f62c92ac074a8cc2832"
+  },
+  "src/modules/ficha-inicial/entities/identificacion-ficha.entity.ts": {
+    "mtime": 1796861183.4415278,
+    "seen": 1798499229.8134942,
+    "ast_hash": "dbfa1a55ba81aad3b8954aef4fe53b67",
+    "semantic_hash": "dbfa1a55ba81aad3b8954aef4fe53b67"
+  },
+  "src/modules/ficha-inicial/entities/motivo-consulta-ficha.entity.ts": {
+    "mtime": 1796861183.4415882,
+    "seen": 1798499229.8134956,
+    "ast_hash": "911b3098a0a0cc8307324539b07ce23b",
+    "semantic_hash": "911b3098a0a0cc8307324539b07ce23b"
+  },
+  "src/modules/ficha-inicial/entities/motivo-consulta.entity.ts": {
+    "mtime": 1796861183.441642,
+    "seen": 1798499229.813497,
+    "ast_hash": "589ea8616e46b1dd129f042c81432ca9",
+    "semantic_hash": "589ea8616e46b1dd129f042c81432ca9"
+  },
+  "src/modules/ficha-inicial/entities/relaciones-sociales.entity.ts": {
+    "mtime": 1796861183.441703,
+    "seen": 1798499229.813498,
+    "ast_hash": "9637b58f5bf9f2b8069b3416412ed816",
+    "semantic_hash": "9637b58f5bf9f2b8069b3416412ed816"
+  },
+  "src/modules/ficha-inicial/entities/selecciones-ficha.entity.ts": {
+    "mtime": 1796861183.4417639,
+    "seen": 1798499229.8134995,
+    "ast_hash": "dc234095c34462155f3d6291debb48dc",
+    "semantic_hash": "dc234095c34462155f3d6291debb48dc"
+  },
+  "src/modules/ficha-inicial/ficha-inicial.constants.ts": {
+    "mtime": 1796862846.4920893,
+    "seen": 1798499229.8135006,
+    "ast_hash": "76bc65aad204d714e2a2309dcd6fcfd9",
+    "semantic_hash": "76bc65aad204d714e2a2309dcd6fcfd9"
+  },
+  "src/modules/ficha-inicial/ficha-inicial.controller.ts": {
+    "mtime": 1797357801.158704,
+    "seen": 1798499229.8135026,
+    "ast_hash": "2ae39f30d8458dd35c6e036572487f44",
+    "semantic_hash": "2ae39f30d8458dd35c6e036572487f44"
+  },
+  "src/modules/ficha-inicial/ficha-inicial.module.ts": {
+    "mtime": 1796861183.442031,
+    "seen": 1798499229.8135037,
+    "ast_hash": "a321c7f061547582c1010d94e1445b83",
+    "semantic_hash": "a321c7f061547582c1010d94e1445b83"
+  },
+  "src/modules/ficha-inicial/ficha-inicial.service.spec.ts": {
+    "mtime": 1796862846.4925284,
+    "seen": 1798499229.8135052,
+    "ast_hash": "aa06fd549e420e8ee5222cdeec3f9a38",
+    "semantic_hash": "aa06fd549e420e8ee5222cdeec3f9a38"
+  },
+  "src/modules/ficha-inicial/ficha-inicial.service.ts": {
+    "mtime": 1797357801.1589901,
+    "seen": 1798499229.8135066,
+    "ast_hash": "04458fb2c91f949ffb9141e660ac1fec",
+    "semantic_hash": "04458fb2c91f949ffb9141e660ac1fec"
+  },
+  "src/modules/ficha-inicial/narrativas-ficha.ts": {
+    "mtime": 1796861183.4424026,
+    "seen": 1798499229.8135078,
+    "ast_hash": "f221e5cac7be52a8af428ea178818e5e",
+    "semantic_hash": "f221e5cac7be52a8af428ea178818e5e"
+  },
+  "src/modules/ficha-inicial/normalizacion-otros.spec.ts": {
+    "mtime": 1796665763.269063,
+    "seen": 1798499229.8135092,
+    "ast_hash": "b46e9488a24ad39b86eff78850c73875",
+    "semantic_hash": "b46e9488a24ad39b86eff78850c73875"
+  },
+  "src/modules/ficha-inicial/normalizacion-otros.ts": {
+    "mtime": 1796861183.4424915,
+    "seen": 1798499229.8135104,
+    "ast_hash": "8e3183e91cfb38113ca5d4d7e478ca57",
+    "semantic_hash": "8e3183e91cfb38113ca5d4d7e478ca57"
+  },
+  "src/modules/ficha-inicial/repositories/agresores-referencias.repository.ts": {
+    "mtime": 1796861183.442595,
+    "seen": 1798499229.8135118,
+    "ast_hash": "a9e7512d8f0551e5bc2013e77669e34d",
+    "semantic_hash": "a9e7512d8f0551e5bc2013e77669e34d"
+  },
+  "src/modules/ficha-inicial/repositories/datos-estructurados.repository.ts": {
+    "mtime": 1797357743.9647763,
+    "seen": 1798499229.813513,
+    "ast_hash": "660aba3aa9fe4512b6fabf4a0c4ca32b",
+    "semantic_hash": "660aba3aa9fe4512b6fabf4a0c4ca32b"
+  },
+  "src/modules/ficha-inicial/repositories/demografia-ficha.repository.ts": {
+    "mtime": 1796861183.4428136,
+    "seen": 1798499229.8135145,
+    "ast_hash": "42598457ec9fc50e176ee01075a265c2",
+    "semantic_hash": "42598457ec9fc50e176ee01075a265c2"
+  },
+  "src/modules/ficha-inicial/repositories/ficha-inicial.repository.spec.ts": {
+    "mtime": 1796861183.442875,
+    "seen": 1798499229.8135157,
+    "ast_hash": "9c8ff665eab481afdf2a8232d6d4ce32",
+    "semantic_hash": "9c8ff665eab481afdf2a8232d6d4ce32"
+  },
+  "src/modules/ficha-inicial/repositories/ficha-inicial.repository.ts": {
+    "mtime": 1797357801.1592875,
+    "seen": 1798499229.813517,
+    "ast_hash": "0e0bad12c6dbfda047cd208f17b2ed69",
+    "semantic_hash": "0e0bad12c6dbfda047cd208f17b2ed69"
+  },
+  "src/modules/ficha-inicial/repositories/identificacion-categorias.repository.ts": {
+    "mtime": 1796861183.4431233,
+    "seen": 1798499229.8135183,
+    "ast_hash": "5f6b99ab637168a7e7610b3f26271d47",
+    "semantic_hash": "5f6b99ab637168a7e7610b3f26271d47"
+  },
+  "src/modules/ficha-inicial/repositories/lectura-ficha.repository.ts": {
+    "mtime": 1797357743.9647763,
+    "seen": 1798499229.8135197,
+    "ast_hash": "eeaa96f52ac960f42d0f69a6384dd68f",
+    "semantic_hash": "eeaa96f52ac960f42d0f69a6384dd68f"
+  },
+  "src/modules/ficha-inicial/repositories/motivo-consulta.repository.ts": {
+    "mtime": 1796861183.4433086,
+    "seen": 1798499229.813521,
+    "ast_hash": "d564441e2af157d333d0649a2950732a",
+    "semantic_hash": "d564441e2af157d333d0649a2950732a"
+  },
+  "src/modules/ficha-inicial/repositories/relaciones-sociales.repository.ts": {
+    "mtime": 1796861183.4433908,
+    "seen": 1798499229.813522,
+    "ast_hash": "6430e6d2bc2a575139bbfc14688acc11",
+    "semantic_hash": "6430e6d2bc2a575139bbfc14688acc11"
+  },
+  "src/modules/ficha-inicial/repositories/riesgo-ficha.repository.ts": {
+    "mtime": 1796861183.443472,
+    "seen": 1798499229.8135235,
+    "ast_hash": "36fcbc6c8f78ade893a5186c088afff4",
+    "semantic_hash": "36fcbc6c8f78ade893a5186c088afff4"
+  },
+  "src/modules/ficha-inicial/repositories/secciones-catalogadas.ts": {
+    "mtime": 1796861183.4435358,
+    "seen": 1798499229.8135247,
+    "ast_hash": "cf87f489076b1cd5a7486f48dab45d32",
+    "semantic_hash": "cf87f489076b1cd5a7486f48dab45d32"
+  },
+  "src/modules/ficha-inicial/repositories/selecciones-ficha.repository.ts": {
+    "mtime": 1796861183.4436042,
+    "seen": 1798499229.813526,
+    "ast_hash": "745cb4db31073ecbf89f73ec0ba5ac74",
+    "semantic_hash": "745cb4db31073ecbf89f73ec0ba5ac74"
+  },
+  "src/modules/ficha-inicial/validacion-reporteria.ts": {
+    "mtime": 1796718091.0232074,
+    "seen": 1798499229.8135273,
+    "ast_hash": "dd474998d122d398e6e6c2d25f14dfa2",
+    "semantic_hash": "dd474998d122d398e6e6c2d25f14dfa2"
+  },
+  "src/modules/formularios/formularios.module.ts": {
+    "mtime": 1793046588.6297836,
+    "seen": 1798499229.8135288,
+    "ast_hash": "21b490972317335965329fb2e85c6bd0",
+    "semantic_hash": "21b490972317335965329fb2e85c6bd0"
+  },
+  "src/modules/formularios/guarderia/dto/ficha-guarderia.dto.ts": {
+    "mtime": 1794721236.1919537,
+    "seen": 1798499229.8135302,
+    "ast_hash": "d82fd97888bd167eafa062c48841b17c",
+    "semantic_hash": "d82fd97888bd167eafa062c48841b17c"
+  },
+  "src/modules/formularios/guarderia/dto/padre-guarderia.dto.ts": {
+    "mtime": 1796666320.971951,
+    "seen": 1798499229.8135314,
+    "ast_hash": "e3163b85a97d64e0503e7881c2216a55",
+    "semantic_hash": "e3163b85a97d64e0503e7881c2216a55"
+  },
+  "src/modules/formularios/guarderia/dto/responsable-guarderia.dto.ts": {
+    "mtime": 1794721236.1919537,
+    "seen": 1798499229.8135326,
+    "ast_hash": "dfee7e640120ca1d6aea1a9032d4f986",
+    "semantic_hash": "dfee7e640120ca1d6aea1a9032d4f986"
+  },
+  "src/modules/formularios/guarderia/entities/catalogos-guarderia.entity.ts": {
+    "mtime": 1794721236.1919537,
+    "seen": 1798499229.813534,
+    "ast_hash": "5b86a22bf00fb2684d951dd7f61f849b",
+    "semantic_hash": "5b86a22bf00fb2684d951dd7f61f849b"
+  },
+  "src/modules/formularios/guarderia/entities/ficha-guarderia.entity.ts": {
+    "mtime": 1794721236.1919537,
+    "seen": 1798499229.8135352,
+    "ast_hash": "e029fd8e89a92f2010108f5cb6b240f5",
+    "semantic_hash": "e029fd8e89a92f2010108f5cb6b240f5"
+  },
+  "src/modules/formularios/guarderia/entities/guarderia-responsable.entity.ts": {
+    "mtime": 1794721236.1919537,
+    "seen": 1798499229.813537,
+    "ast_hash": "17b456843bd6d08a8d4ad28a8878c58e",
+    "semantic_hash": "17b456843bd6d08a8d4ad28a8878c58e"
+  },
+  "src/modules/formularios/guarderia/entities/padre-nino.entity.ts": {
+    "mtime": 1796861183.4438,
+    "seen": 1798499229.8135378,
+    "ast_hash": "7974040b3199c40b064c8c1bbfa804e9",
+    "semantic_hash": "7974040b3199c40b064c8c1bbfa804e9"
+  },
+  "src/modules/formularios/guarderia/guarderia-padres.controller.ts": {
+    "mtime": 1796862846.493009,
+    "seen": 1798499229.813539,
+    "ast_hash": "08ecff2066dfad31253ad2885d0784af",
+    "semantic_hash": "08ecff2066dfad31253ad2885d0784af"
+  },
+  "src/modules/formularios/guarderia/guarderia-padres.service.ts": {
+    "mtime": 1796861183.4439569,
+    "seen": 1798499229.8135407,
+    "ast_hash": "8f46ca7a9fd1d6a3f5d2f69718cc5520",
+    "semantic_hash": "8f46ca7a9fd1d6a3f5d2f69718cc5520"
+  },
+  "src/modules/formularios/guarderia/guarderia-responsables.controller.ts": {
+    "mtime": 1796862846.4931,
+    "seen": 1798499229.813542,
+    "ast_hash": "d1474b370d60c448966ef68eeb6344ee",
+    "semantic_hash": "d1474b370d60c448966ef68eeb6344ee"
+  },
+  "src/modules/formularios/guarderia/guarderia-responsables.service.ts": {
+    "mtime": 1796861183.444115,
+    "seen": 1798499229.8135433,
+    "ast_hash": "f24c4d4680e4ef55de5836013fcdf134",
+    "semantic_hash": "f24c4d4680e4ef55de5836013fcdf134"
+  },
+  "src/modules/formularios/guarderia/guarderia.controller.ts": {
+    "mtime": 1796862846.4931748,
+    "seen": 1798499229.813545,
+    "ast_hash": "9e19364d759117b4c13dcf968b3466e6",
+    "semantic_hash": "9e19364d759117b4c13dcf968b3466e6"
+  },
+  "src/modules/formularios/guarderia/guarderia.module.ts": {
+    "mtime": 1796862846.4932659,
+    "seen": 1798499229.8135462,
+    "ast_hash": "54b18cf20da85a0dea4ad6952b50eab7",
+    "semantic_hash": "54b18cf20da85a0dea4ad6952b50eab7"
+  },
+  "src/modules/formularios/guarderia/guarderia.service.ts": {
+    "mtime": 1796862846.493344,
+    "seen": 1798499229.8135478,
+    "ast_hash": "7efa806dc45ba65b0167344cf8736ce5",
+    "semantic_hash": "7efa806dc45ba65b0167344cf8736ce5"
+  },
+  "src/modules/formularios/guarderia/repositories/guarderia-form.repository.ts": {
+    "mtime": 1797357743.9657762,
+    "seen": 1798499229.813549,
+    "ast_hash": "339fefef1358e5698be65f87bb58091c",
+    "semantic_hash": "339fefef1358e5698be65f87bb58091c"
+  },
+  "src/modules/formularios/guarderia/repositories/guarderia-padres.repository.ts": {
+    "mtime": 1796861301.6216652,
+    "seen": 1798499229.8135507,
+    "ast_hash": "6192a6867535a6a8fee8daa7cf449331",
+    "semantic_hash": "6192a6867535a6a8fee8daa7cf449331"
+  },
+  "src/modules/formularios/guarderia/repositories/guarderia-responsables.repository.ts": {
+    "mtime": 1796862846.493476,
+    "seen": 1798499229.813552,
+    "ast_hash": "a58d80834d723d6bea0eee99e0b7ea48",
+    "semantic_hash": "a58d80834d723d6bea0eee99e0b7ea48"
+  },
+  "src/modules/formularios/guarderia/repositories/guarderia.repository.ts": {
+    "mtime": 1796862846.493476,
+    "seen": 1798499229.8135533,
+    "ast_hash": "02dfdb2168025ab15ffae7b62864286a",
+    "semantic_hash": "02dfdb2168025ab15ffae7b62864286a"
+  },
+  "src/modules/formularios/guarderia/validation/validar-confirmacion-guarderia.ts": {
+    "mtime": 1796861183.444776,
+    "seen": 1798499229.8135548,
+    "ast_hash": "5fc21fb0064a059c38672ad73dcdaf9b",
+    "semantic_hash": "5fc21fb0064a059c38672ad73dcdaf9b"
+  },
+  "src/modules/formularios/guarderia/validation/validar-detalle-guarderia.ts": {
+    "mtime": 1794721236.1929536,
+    "seen": 1798499229.813556,
+    "ast_hash": "cf4710a8edacb5b3e4045c62687c77d1",
+    "semantic_hash": "cf4710a8edacb5b3e4045c62687c77d1"
+  },
+  "src/modules/formularios/legal/dto/ficha-legal.dto.ts": {
+    "mtime": 1795676372.027139,
+    "seen": 1798499229.8135574,
+    "ast_hash": "12fcbe1a63dea7e0fc58dc5567b6feef",
+    "semantic_hash": "12fcbe1a63dea7e0fc58dc5567b6feef"
+  },
+  "src/modules/formularios/legal/dto/referencia-legal.dto.ts": {
+    "mtime": 1796861183.444864,
+    "seen": 1798499229.8135688,
+    "ast_hash": "a36bb8b993386f6900e2119e00b09f6a",
+    "semantic_hash": "a36bb8b993386f6900e2119e00b09f6a"
+  },
+  "src/modules/formularios/legal/entities/ficha-legal.entity.ts": {
+    "mtime": 1794721236.1929536,
+    "seen": 1798499229.8135705,
+    "ast_hash": "e69741c5f9924e305c31a7665bba2482",
+    "semantic_hash": "e69741c5f9924e305c31a7665bba2482"
+  },
+  "src/modules/formularios/legal/entities/referencia-legal.entity.ts": {
+    "mtime": 1794721236.1929536,
+    "seen": 1798499229.8135724,
+    "ast_hash": "7caaff47fb8b950ba060941d70a1dfb5",
+    "semantic_hash": "7caaff47fb8b950ba060941d70a1dfb5"
+  },
+  "src/modules/formularios/legal/index.ts": {
+    "mtime": 1794721236.1929536,
+    "seen": 1798499229.8135736,
+    "ast_hash": "25826004aad1e2c01c45667efb1a126f",
+    "semantic_hash": "25826004aad1e2c01c45667efb1a126f"
+  },
+  "src/modules/formularios/legal/legal.controller.ts": {
+    "mtime": 1796862846.493476,
+    "seen": 1798499229.8135753,
+    "ast_hash": "091afc079d5e4c71390674cb2b4b7abe",
+    "semantic_hash": "091afc079d5e4c71390674cb2b4b7abe"
+  },
+  "src/modules/formularios/legal/legal.module.ts": {
+    "mtime": 1796862846.493476,
+    "seen": 1798499229.8135765,
+    "ast_hash": "22e91ae787daee8a07a7dd3c55afdb94",
+    "semantic_hash": "22e91ae787daee8a07a7dd3c55afdb94"
+  },
+  "src/modules/formularios/legal/legal.service.ts": {
+    "mtime": 1796861183.4451334,
+    "seen": 1798499229.8135777,
+    "ast_hash": "f9bf08e7fdaf1859e982e62ad776fb0f",
+    "semantic_hash": "f9bf08e7fdaf1859e982e62ad776fb0f"
+  },
+  "src/modules/formularios/legal/repositories/legal-form.repository.ts": {
+    "mtime": 1797357743.9657762,
+    "seen": 1798499229.813579,
+    "ast_hash": "3d51ce584e26bea0e51e377c31f621cd",
+    "semantic_hash": "3d51ce584e26bea0e51e377c31f621cd"
+  },
+  "src/modules/formularios/legal/repositories/legal.repository.ts": {
+    "mtime": 1797357743.9657762,
+    "seen": 1798499229.8135803,
+    "ast_hash": "0b5f431f80baa839e27da614e1021569",
+    "semantic_hash": "0b5f431f80baa839e27da614e1021569"
+  },
+  "src/modules/formularios/legal/validation/validar-referencia.ts": {
+    "mtime": 1796861183.4454381,
+    "seen": 1798499229.8135965,
+    "ast_hash": "1ed08e149c408ea83483a275b4376a61",
+    "semantic_hash": "1ed08e149c408ea83483a275b4376a61"
+  },
+  "src/modules/formularios/medicina/dto/listar-fichas-medicina.dto.ts": {
+    "mtime": 1794328893.3993754,
+    "seen": 1798499229.8135977,
+    "ast_hash": "332f08ec8d2500abeeab4431953b5c7f",
+    "semantic_hash": "332f08ec8d2500abeeab4431953b5c7f"
+  },
+  "src/modules/formularios/medicina/medicina.controller.ts": {
+    "mtime": 1796862846.493476,
+    "seen": 1798499229.8135989,
+    "ast_hash": "83fbae9772627b38b1f4d5a4bda52743",
+    "semantic_hash": "83fbae9772627b38b1f4d5a4bda52743"
+  },
+  "src/modules/formularios/medicina/medicina.module.ts": {
+    "mtime": 1796862846.493476,
+    "seen": 1798499229.8136005,
+    "ast_hash": "7874c9c1eb0c2a79ae7c6e087d069a2b",
+    "semantic_hash": "7874c9c1eb0c2a79ae7c6e087d069a2b"
+  },
+  "src/modules/formularios/medicina/medicina.service.spec.ts": {
+    "mtime": 1796862846.4940372,
+    "seen": 1798499229.8136017,
+    "ast_hash": "ac80f36425b98a5cc98990aeb2e75129",
+    "semantic_hash": "ac80f36425b98a5cc98990aeb2e75129"
+  },
+  "src/modules/formularios/medicina/medicina.service.ts": {
+    "mtime": 1794328893.4003644,
+    "seen": 1798499229.8136036,
+    "ast_hash": "c4ba668636dda6f471edb143a16fe401",
+    "semantic_hash": "c4ba668636dda6f471edb143a16fe401"
+  },
+  "src/modules/formularios/medicina/repositories/medicina.repository.spec.ts": {
+    "mtime": 1796862846.494181,
+    "seen": 1798499229.8136048,
+    "ast_hash": "58a483a3731a651ca6d16b931f40fcfc",
+    "semantic_hash": "58a483a3731a651ca6d16b931f40fcfc"
+  },
+  "src/modules/formularios/medicina/repositories/medicina.repository.ts": {
+    "mtime": 1796862846.4944024,
+    "seen": 1798499229.8136063,
+    "ast_hash": "b1c59149eadb32cc517f70ba05d95d71",
+    "semantic_hash": "b1c59149eadb32cc517f70ba05d95d71"
+  },
+  "src/modules/formularios/medicina/views/medicina.responses.ts": {
+    "mtime": 1796862846.494491,
+    "seen": 1798499229.8136075,
+    "ast_hash": "36467356d1fc9fa26f4fc9a78fc7cfaa",
+    "semantic_hash": "36467356d1fc9fa26f4fc9a78fc7cfaa"
+  },
+  "src/modules/formularios/psicologia/psicologia.controller.ts": {
+    "mtime": 1793565411.0696554,
+    "seen": 1798499229.8136086,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/formularios/psicologia/psicologia.module.ts": {
+    "mtime": 1793565411.0696554,
+    "seen": 1798499229.81361,
+    "ast_hash": "cb36c52e93f1a563a72eff1777a667e9",
+    "semantic_hash": "cb36c52e93f1a563a72eff1777a667e9"
+  },
+  "src/modules/formularios/psicologia/psicologia.service.ts": {
+    "mtime": 1793565411.0696554,
+    "seen": 1798499229.8136113,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/modules/formularios/shared/borradores-expirados.service.spec.ts": {
+    "mtime": 1796862846.4945796,
+    "seen": 1798499229.8136125,
+    "ast_hash": "a1d940bd6219ace232559ea596d06acb",
+    "semantic_hash": "a1d940bd6219ace232559ea596d06acb"
+  },
+  "src/modules/formularios/shared/borradores-expirados.service.ts": {
+    "mtime": 1797357743.9657762,
+    "seen": 1798499229.813614,
+    "ast_hash": "12ac475fc2a316876ae00c634479a0f1",
+    "semantic_hash": "12ac475fc2a316876ae00c634479a0f1"
+  },
+  "src/modules/formularios/shared/contracts/formulario-adapter.ts": {
+    "mtime": 1794721236.1939535,
+    "seen": 1798499229.813615,
+    "ast_hash": "8c29985a7431f2e52346d1af4d29f047",
+    "semantic_hash": "8c29985a7431f2e52346d1af4d29f047"
+  },
+  "src/modules/formularios/shared/contracts/formulario-area-row.ts": {
+    "mtime": 1796861183.4461029,
+    "seen": 1798499229.8136168,
+    "ast_hash": "2bf22b679376ae9769ccc5bebee0373c",
+    "semantic_hash": "2bf22b679376ae9769ccc5bebee0373c"
+  },
+  "src/modules/formularios/shared/dto/actualizar-formulario.dto.ts": {
+    "mtime": 1794721236.1949234,
+    "seen": 1798499229.813618,
+    "ast_hash": "961890105e3489ad44f10ad55824d318",
+    "semantic_hash": "961890105e3489ad44f10ad55824d318"
+  },
+  "src/modules/formularios/shared/dto/confirmar-formulario.dto.ts": {
+    "mtime": 1796861183.4461699,
+    "seen": 1798499229.8136194,
+    "ast_hash": "18abf7e1b77d9db3f35166f0fb863d83",
+    "semantic_hash": "18abf7e1b77d9db3f35166f0fb863d83"
+  },
+  "src/modules/formularios/shared/dto/crear-formulario.dto.ts": {
+    "mtime": 1794721236.1949234,
+    "seen": 1798499229.8136206,
+    "ast_hash": "55f15b11d12db7e9740e6f510fcf68c0",
+    "semantic_hash": "55f15b11d12db7e9740e6f510fcf68c0"
+  },
+  "src/modules/formularios/shared/dto/descartar-formulario.dto.ts": {
+    "mtime": 1796861183.44623,
+    "seen": 1798499229.8136218,
+    "ast_hash": "218ece2908d58129e6e28b48039836ab",
+    "semantic_hash": "218ece2908d58129e6e28b48039836ab"
+  },
+  "src/modules/formularios/shared/dto/listar-formularios.dto.ts": {
+    "mtime": 1794328893.4023952,
+    "seen": 1798499229.813623,
+    "ast_hash": "7ca29f8c02d4aa3772b3e6a641ac4fa9",
+    "semantic_hash": "7ca29f8c02d4aa3772b3e6a641ac4fa9"
+  },
+  "src/modules/formularios/shared/entities/formulario-area.entity.ts": {
+    "mtime": 1797357743.9657762,
+    "seen": 1798499229.8136244,
+    "ast_hash": "0fed17c9c5585597fdf66d57a09ba165",
+    "semantic_hash": "0fed17c9c5585597fdf66d57a09ba165"
+  },
+  "src/modules/formularios/shared/entities/formulario-catalogos.entity.ts": {
+    "mtime": 1796666320.9739194,
+    "seen": 1798499229.8136256,
+    "ast_hash": "35f14e12d114a5e9090c519b78e9943f",
+    "semantic_hash": "35f14e12d114a5e9090c519b78e9943f"
+  },
+  "src/modules/formularios/shared/entities/tipo-formulario.entity.ts": {
+    "mtime": 1796666320.9739194,
+    "seen": 1798499229.8136268,
+    "ast_hash": "ee5953212fcaec77a21bc16740a42e27",
+    "semantic_hash": "ee5953212fcaec77a21bc16740a42e27"
+  },
+  "src/modules/formularios/shared/formulario-adapter.registry.spec.ts": {
+    "mtime": 1794721236.1954095,
+    "seen": 1798499229.8136282,
+    "ast_hash": "1faa69a53306fe5bf7358f92c8032365",
+    "semantic_hash": "1faa69a53306fe5bf7358f92c8032365"
+  },
+  "src/modules/formularios/shared/formulario-adapter.registry.ts": {
+    "mtime": 1794721236.1954095,
+    "seen": 1798499229.8136294,
+    "ast_hash": "41175e6af712af91bfdc6a923f559d2d",
+    "semantic_hash": "41175e6af712af91bfdc6a923f559d2d"
+  },
+  "src/modules/formularios/shared/formulario-extensiones.module.ts": {
+    "mtime": 1794721236.1954095,
+    "seen": 1798499229.8136308,
+    "ast_hash": "d52ef2cd53acd361f3952afcb778b355",
+    "semantic_hash": "d52ef2cd53acd361f3952afcb778b355"
+  },
+  "src/modules/formularios/shared/formulario-shared.controller.ts": {
+    "mtime": 1796861183.446372,
+    "seen": 1798499229.813632,
+    "ast_hash": "300cebcb6164c425ee7c303c7bfb6007",
+    "semantic_hash": "300cebcb6164c425ee7c303c7bfb6007"
+  },
+  "src/modules/formularios/shared/formulario-shared.module.ts": {
+    "mtime": 1796666320.9739194,
+    "seen": 1798499229.8136332,
+    "ast_hash": "dd2dee5183d51dd508fad3dbfe1841fc",
+    "semantic_hash": "dd2dee5183d51dd508fad3dbfe1841fc"
+  },
+  "src/modules/formularios/shared/formulario-shared.repository.spec.ts": {
+    "mtime": 1797357743.9657762,
+    "seen": 1798499229.8136349,
+    "ast_hash": "f2d21497d1e66e24713f19219a44c677",
+    "semantic_hash": "f2d21497d1e66e24713f19219a44c677"
+  },
+  "src/modules/formularios/shared/formulario-shared.repository.ts": {
+    "mtime": 1797357743.9657762,
+    "seen": 1798499229.813636,
+    "ast_hash": "18f6f7eb44f60b59afa23a83a137fd55",
+    "semantic_hash": "18f6f7eb44f60b59afa23a83a137fd55"
+  },
+  "src/modules/formularios/shared/formulario-shared.service.spec.ts": {
+    "mtime": 1796861183.4467945,
+    "seen": 1798499229.8136375,
+    "ast_hash": "1e57179b577e0d1de1aa185c1d30c7d7",
+    "semantic_hash": "1e57179b577e0d1de1aa185c1d30c7d7"
+  },
+  "src/modules/formularios/shared/formulario-shared.service.ts": {
+    "mtime": 1796862846.4951653,
+    "seen": 1798499229.8136387,
+    "ast_hash": "dd04dbc3da488944aebbc9803b04b2b5",
+    "semantic_hash": "dd04dbc3da488944aebbc9803b04b2b5"
+  },
+  "src/modules/formularios/shared/formulario-tipos.spec.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.8136399,
+    "ast_hash": "39b0b4945f02b3046da6bc0336c2c03a",
+    "semantic_hash": "39b0b4945f02b3046da6bc0336c2c03a"
+  },
+  "src/modules/formularios/shared/formulario-tipos.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.8136413,
+    "ast_hash": "4ce3c4c7b2bc935406e768abf272d14a",
+    "semantic_hash": "4ce3c4c7b2bc935406e768abf272d14a"
+  },
+  "src/modules/formularios/shared/validar-detalle-para-confirmar.spec.ts": {
+    "mtime": 1796861183.4471037,
+    "seen": 1798499229.8136425,
+    "ast_hash": "974703c217d0571a9743b945b92d8f8c",
+    "semantic_hash": "974703c217d0571a9743b945b92d8f8c"
+  },
+  "src/modules/formularios/shared/validar-detalle-para-confirmar.ts": {
+    "mtime": 1796861183.4471579,
+    "seen": 1798499229.813644,
+    "ast_hash": "7af10ae747d0bc1d76c749ee5c6ba48e",
+    "semantic_hash": "7af10ae747d0bc1d76c749ee5c6ba48e"
+  },
+  "src/modules/formularios/social/dto/ficha-social.dto.spec.ts": {
+    "mtime": 1794721236.1959536,
+    "seen": 1798499229.8136454,
+    "ast_hash": "4ea3bebf259d4e41105d52c86f7a1336",
+    "semantic_hash": "4ea3bebf259d4e41105d52c86f7a1336"
+  },
+  "src/modules/formularios/social/dto/ficha-social.dto.ts": {
+    "mtime": 1794721236.1959536,
+    "seen": 1798499229.8136466,
+    "ast_hash": "ea4f2aa615d64f2dd2e8d9a2c9d6a67a",
+    "semantic_hash": "ea4f2aa615d64f2dd2e8d9a2c9d6a67a"
+  },
+  "src/modules/formularios/social/dto/resumen-social.dto.ts": {
+    "mtime": 1794721236.1959536,
+    "seen": 1798499229.813648,
+    "ast_hash": "6a1391a9fd0a8d734d370e35ab3703c3",
+    "semantic_hash": "6a1391a9fd0a8d734d370e35ab3703c3"
+  },
+  "src/modules/formularios/social/entities/ficha-social.entity.ts": {
+    "mtime": 1794331835.2443135,
+    "seen": 1798499229.813649,
+    "ast_hash": "609154c048526b9a9dd48dfbcf0895b5",
+    "semantic_hash": "609154c048526b9a9dd48dfbcf0895b5"
+  },
+  "src/modules/formularios/social/index.ts": {
+    "mtime": 1794721236.1959536,
+    "seen": 1798499229.8136504,
+    "ast_hash": "c641b6105dab73b8a682ef090b690a25",
+    "semantic_hash": "c641b6105dab73b8a682ef090b690a25"
+  },
+  "src/modules/formularios/social/repositories/social-form.repository.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.8136518,
+    "ast_hash": "3b642b04363b1b52cc28099369f114ac",
+    "semantic_hash": "3b642b04363b1b52cc28099369f114ac"
+  },
+  "src/modules/formularios/social/repositories/social-resumen.repository.ts": {
+    "mtime": 1796862846.4961457,
+    "seen": 1798499229.813653,
+    "ast_hash": "d4c44be113e5717dbfe9a139e95a904f",
+    "semantic_hash": "d4c44be113e5717dbfe9a139e95a904f"
+  },
+  "src/modules/formularios/social/repositories/social.repository.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.8136542,
+    "ast_hash": "2f095d142c2e5c10f016512aaa68ad58",
+    "semantic_hash": "2f095d142c2e5c10f016512aaa68ad58"
+  },
+  "src/modules/formularios/social/social.controller.ts": {
+    "mtime": 1796862846.4961457,
+    "seen": 1798499229.8136556,
+    "ast_hash": "2cfbf742d46f6d4044d35579202a4066",
+    "semantic_hash": "2cfbf742d46f6d4044d35579202a4066"
+  },
+  "src/modules/formularios/social/social.module.ts": {
+    "mtime": 1796862846.4963417,
+    "seen": 1798499229.8136568,
+    "ast_hash": "6908c916b82496773da9ba0ba11b0d14",
+    "semantic_hash": "6908c916b82496773da9ba0ba11b0d14"
+  },
+  "src/modules/formularios/social/social.service.ts": {
+    "mtime": 1794721236.1979537,
+    "seen": 1798499229.8136585,
+    "ast_hash": "ed856087152c96158d3cfec318ff997d",
+    "semantic_hash": "ed856087152c96158d3cfec318ff997d"
+  },
+  "src/modules/formularios/social/validation/validar-detalle-social.ts": {
+    "mtime": 1794721236.1979537,
+    "seen": 1798499229.81366,
+    "ast_hash": "4c5c573ef04c812b507e3677f2abefb5",
+    "semantic_hash": "4c5c573ef04c812b507e3677f2abefb5"
+  },
+  "src/modules/health/health.module.ts": {
+    "mtime": 1793046588.6316369,
+    "seen": 1798499229.813661,
+    "ast_hash": "5214d26ddb8f960251e497a2dd8d5edb",
+    "semantic_hash": "5214d26ddb8f960251e497a2dd8d5edb"
+  },
+  "src/modules/home/home.module.ts": {
+    "mtime": 1793046588.6316369,
+    "seen": 1798499229.8136625,
+    "ast_hash": "23e5bff640545b460897dac189c283af",
+    "semantic_hash": "23e5bff640545b460897dac189c283af"
+  },
+  "src/modules/ninos/dto/actualizar-nino.dto.ts": {
+    "mtime": 1794328893.4045837,
+    "seen": 1798499229.8136637,
+    "ast_hash": "e6a263a0e3c008c8ddbccbf2eb505c02",
+    "semantic_hash": "e6a263a0e3c008c8ddbccbf2eb505c02"
+  },
+  "src/modules/ninos/dto/cambiar-estado-nino.dto.ts": {
+    "mtime": 1794328893.404953,
+    "seen": 1798499229.813665,
+    "ast_hash": "dfd7006b483c2ac36fb2acdbb8073910",
+    "semantic_hash": "dfd7006b483c2ac36fb2acdbb8073910"
+  },
+  "src/modules/ninos/dto/crear-nino.dto.ts": {
+    "mtime": 1794634934.6721647,
+    "seen": 1798499229.8136666,
+    "ast_hash": "703d3104f81b2e28b7145aab01861c2b",
+    "semantic_hash": "703d3104f81b2e28b7145aab01861c2b"
+  },
+  "src/modules/ninos/entities/nino.entity.ts": {
+    "mtime": 1794328893.404953,
+    "seen": 1798499229.8136678,
+    "ast_hash": "6bbd8fdc01bb66332d232e4c3a12446f",
+    "semantic_hash": "6bbd8fdc01bb66332d232e4c3a12446f"
+  },
+  "src/modules/ninos/index.ts": {
+    "mtime": 1794721236.1979537,
+    "seen": 1798499229.8136692,
+    "ast_hash": "aa4a559e8b7734cbdb4a62f82142e859",
+    "semantic_hash": "aa4a559e8b7734cbdb4a62f82142e859"
+  },
+  "src/modules/ninos/ninos.controller.ts": {
+    "mtime": 1796861183.447551,
+    "seen": 1798499229.8136704,
+    "ast_hash": "bb55206027b9d288d9815c5ff6a96e13",
+    "semantic_hash": "bb55206027b9d288d9815c5ff6a96e13"
+  },
+  "src/modules/ninos/ninos.module.ts": {
+    "mtime": 1794328893.4055896,
+    "seen": 1798499229.8136716,
+    "ast_hash": "b7486f675869fd5d91f75a04faacd8f1",
+    "semantic_hash": "b7486f675869fd5d91f75a04faacd8f1"
+  },
+  "src/modules/ninos/ninos.service.spec.ts": {
+    "mtime": 1794588353.0632145,
+    "seen": 1798499229.8136733,
+    "ast_hash": "89ba0603fbde590164bc1627033e060b",
+    "semantic_hash": "89ba0603fbde590164bc1627033e060b"
+  },
+  "src/modules/ninos/ninos.service.ts": {
+    "mtime": 1796861183.447624,
+    "seen": 1798499229.8136744,
+    "ast_hash": "bfc02a791ecc44694af8abde37a1db50",
+    "semantic_hash": "bfc02a791ecc44694af8abde37a1db50"
+  },
+  "src/modules/ninos/repositories/ninos.repository.ts": {
+    "mtime": 1796861183.4478402,
+    "seen": 1798499229.8136759,
+    "ast_hash": "161b65275b30581aa024de2bf1433571",
+    "semantic_hash": "161b65275b30581aa024de2bf1433571"
+  },
+  "src/modules/reportes/dto/actualizar-etiqueta-otro.dto.ts": {
+    "mtime": 1796665763.2694936,
+    "seen": 1798499229.813677,
+    "ast_hash": "e812f3ef88f191f4ea57f5c02a3c7aab",
+    "semantic_hash": "e812f3ef88f191f4ea57f5c02a3c7aab"
+  },
+  "src/modules/reportes/dto/consultar-reporte-administracion.dto.ts": {
+    "mtime": 1796672694.8302479,
+    "seen": 1798499229.8136785,
+    "ast_hash": "ad1bf925809234c5404a3d56b1c0c3dd",
+    "semantic_hash": "ad1bf925809234c5404a3d56b1c0c3dd"
+  },
+  "src/modules/reportes/dto/listar-reporte-personas.dto.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.81368,
+    "ast_hash": "ea61267f2ff7c2608e8b4ca75af45dd4",
+    "semantic_hash": "ea61267f2ff7c2608e8b4ca75af45dd4"
+  },
+  "src/modules/reportes/exportar-listado.spec.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.8136814,
+    "ast_hash": "393aa24339485c666d59b94d4260a634",
+    "semantic_hash": "393aa24339485c666d59b94d4260a634"
+  },
+  "src/modules/reportes/exportar-listado.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.8136828,
+    "ast_hash": "d4d0a06ba97fa25926c255a7b67043d3",
+    "semantic_hash": "d4d0a06ba97fa25926c255a7b67043d3"
+  },
+  "src/modules/reportes/guards/reportes-administracion.guard.spec.ts": {
+    "mtime": 1796672694.8302479,
+    "seen": 1798499229.813684,
+    "ast_hash": "871556ccd162a492be922f609bfd95a1",
+    "semantic_hash": "871556ccd162a492be922f609bfd95a1"
+  },
+  "src/modules/reportes/guards/reportes-administracion.guard.ts": {
+    "mtime": 1796672694.830742,
+    "seen": 1798499229.8136852,
+    "ast_hash": "0638fef41215b0c0d064c3848e005cc8",
+    "semantic_hash": "0638fef41215b0c0d064c3848e005cc8"
+  },
+  "src/modules/reportes/reportes-periodo.spec.ts": {
+    "mtime": 1796672694.830742,
+    "seen": 1798499229.8136868,
+    "ast_hash": "fe6aa72becbe0b646a3a7af1fc99b0f9",
+    "semantic_hash": "fe6aa72becbe0b646a3a7af1fc99b0f9"
+  },
+  "src/modules/reportes/reportes-periodo.ts": {
+    "mtime": 1796672694.830742,
+    "seen": 1798499229.813688,
+    "ast_hash": "29a15e6550da81ed4717a72ed229279e",
+    "semantic_hash": "29a15e6550da81ed4717a72ed229279e"
+  },
+  "src/modules/reportes/reportes.controller.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.81369,
+    "ast_hash": "76acfc628a4f4a707f61abcc723ccc15",
+    "semantic_hash": "76acfc628a4f4a707f61abcc723ccc15"
+  },
+  "src/modules/reportes/reportes.module.ts": {
+    "mtime": 1796672694.830742,
+    "seen": 1798499229.8136911,
+    "ast_hash": "eadf68989f91a216c0597bdade31d42f",
+    "semantic_hash": "eadf68989f91a216c0597bdade31d42f"
+  },
+  "src/modules/reportes/reportes.service.spec.ts": {
+    "mtime": 1796861183.4479938,
+    "seen": 1798499229.8136923,
+    "ast_hash": "b1beb7164d9800c7e6aca63dea01737e",
+    "semantic_hash": "b1beb7164d9800c7e6aca63dea01737e"
+  },
+  "src/modules/reportes/reportes.service.ts": {
+    "mtime": 1797357743.9667764,
+    "seen": 1798499229.8136938,
+    "ast_hash": "1effa2da0f1df2699e789f1abd865597",
+    "semantic_hash": "1effa2da0f1df2699e789f1abd865597"
+  },
+  "src/modules/reportes/repositories/reportes-administracion.query.ts": {
+    "mtime": 1797357743.9677763,
+    "seen": 1798499229.813695,
+    "ast_hash": "5e7972eeaadd8510852f3e245473f2ba",
+    "semantic_hash": "5e7972eeaadd8510852f3e245473f2ba"
+  },
+  "src/modules/reportes/repositories/reportes.repository.spec.ts": {
+    "mtime": 1797357743.9677763,
+    "seen": 1798499229.8136966,
+    "ast_hash": "e7bb36bea0e1e3e3c40527c7fc926e0b",
+    "semantic_hash": "e7bb36bea0e1e3e3c40527c7fc926e0b"
+  },
+  "src/modules/reportes/repositories/reportes.repository.ts": {
+    "mtime": 1797357743.9677763,
+    "seen": 1798499229.8136978,
+    "ast_hash": "bfedb050a18c50e8090ef21e5030b813",
+    "semantic_hash": "bfedb050a18c50e8090ef21e5030b813"
+  },
+  "src/modules/seguridad/asignaciones.controller.ts": {
+    "mtime": 1796861183.448451,
+    "seen": 1798499229.8136992,
+    "ast_hash": "32d94895f467d842d20f374981b09875",
+    "semantic_hash": "32d94895f467d842d20f374981b09875"
+  },
+  "src/modules/seguridad/capacidades.spec.ts": {
+    "mtime": 1796862846.4966562,
+    "seen": 1798499229.813701,
+    "ast_hash": "4662cf6f7cc8f0c75a4fb3f25b9a3867",
+    "semantic_hash": "4662cf6f7cc8f0c75a4fb3f25b9a3867"
+  },
+  "src/modules/seguridad/decorators/permitir-cambio-contrasena-pendiente.decorator.ts": {
+    "mtime": 1796666320.9759169,
+    "seen": 1798499229.8137023,
+    "ast_hash": "48c021ddc58f210bc99059275ba562fd",
+    "semantic_hash": "48c021ddc58f210bc99059275ba562fd"
+  },
+  "src/modules/seguridad/decorators/publico.decorator.ts": {
+    "mtime": 1796861183.4485593,
+    "seen": 1798499229.8137038,
+    "ast_hash": "cd0fbd9eed9e6add00a844b6ce00634a",
+    "semantic_hash": "cd0fbd9eed9e6add00a844b6ce00634a"
+  },
+  "src/modules/seguridad/decorators/requiere-ambito.decorator.ts": {
+    "mtime": 1795676372.0281088,
+    "seen": 1798499229.8137052,
+    "ast_hash": "496382de04ad1db5c7c63944ba3acfa6",
+    "semantic_hash": "496382de04ad1db5c7c63944ba3acfa6"
+  },
+  "src/modules/seguridad/decorators/requiere-permiso.decorator.ts": {
+    "mtime": 1795676372.0281978,
+    "seen": 1798499229.8137066,
+    "ast_hash": "af90c8e3730b8ddc3265e0cd9c83587d",
+    "semantic_hash": "af90c8e3730b8ddc3265e0cd9c83587d"
+  },
+  "src/modules/seguridad/decorators/solo-sesion.decorator.ts": {
+    "mtime": 1796861183.4485984,
+    "seen": 1798499229.813708,
+    "ast_hash": "f2da03e33e4cdfc6dc37f896e185f78f",
+    "semantic_hash": "f2da03e33e4cdfc6dc37f896e185f78f"
+  },
+  "src/modules/seguridad/dto/cambiar-contrasena.dto.ts": {
+    "mtime": 1796666320.9759169,
+    "seen": 1798499229.8137095,
+    "ast_hash": "661cab8369ec410a969919bd13bfe89b",
+    "semantic_hash": "661cab8369ec410a969919bd13bfe89b"
+  },
+  "src/modules/seguridad/dto/crear-usuario.dto.ts": {
+    "mtime": 1796666850.0659962,
+    "seen": 1798499229.813711,
+    "ast_hash": "326237e26b33a427b7fdfae1e6d921ea",
+    "semantic_hash": "326237e26b33a427b7fdfae1e6d921ea"
+  },
+  "src/modules/seguridad/dto/login.dto.ts": {
+    "mtime": 1795676372.0283663,
+    "seen": 1798499229.8137126,
+    "ast_hash": "5e35eb3c98b671338b2a4007d7805517",
+    "semantic_hash": "5e35eb3c98b671338b2a4007d7805517"
+  },
+  "src/modules/seguridad/dto/restablecer-contrasena.dto.ts": {
+    "mtime": 1796666850.0659962,
+    "seen": 1798499229.813714,
+    "ast_hash": "5397ef32109f496703e59181cb40f7c2",
+    "semantic_hash": "5397ef32109f496703e59181cb40f7c2"
+  },
+  "src/modules/seguridad/entities/empleado.entity.ts": {
+    "mtime": 1795676372.028427,
+    "seen": 1798499229.8137155,
+    "ast_hash": "79fbd539561bd6752f527c1a0dc111cb",
+    "semantic_hash": "79fbd539561bd6752f527c1a0dc111cb"
+  },
+  "src/modules/seguridad/entities/rol.entity.ts": {
+    "mtime": 1795676372.028481,
+    "seen": 1798499229.8137167,
+    "ast_hash": "9fdd083dd5ea4b741c89e5c2e8be1799",
+    "semantic_hash": "9fdd083dd5ea4b741c89e5c2e8be1799"
+  },
+  "src/modules/seguridad/entities/usuario-rol-asignacion.entity.ts": {
+    "mtime": 1796861183.4486454,
+    "seen": 1798499229.8137178,
+    "ast_hash": "f4e657133a069e177c38ee539455dc95",
+    "semantic_hash": "f4e657133a069e177c38ee539455dc95"
+  },
+  "src/modules/seguridad/entities/usuario.entity.ts": {
+    "mtime": 1795676372.0285354,
+    "seen": 1798499229.8137193,
+    "ast_hash": "4335973508e2c6c3df1d986512186316",
+    "semantic_hash": "4335973508e2c6c3df1d986512186316"
+  },
+  "src/modules/seguridad/guards/ambito.guard.spec.ts": {
+    "mtime": 1796861183.4487014,
+    "seen": 1798499229.8137205,
+    "ast_hash": "b80b8f9069ff7156e217bebefbddb5b1",
+    "semantic_hash": "b80b8f9069ff7156e217bebefbddb5b1"
+  },
+  "src/modules/seguridad/guards/ambito.guard.ts": {
+    "mtime": 1796861183.4487877,
+    "seen": 1798499229.8137217,
+    "ast_hash": "21f2844f29f5d0e0bd378c91af35e589",
+    "semantic_hash": "21f2844f29f5d0e0bd378c91af35e589"
+  },
+  "src/modules/seguridad/guards/beneficiaria-ambito.guard.spec.ts": {
+    "mtime": 1796861183.4488533,
+    "seen": 1798499229.813723,
+    "ast_hash": "912ef4bb5491bc1cdc0b290fd5bae985",
+    "semantic_hash": "912ef4bb5491bc1cdc0b290fd5bae985"
+  },
+  "src/modules/seguridad/guards/beneficiaria-ambito.guard.ts": {
+    "mtime": 1796861183.4489326,
+    "seen": 1798499229.8137245,
+    "ast_hash": "a90e6221fbbe4b9791c18bde3f63d525",
+    "semantic_hash": "a90e6221fbbe4b9791c18bde3f63d525"
+  },
+  "src/modules/seguridad/guards/jwt-auth.guard.spec.ts": {
+    "mtime": 1796861183.4490156,
+    "seen": 1798499229.813726,
+    "ast_hash": "a6878e6b8db2a9dc5621ff8c39ffd3c6",
+    "semantic_hash": "a6878e6b8db2a9dc5621ff8c39ffd3c6"
+  },
+  "src/modules/seguridad/guards/jwt-auth.guard.ts": {
+    "mtime": 1796861183.449127,
+    "seen": 1798499229.8137271,
+    "ast_hash": "3f3b392e3b3414a33997925145bd6fb2",
+    "semantic_hash": "3f3b392e3b3414a33997925145bd6fb2"
+  },
+  "src/modules/seguridad/guards/permisos.guard.spec.ts": {
+    "mtime": 1796861183.4492135,
+    "seen": 1798499229.8137288,
+    "ast_hash": "743e9a72f8ee16cea73205d1191374a8",
+    "semantic_hash": "743e9a72f8ee16cea73205d1191374a8"
+  },
+  "src/modules/seguridad/guards/permisos.guard.ts": {
+    "mtime": 1796861183.4493093,
+    "seen": 1798499229.8137302,
+    "ast_hash": "f0e9d7671d331a1143664d0f65ad9ba4",
+    "semantic_hash": "f0e9d7671d331a1143664d0f65ad9ba4"
+  },
+  "src/modules/seguridad/reactivacion-usuario.spec.ts": {
+    "mtime": 1796861183.4493575,
+    "seen": 1798499229.8137317,
+    "ast_hash": "81eda29f6ed4c6ea6ba415161b3f7438",
+    "semantic_hash": "81eda29f6ed4c6ea6ba415161b3f7438"
+  },
+  "src/modules/seguridad/repositories/asignaciones-rol.repository.spec.ts": {
+    "mtime": 1796861183.4494083,
+    "seen": 1798499229.8137329,
+    "ast_hash": "47a1c81f2d5f8b00f4e6ac7a97fa49d2",
+    "semantic_hash": "47a1c81f2d5f8b00f4e6ac7a97fa49d2"
+  },
+  "src/modules/seguridad/repositories/asignaciones-rol.repository.ts": {
+    "mtime": 1796861183.4494581,
+    "seen": 1798499229.813734,
+    "ast_hash": "dbe9f4d48052b7104d4f7c5a45eb532f",
+    "semantic_hash": "dbe9f4d48052b7104d4f7c5a45eb532f"
+  },
+  "src/modules/seguridad/seguridad-global.spec.ts": {
+    "mtime": 1796862846.496742,
+    "seen": 1798499229.8137355,
+    "ast_hash": "9a72578a93dcac3ec8b7c5632ebff76b",
+    "semantic_hash": "9a72578a93dcac3ec8b7c5632ebff76b"
+  },
+  "src/modules/seguridad/seguridad.controller.ts": {
+    "mtime": 1796862846.4968524,
+    "seen": 1798499229.8137367,
+    "ast_hash": "23f61e22a4d6b7daf420f1b12dfe0afa",
+    "semantic_hash": "23f61e22a4d6b7daf420f1b12dfe0afa"
+  },
+  "src/modules/seguridad/seguridad.module.ts": {
+    "mtime": 1796861183.4497201,
+    "seen": 1798499229.8137379,
+    "ast_hash": "93705396153c2ace3e8477d788aea59d",
+    "semantic_hash": "93705396153c2ace3e8477d788aea59d"
+  },
+  "src/modules/seguridad/seguridad.service.ts": {
+    "mtime": 1796861183.4499032,
+    "seen": 1798499229.8137393,
+    "ast_hash": "591326200cd258b47b211085c3b566c2",
+    "semantic_hash": "591326200cd258b47b211085c3b566c2"
+  },
+  "src/modules/seguridad/servicios/asignaciones.service.spec.ts": {
+    "mtime": 1796861183.44997,
+    "seen": 1798499229.8137405,
+    "ast_hash": "c17773a822f9b0e7b4573bc83a8b2624",
+    "semantic_hash": "c17773a822f9b0e7b4573bc83a8b2624"
+  },
+  "src/modules/seguridad/servicios/asignaciones.service.ts": {
+    "mtime": 1796861183.4500198,
+    "seen": 1798499229.8137422,
+    "ast_hash": "24b9e08b5dd55d005f78ffe1e2ba3e19",
+    "semantic_hash": "24b9e08b5dd55d005f78ffe1e2ba3e19"
+  },
+  "src/modules/seguridad/servicios/control-intentos.service.spec.ts": {
+    "mtime": 1796666850.066735,
+    "seen": 1798499229.8137434,
+    "ast_hash": "87d2f7f84fa8ab2c2f626184591b1218",
+    "semantic_hash": "87d2f7f84fa8ab2c2f626184591b1218"
+  },
+  "src/modules/seguridad/servicios/control-intentos.service.ts": {
+    "mtime": 1796666850.066786,
+    "seen": 1798499229.8137445,
+    "ast_hash": "f93aa0f5e04de594943b5c9d71326b65",
+    "semantic_hash": "f93aa0f5e04de594943b5c9d71326b65"
+  },
+  "src/modules/seguridad/servicios/correo.service.ts": {
+    "mtime": 1796666850.0668795,
+    "seen": 1798499229.813746,
+    "ast_hash": "07afb3a6ef86cac9047974ce5840d4bd",
+    "semantic_hash": "07afb3a6ef86cac9047974ce5840d4bd"
+  },
+  "src/modules/seguridad/servicios/gestion-recuperacion.service.ts": {
+    "mtime": 1796666850.0669591,
+    "seen": 1798499229.8137474,
+    "ast_hash": "803996b3f8d764e6ffc98a11a71101ba",
+    "semantic_hash": "803996b3f8d764e6ffc98a11a71101ba"
+  },
+  "src/modules/seguridad/servicios/gestion-verificacion-correo.service.ts": {
+    "mtime": 1796666850.067087,
+    "seen": 1798499229.813749,
+    "ast_hash": "42cfafc5663c0d364de659443bf25a8f",
+    "semantic_hash": "42cfafc5663c0d364de659443bf25a8f"
+  },
+  "src/modules/seguridad/servicios/identificacion-login.service.ts": {
+    "mtime": 1796666850.067087,
+    "seen": 1798499229.8137503,
+    "ast_hash": "68a73f788af85acd480474539550190c",
+    "semantic_hash": "68a73f788af85acd480474539550190c"
+  },
+  "src/modules/seguridad/servicios/identificadores-intentos.spec.ts": {
+    "mtime": 1796666850.0671744,
+    "seen": 1798499229.8137517,
+    "ast_hash": "3c10c3b22ff4db121993ce21cb0f2bfd",
+    "semantic_hash": "3c10c3b22ff4db121993ce21cb0f2bfd"
+  },
+  "src/modules/seguridad/servicios/identificadores-intentos.ts": {
+    "mtime": 1796666850.0671744,
+    "seen": 1798499229.8137534,
+    "ast_hash": "1fe5658e6a7695787fc6f48ebf1261e6",
+    "semantic_hash": "1fe5658e6a7695787fc6f48ebf1261e6"
+  },
+  "src/modules/seguridad/servicios/limite-solicitudes-publicas.service.ts": {
+    "mtime": 1796666850.0672555,
+    "seen": 1798499229.8137546,
+    "ast_hash": "8b3992830028c3dac4022f6fc10d21ef",
+    "semantic_hash": "8b3992830028c3dac4022f6fc10d21ef"
+  },
+  "src/modules/seguridad/servicios/refresh-token.service.ts": {
+    "mtime": 1796666850.0672958,
+    "seen": 1798499229.8137562,
+    "ast_hash": "5d42a0a22045130262099a335dace3bb",
+    "semantic_hash": "5d42a0a22045130262099a335dace3bb"
+  },
+  "src/modules/seguridad/servicios/token-recuperacion.service.ts": {
+    "mtime": 1796666850.0672958,
+    "seen": 1798499229.8137572,
+    "ast_hash": "0a74912fa6a03c8ed196f8048d9d5975",
+    "semantic_hash": "0a74912fa6a03c8ed196f8048d9d5975"
+  },
+  "src/modules/seguridad/servicios/verificacion-correo.service.ts": {
+    "mtime": 1796666850.0672958,
+    "seen": 1798499229.8137586,
+    "ast_hash": "bfa265839c4749db5dffe17ca54d3e02",
+    "semantic_hash": "bfa265839c4749db5dffe17ca54d3e02"
+  },
+  "src/modules/seguridad/testing/integration-data-source.ts": {
+    "mtime": 1796666850.0674033,
+    "seen": 1798499229.81376,
+    "ast_hash": "30d20c2348d3ccfde2bc4db7ae230ba4",
+    "semantic_hash": "30d20c2348d3ccfde2bc4db7ae230ba4"
+  },
+  "src/modules/seguridad/testing/intentos-concurrencia-integracion.spec.ts": {
+    "mtime": 1796666850.0674472,
+    "seen": 1798499229.8137612,
+    "ast_hash": "ce871896f338646a20764116ba856d54",
+    "semantic_hash": "ce871896f338646a20764116ba856d54"
+  },
+  "src/modules/seguridad/testing/login-carrera.spec.ts": {
+    "mtime": 1796666850.0675297,
+    "seen": 1798499229.813763,
+    "ast_hash": "95840296c094b5921ab8b1a894f84755",
+    "semantic_hash": "95840296c094b5921ab8b1a894f84755"
+  },
+  "src/modules/seguridad/testing/login-http-limitador.spec.ts": {
+    "mtime": 1796862846.4970925,
+    "seen": 1798499229.813764,
+    "ast_hash": "1d67f37541e2455b47e55b1989d99b21",
+    "semantic_hash": "1d67f37541e2455b47e55b1989d99b21"
+  },
+  "src/modules/seguridad/testing/login-limitador.spec.ts": {
+    "mtime": 1796666850.0676556,
+    "seen": 1798499229.8137655,
+    "ast_hash": "a2fc4fc79f83f8c6067501ca07b5370f",
+    "semantic_hash": "a2fc4fc79f83f8c6067501ca07b5370f"
+  },
+  "src/modules/seguridad/testing/login-postgres-integracion.spec.ts": {
+    "mtime": 1796666850.0677261,
+    "seen": 1798499229.813767,
+    "ast_hash": "c52753f300d04bf13871ba45f412ec21",
+    "semantic_hash": "c52753f300d04bf13871ba45f412ec21"
+  },
+  "src/modules/seguridad/testing/refresh-token-integracion.spec.ts": {
+    "mtime": 1796666850.06778,
+    "seen": 1798499229.8137681,
+    "ast_hash": "467f9cf5b353dc5ae01dbc0126a2c077",
+    "semantic_hash": "467f9cf5b353dc5ae01dbc0126a2c077"
+  },
+  "src/modules/seguridad/testing/seguridad-http.spec.ts": {
+    "mtime": 1796862846.497253,
+    "seen": 1798499229.8137696,
+    "ast_hash": "cb241856823b35a5840d642c2817dde7",
+    "semantic_hash": "cb241856823b35a5840d642c2817dde7"
+  },
+  "src/database/README.md": {
+    "mtime": 1796666320.955747,
+    "seen": 1798499229.8137708,
+    "ast_hash": "b5c378ebf24f402bd8f553ad18474726",
+    "semantic_hash": "b5c378ebf24f402bd8f553ad18474726"
+  },
+  "src/modules/README.md": {
+    "mtime": 1796666320.955747,
+    "seen": 1798499229.813772,
+    "ast_hash": "f55a43389fd77b70bf4c7807f939ece0",
+    "semantic_hash": "f55a43389fd77b70bf4c7807f939ece0"
+  },
+  "src/modules/administracion/README.md": {
+    "mtime": 1796666320.955747,
+    "seen": 1798499229.8137734,
+    "ast_hash": "b6623a924a01ed829ae1d97f3d406522",
+    "semantic_hash": "b6623a924a01ed829ae1d97f3d406522"
+  },
+  "src/modules/albergue/README.md": {
+    "mtime": 1796666320.955747,
+    "seen": 1798499229.8137746,
+    "ast_hash": "e6c2f16ebb42244e92a551c7cef96f8b",
+    "semantic_hash": "e6c2f16ebb42244e92a551c7cef96f8b"
+  },
+  "src/modules/auditoria/README.md": {
+    "mtime": 1796666320.9577467,
+    "seen": 1798499229.813776,
+    "ast_hash": "0129a290bd252617085905e61dbe7e82",
+    "semantic_hash": "0129a290bd252617085905e61dbe7e82"
+  },
+  "src/modules/beneficiarias/README.md": {
+    "mtime": 1796861183.4379237,
+    "seen": 1798499229.8137774,
+    "ast_hash": "225da21a68efb1f3d712e28f0e22d606",
+    "semantic_hash": "225da21a68efb1f3d712e28f0e22d606"
+  },
+  "src/modules/documentos/README.md": {
+    "mtime": 1796666320.961747,
+    "seen": 1798499229.8137789,
+    "ast_hash": "350411175513455ad26aadaa80eab157",
+    "semantic_hash": "350411175513455ad26aadaa80eab157"
+  },
+  "src/modules/expedientes/README.md": {
+    "mtime": 1796666320.9627469,
+    "seen": 1798499229.8137803,
+    "ast_hash": "90498cb357e49e68678bc347637158d1",
+    "semantic_hash": "90498cb357e49e68678bc347637158d1"
+  },
+  "src/modules/ficha-inicial/README.md": {
+    "mtime": 1796861183.44071,
+    "seen": 1798499229.8137815,
+    "ast_hash": "7c6a323fd851bbb55e183742728227d0",
+    "semantic_hash": "7c6a323fd851bbb55e183742728227d0"
+  },
+  "src/modules/formularios/README.md": {
+    "mtime": 1796666320.971632,
+    "seen": 1798499229.813783,
+    "ast_hash": "2fb969166bb4eb215202bad248c53617",
+    "semantic_hash": "2fb969166bb4eb215202bad248c53617"
+  },
+  "src/modules/formularios/guarderia/README.md": {
+    "mtime": 1796862846.492926,
+    "seen": 1798499229.8137846,
+    "ast_hash": "e2f4cd476d4dc777e119f99bf6c40a7f",
+    "semantic_hash": "e2f4cd476d4dc777e119f99bf6c40a7f"
+  },
+  "src/modules/formularios/legal/README.md": {
+    "mtime": 1796666320.9721608,
+    "seen": 1798499229.8137858,
+    "ast_hash": "d83d248cc6c9d4cfc143f3a429a75998",
+    "semantic_hash": "d83d248cc6c9d4cfc143f3a429a75998"
+  },
+  "src/modules/formularios/medicina/README.md": {
+    "mtime": 1796862846.493476,
+    "seen": 1798499229.8137872,
+    "ast_hash": "40c74070a5976b8f671ce785980ee9e9",
+    "semantic_hash": "40c74070a5976b8f671ce785980ee9e9"
+  },
+  "src/modules/formularios/psicologia/README.md": {
+    "mtime": 1796666320.9739194,
+    "seen": 1798499229.8137884,
+    "ast_hash": "2e525aced5a8224ed2677620363ced1e",
+    "semantic_hash": "2e525aced5a8224ed2677620363ced1e"
+  },
+  "src/modules/formularios/social/README.md": {
+    "mtime": 1796666320.9754834,
+    "seen": 1798499229.8137898,
+    "ast_hash": "6eb666534b6209a946632e3a86adb286",
+    "semantic_hash": "6eb666534b6209a946632e3a86adb286"
+  },
+  "src/modules/ninos/README.md": {
+    "mtime": 1796666320.9759169,
+    "seen": 1798499229.8137918,
+    "ast_hash": "b775e5bd3917a293b2cb0352968a978f",
+    "semantic_hash": "b775e5bd3917a293b2cb0352968a978f"
+  },
+  "src/modules/reportes/README.md": {
+    "mtime": 1796666320.9759169,
+    "seen": 1798499229.8137932,
+    "ast_hash": "b26eabc3455962bd7ca2eaf27e4f6df9",
+    "semantic_hash": "b26eabc3455962bd7ca2eaf27e4f6df9"
+  },
+  "src/modules/seguridad/README.md": {
+    "mtime": 1796862846.4965732,
+    "seen": 1798499229.8137946,
+    "ast_hash": "d8b0345ee032d489042b0c9436dc584c",
+    "semantic_hash": "d8b0345ee032d489042b0c9436dc584c"
+  }
+}
