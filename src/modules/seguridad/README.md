@@ -77,7 +77,7 @@ Respuesta exitosa `200 OK` (ejemplo ilustrativo; los ID reales provienen de Post
 {
   "access_token": "<JWT>",
   "token_type": "Bearer",
-  "expires_in": 900,
+  "expires_in": 86400,
   "debe_cambiar_contrasena": false,
   "usuario": {
     "id_usuario": "38",
@@ -99,7 +99,7 @@ Los identificadores de PostgreSQL pueden serializarse como strings. El frontend 
 
 El servicio verifica cuenta activa, hash Argon2, empleado asociado y rol existente. Tras validar, genera un UUID de sesión, registra su vencimiento en `new_horizons.sesion_usuario` dentro de una transacción y firma un JWT cuyo payload incluye `sub`, `empleado_id` y `sid`. La respuesta **no** incluye hashes ni contraseñas.
 
-**Duración actual: 900 segundos (15 minutos).** La duración está configurada en `seguridad.module.ts` y también en `seguridad.service.ts` (token, registro SQL y `expires_in`). Si se modifica, hay que mantener sincronizados estos valores y probar vencimiento/revocación; no basta con cambiar un solo archivo.
+**Duración máxima: 86400 segundos (24 horas) desde el inicio de sesión.** El JWT de acceso y la sesión persistida vencen al mismo tiempo; las renovaciones no pueden superar ese límite absoluto. La duración no se extiende con la actividad y no representa detección de inactividad. Los tokens y sesiones emitidos antes del despliegue conservan sus vencimientos originales.
 
 Credenciales inválidas: `401 Unauthorized`, mensaje `Usuario o contraseña incorrectos`. Un empleado sin rol válido también se rechaza; no exponer distinciones sensibles innecesarias en la interfaz.
 
@@ -227,7 +227,7 @@ Las propuestas históricas de área Albergue y de creador de ficha inicial no se
 6. Si `debe_cambiar_contrasena` es `true`, mostrar exclusivamente el flujo de cambio obligatorio y logout.
 7. Si una petición devuelve `401`, invalidar el estado de autenticación y pedir nuevo login. Si devuelve `403`, mostrar acceso denegado o flujo de cambio obligatorio según el motivo.
 8. Al salir, llamar `POST /seguridad/logout` y eliminar el token del cliente, incluso si el servidor no está disponible para responder.
-9. No asumir renovación automática: **no hay refresh token documentado en esta entrega**. `expires_in = 900`.
+9. La API permite renovar el JWT mediante refresh token hasta el vencimiento absoluto de la sesión. El frontend actual no conserva ni usa ese refresh token; `expires_in` informa la duración restante del token de acceso.
 10. `login.usuario` tiene datos anidados de empleado/rol; `perfil.usuario` ofrece identidad plana. Implementar normalización explícita.
 
 Para aplicaciones web, evaluar con el equipo si usar cookies `HttpOnly` gestionadas por backend en lugar de persistir bearer tokens en almacenamiento del navegador. La presente API devuelve el bearer token en JSON.
@@ -257,7 +257,7 @@ La compilación (`pnpm run build`) y el arranque de NestJS ya se comprobaron dur
 - Operaciones de cuentas se auditan en `revision_registro` con responsable y motivo; no almacenar secretos.
 - `JwtAuthGuard` y `PermisosGuard` se registran como guards globales mediante `APP_GUARD` en `SeguridadModule`, que importa `DomainModule`. Las rutas públicas requieren `@Publico()`; las operaciones protegidas conservan sus permisos y controles de ámbito por recurso.
 - No considerar seguros en producción los recursos de Ficha Inicial o cualquier controlador que carezca de comprobación de ámbito a nivel de registro.
-- La duración de **8 horas** fue discutida como mejora futura, **no está implementada**; actualmente son **15 minutos** y no se dispone de renovación automática documentada.
+- La duración máxima de sesión es de 24 horas desde el login. No se detecta inactividad ni se extiende la sesión por actividad.
 - Verificación por correo, recuperación de contraseña, segundo factor y dispositivos confiables son **pendientes**.
 - Antes de publicar una rama común, revisar CORS, variables de entorno, datos de prueba, error handling, esquema de base de datos y entorno backend accesible para el frontend.
 

@@ -444,6 +444,31 @@
       "archivo": "058_acciones_ficha_inicial.sql",
       "sha256": "830800a7cd5c68e242c8a6b6e6655eafeb20caecb3e8af76345691b8e93589e0",
       "antecedentes": []
+    },
+    {
+      "archivo": "059_municipio_origen_departamento.sql",
+      "sha256": "88ff832429187633d983f4869198efd56eb4cf70d0a92b4fb3f317ab488aedc5",
+      "antecedentes": []
+    },
+    {
+      "archivo": "060_captura_identificacion_salud.sql",
+      "sha256": "f5ae0b60464a12fef46116e15437fb0259d8fe6ffaf2f1c2b3c54b63f5eea977",
+      "antecedentes": []
+    },
+    {
+      "archivo": "061_selecciones_multiples_ficha_inicial.sql",
+      "sha256": "ae542ce77304422ee6a6ad5a4226a6d6afd2208d2740a5e131a4c9ad6d173a94",
+      "antecedentes": []
+    },
+    {
+      "archivo": "062_acompanante_opcional_ficha_inicial.sql",
+      "sha256": "6bc1361cdd385519e4faaca4150202c13f302e13d7878d0c2320daba52987dfb",
+      "antecedentes": []
+    },
+    {
+      "archivo": "063_opciones_catalogo_parentesco.sql",
+      "sha256": "1bde1406b728ac038976d0d33aeb75be3adcbde332642c91e7a91607a02f06a8",
+      "antecedentes": []
     }
   ]
 }

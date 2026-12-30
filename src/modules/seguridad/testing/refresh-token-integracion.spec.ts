@@ -5,6 +5,7 @@ import { DataSource } from "typeorm";
 
 import { crearConexionIntegracion } from "./integration-data-source";
 import { SeguridadService } from "../seguridad.service";
+import { DURACION_SESION_SEGUNDOS } from "../session-policy";
 import { RefreshTokenService } from "../servicios/refresh-token.service";
 
 jest.mock("@nestjs/jwt", () => ({
@@ -69,7 +70,7 @@ describeIntegracion("Seguridad - Renovación de sesiones", () => {
       VALUES (
         $1::uuid,
         $2::bigint,
-        CURRENT_TIMESTAMP + INTERVAL '8 hours',
+        CURRENT_TIMESTAMP + INTERVAL '24 hours',
         $3
       )
       `,
@@ -93,7 +94,9 @@ describeIntegracion("Seguridad - Renovación de sesiones", () => {
     expect(primera.access_token).toBe("jwt-renovado-prueba");
     expect(primera.refresh_token).not.toBe(tokenInicial);
     expect(primera.expires_in).toBeGreaterThan(0);
-    expect(primera.expires_in).toBeLessThanOrEqual(900);
+    expect(primera.expires_in).toBeLessThanOrEqual(
+      DURACION_SESION_SEGUNDOS,
+    );
 
     // El token anterior ya no debe funcionar.
     await expect(servicio.renovarToken(tokenInicial)).rejects.toMatchObject({

@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
+  can: vi.fn(),
   professionalId: "3",
   getBeneficiary: vi.fn(),
   listBeneficiaryChildren: vi.fn(),
@@ -24,7 +25,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/modules/auth/AuthContext", () => ({
-  useAuth: () => ({ session: { user: { employeeId: apiMocks.professionalId } } }),
+  useAuth: () => ({ can: apiMocks.can, permissionsLoading: false, session: { user: { id: "4", employeeId: apiMocks.professionalId } } }),
 }));
 vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
   getBeneficiary: apiMocks.getBeneficiary,
@@ -86,6 +87,7 @@ describe("MedicineChildPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    apiMocks.can.mockReturnValue(true);
     apiMocks.getBeneficiary.mockResolvedValue({
       id: "7",
       nombre: "Beneficiaria de prueba",
@@ -143,6 +145,27 @@ describe("MedicineChildPage", () => {
     apiMocks.discardAreaForm.mockResolvedValue({
       data: { ...childForm, estado: "DESCARTADO", version: 3 },
     });
+  });
+
+  it("abre una ficha confirmada de Coordinación sin consultar el listado general de niñez", async () => {
+    apiMocks.can.mockImplementation(
+      (action, resource) => action === "consultar" &&
+        ["perfil_compartido", "fichas_area"].includes(resource),
+    );
+    const confirmed = { ...childForm, estado: "CONFIRMADO" };
+    apiMocks.listAreaForms.mockResolvedValue({
+      data: [confirmed],
+      page: { nextCursor: null, hasMore: false },
+    });
+    apiMocks.getAreaForm.mockResolvedValue({ data: confirmed });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Consultar" }));
+    expect(await screen.findByRole("heading", { name: "MEDICINA_NINEZ" })).toBeVisible();
+    expect(apiMocks.getAreaForm).toHaveBeenCalledWith(childForm.id, expect.any(AbortSignal));
+    expect(apiMocks.listBeneficiaryChildren).not.toHaveBeenCalled();
+    expect(apiMocks.listAreaFormTypes).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Guardar borrador" })).not.toBeInTheDocument();
   });
 
   it("lista únicamente medicina infantil e identifica al sujeto", async () => {

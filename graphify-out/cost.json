@@ -1,0 +1,13 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-28T23:07:09.821660+00:00",
+      "files": 318,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "semantic_token_usage_verified": false
+    }
+  ],
+  "total_input_tokens": 0,
+  "total_output_tokens": 0
+}

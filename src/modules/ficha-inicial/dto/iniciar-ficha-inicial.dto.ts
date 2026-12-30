@@ -44,8 +44,8 @@ export class IniciarFichaInicialDto {
   @IsOptional() @IsPgId() paisCuiId?: string;
   @IsOptional() @Matches(/^\d+$/) tipoAcompananteId?: string;
   @IsDefined() @IsPgId() paisOrigenId!: string;
-  @IsDefined() @IsPgId() departamentoOrigenId!: string;
-  @IsDefined() @IsPgId() municipioOrigenId!: string;
+  @IsOptional() @IsPgId() departamentoOrigenId?: string;
+  @IsOptional() @IsPgId() municipioOrigenId?: string;
   @IsOptional() @IsString() @Length(2, 100) lugar?: string;
   @IsDefined() @IsDateString({ strict: true }) @Matches(FECHA_CALENDARIO) fechaEntrevista!: string;
 }

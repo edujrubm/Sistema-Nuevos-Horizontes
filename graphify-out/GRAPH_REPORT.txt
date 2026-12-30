@@ -1,0 +1,468 @@
+# Graph Report - src  (2026-12-28)
+
+## Corpus Check
+- 318 files · ~83,156 words
+- Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 45 file(s) not represented in the graph (top: (none) 45)
+
+## Summary
+- 2016 nodes · 5499 edges · 117 communities (62 shown, 55 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 265 edges (avg confidence: 0.85)
+- Token cost: 0 input · 0 output
+
+## Community Hubs (Navigation)
+- Niñas y niños
+- Seguridad
+- Ficha Inicial
+- Medicina
+- Beneficiarias
+- Errores API
+- Trabajo Social
+- Ficha Inicial · Persistencia
+- Seguridad · Grupo 2
+- Formularios de área
+- Beneficiarias · Persistencia
+- Beneficiarias · Rutas
+- Formularios de área · Grupo 2
+- Documentos
+- Área Legal
+- Seguridad · Rutas
+- Ficha Inicial · Rutas
+- Guardería
+- Guardería · Validación
+- Guardería · Rutas
+- Albergue
+- Formularios de área · Grupo 3
+- Guardería · Persistencia
+- Ficha Inicial · Grupo 4
+- Reportes
+- Formularios de área · Persistencia
+- Reportes · Rutas
+- Infraestructura compartida
+- Documentos · Rutas
+- Ficha Inicial · Validación
+- Seguridad · Persistencia
+- Formularios de área · Rutas
+- Reportes · Persistencia
+- Catálogos
+- Guardería · Rutas
+- Guardería · Servicios
+- Área Legal · Servicios
+- Formularios de área · Servicios
+- Albergue · Servicios
+- Seguridad · Grupo 5
+- Ficha Inicial · Grupo 6
+- Infraestructura compartida · Grupo 2
+- Albergue · Validación
+- Ficha Inicial · Entidades
+- Trabajo Social · Rutas
+- Catálogos · Rutas
+- Documentos · Servicios
+- Trabajo Social · Persistencia
+- Seguridad · Servicios
+- Hoja evolutiva
+- Ficha Inicial · Entidades
+- Ficha Inicial · Persistencia
+- Reportes · Rutas
+- Seguridad · Servicios
+- Hoja evolutiva · Rutas
+- Ficha Inicial · Validación
+- Seguridad · Grupo 8
+- Documentos · Servicios
+- Ficha Inicial · Entidades
+- Albergue · Rutas
+- Albergue · Persistencia
+- Área Legal · Rutas
+- Seguridad · Pruebas
+- Ficha Inicial · Entidades
+- Trabajo Social · Documentación
+- Reportes · Grupo 5
+- Guardería · Persistencia
+- Ficha Inicial · Validación
+- Ficha Inicial · Entidades
+- Seguridad · Validación
+- Albergue · Validación
+- Documentos · Documentación
+- Ficha Inicial · Grupo 15
+- Ficha Inicial · Grupo 16
+- Área Legal · Validación
+- Formularios de área · Documentación
+- Formularios de área · Validación
+- Errores API · Grupo 2
+- Albergue · Validación
+- Ficha Inicial · Servicios
+- Ficha Inicial · Validación
+- Ficha Inicial · Entidades
+- Guardería · Persistencia
+- Guardería · Documentación
+- Área Legal · Validación
+- Formularios de área · Servicios
+- Utilidades y dependencias
+- Seguridad · Rutas
+- Albergue · Rutas
+- Guardería · Validación
+- Área Legal · Documentación
+- Formularios de área · Validación
+- Trabajo Social · Validación
+- Seguridad · Servicios
+- Documentos · Validación
+- Área Legal · Validación
+- Medicina · Documentación
+- Seguridad · Validación
+- Seguridad · Grupo 14
+- Guardería · Grupo 11
+- Administración
+- Auditoría
+- Expedientes
+- Psicología
+- Niñas y niños · Documentación
+- Reportes · Documentación
+
+## God Nodes (most connected - your core abstractions)
+1. `RequestAutenticado` - 75 edges
+2. `RequierePermiso()` - 62 edges
+3. `ListaDto` - 43 edges
+4. `SoloSesion()` - 40 edges
+5. `ErrorApi` - 36 edges
+6. `FormularioSharedRepository` - 36 edges
+7. `FormularioSharedService` - 31 edges
+8. `UsuarioAutenticado` - 27 edges
+9. `IsPgId()` - 26 edges
+10. `SeguridadController` - 26 edges
+
+## Surprising Connections (you probably didn't know these)
+- `ConsultaEstanciasDto` --inherits--> `ListaDto`  [EXTRACTED]
+  modules/albergue/dto/operacion.dto.ts → common/dto/pagina.dto.ts
+- `HistorialAlbergueDto` --inherits--> `ListaDto`  [EXTRACTED]
+  modules/albergue/dto/operacion.dto.ts → common/dto/pagina.dto.ts
+- `DocumentosListaDto` --inherits--> `ListaDto`  [EXTRACTED]
+  modules/documentos/documentos-lista.dto.ts → common/dto/pagina.dto.ts
+- `EvolucionListaDto` --inherits--> `ListaDto`  [EXTRACTED]
+  modules/evolucion/dto/entrada-evolutiva.dto.ts → common/dto/pagina.dto.ts
+- `GuardarResponsableGuarderiaDto` --inherits--> `TransicionDto`  [EXTRACTED]
+  modules/formularios/guarderia/dto/responsable-guarderia.dto.ts → common/dto/version.dto.ts
+
+## Import Cycles
+- None detected.
+
+## Communities (117 total, 55 thin omitted)
+
+### Community 0 - "Niñas y niños"
+Cohesion: 0.06
+Nodes (9): ActualizarNinoDto, CambiarEstadoNinoDto, CrearNinoDto, NinoEntity, NinosController, NinosModule, NinosService, respuesta() (+1 more)
+
+### Community 1 - "Seguridad"
+Cohesion: 0.09
+Nodes (10): Usuario, SeguridadController, SeguridadService, ControlIntentosService, ResultadoIntento, DatosCorreo, IdentificacionLoginService, LimiteSolicitudesPublicasService (+2 more)
+
+### Community 2 - "Ficha Inicial"
+Cohesion: 0.06
+Nodes (53): Capa de base de datos, Configuración compartida de TypeORM, Migraciones SQL para modificar el esquema, SQL parametrizado en repositorios y adaptadores, Albergue, AlbergueConsultasRepository, AlbergueRepository, AlbergueService (+45 more)
+
+### Community 3 - "Medicina"
+Cohesion: 0.08
+Nodes (13): ListarFichasMedicinaDto, MedicinaController, MedicinaModule, MedicinaService, RepositoryMock, CAMPOS_COMUNES, CAMPOS_POR_TIPO, MedicinaRepository (+5 more)
+
+### Community 4 - "Beneficiarias"
+Cohesion: 0.05
+Nodes (8): ActualizarBeneficiariaDto, IniciarFichaInicialDto, CrearBorradorFichaDto, CrearLugarOcupacionDto, AreaResidencialDto, CrearResidenciaDto, CategoriaResidencialEntity, PerfilBasicoFila
+
+### Community 5 - "Errores API"
+Cohesion: 0.06
+Nodes (23): AppModule, ApiExceptionFilter, CODIGOS_ANTERIORES, RespuestaHttpConCodigo, CATALOGO, CodigoError, RespuestaErrorPublico, clasificarError() (+15 more)
+
+### Community 6 - "Trabajo Social"
+Cohesion: 0.09
+Nodes (10): EntradaReciente, EvolucionLecturaModule, EvolucionLecturaService, FormularioAreaEntity, TipoFormularioEntity, ResumenSocialDto, FichaSocial, SocialRepository (+2 more)
+
+### Community 7 - "Ficha Inicial · Persistencia"
+Cohesion: 0.09
+Nodes (10): establecerActorAutenticado(), ActualizarSeccionDto, FichaInicialEntity, esPaginaFicha(), esSeccionFicha(), PAGINAS_FICHA, SECCIONES_FICHA, SECCIONES_REQUERIDAS_FICHA (+2 more)
+
+### Community 8 - "Seguridad · Grupo 2"
+Cohesion: 0.13
+Nodes (14): consultarAccesos(), crearDocumentoApi(), METODOS_HTTP, bootstrap(), PUBLICO_KEY, AmbitoRequerido, REQUIERE_AMBITO_KEY, PermisoRequerido (+6 more)
+
+### Community 9 - "Formularios de área"
+Cohesion: 0.11
+Nodes (22): CASO_REFERIDO_Y_ASIGNADO_SQL, ROLES_VIGENTES_CASO_SQL, ErrorApi, ErrorCampo, ContextoAuditoria, transformarClaves(), aCamelCase(), CAMPOS_EXAMEN_MENTAL (+14 more)
+
+### Community 10 - "Beneficiarias · Persistencia"
+Cohesion: 0.09
+Nodes (6): BeneficiariasService, perfilBasico(), presentarCui(), resumen(), BuscarCoincidenciasDto, BeneficiariasRepository
+
+### Community 11 - "Beneficiarias · Rutas"
+Cohesion: 0.09
+Nodes (3): BeneficiariasController, CambiarEstadoDto, ListarBeneficiariasDto
+
+### Community 12 - "Formularios de área · Grupo 2"
+Cohesion: 0.09
+Nodes (7): FormularioAdapter, ResultadoOperacionFormulario, FormularioAreaRow, ActualizarFormularioDto, CrearFormularioDto, ListarFormulariosDto, FilaSocial
+
+### Community 13 - "Documentos"
+Cohesion: 0.12
+Nodes (7): RegistroAreaModule, DocumentosModule, DocumentoArea, LIMITE_PDF_BYTES, CargaPdfRepository, DescargaAutorizacionRepository, DocumentosRepository
+
+### Community 14 - "Área Legal"
+Cohesion: 0.10
+Nodes (8): BeneficiariaEntity, ExpedienteEntity, FichaLegal, ReferenciaLegal, LegalModule, CambioReferencia, LegalFormType, validarReferenciaCompleta()
+
+### Community 15 - "Seguridad · Rutas"
+Cohesion: 0.15
+Nodes (3): PermitirCambioContrasenaPendiente(), Publico(), RequiereAmbito()
+
+### Community 17 - "Guardería"
+Cohesion: 0.11
+Nodes (10): EntradaEvolutivaLectura, EscolaridadGuarderia, EtniaGuarderia, FichaGuarderia, PadreNinoEntity, TipoVinculoPadre, FilaGuarderia, AreaFormularioEntity (+2 more)
+
+### Community 18 - "Guardería · Validación"
+Cohesion: 0.17
+Nodes (4): ListaDto, ParseBigIntIdPipe, GuarderiaResponsablesService, JwtAuthGuard
+
+### Community 19 - "Guardería · Rutas"
+Cohesion: 0.10
+Nodes (4): CrearPadreGuarderiaDto, EditarPadreGuarderiaDto, GuarderiaPadresController, GuarderiaPadresService
+
+### Community 20 - "Albergue"
+Cohesion: 0.11
+Nodes (6): AlbergueModule, ActivoAlbergue, EstanciaNino, EventoAlbergue, MovimientoAlbergue, MovimientoNino
+
+### Community 21 - "Formularios de área · Grupo 3"
+Cohesion: 0.10
+Nodes (8): FormulariosModule, GuarderiaModule, PsicologiaModule, FormularioAdapterRegistry, ValidarConfirmacion, FormularioExtensionesModule, FormularioSharedModule, SocialModule
+
+### Community 22 - "Guardería · Persistencia"
+Cohesion: 0.15
+Nodes (7): GuarderiaFormRepository, resultado(), validarDetalleGuarderia(), LegalFormRepository, result(), EstadosFormulario, PrepararAuditoriaFormulario
+
+### Community 23 - "Ficha Inicial · Grupo 4"
+Cohesion: 0.16
+Nodes (16): DocumentoIdentificacionEntity, DocumentosIdentificacionRepository, aliases, camposNarrativos, normalizarNarrativasFicha(), validarContenidoNarrativo(), guardarAgresor(), guardarReferencias() (+8 more)
+
+### Community 24 - "Reportes"
+Cohesion: 0.10
+Nodes (9): AdministracionModule, AuditoriaModule, BeneficiariasModule, CatalogosModule, EvolucionModule, ExpedientesModule, ReportesAdministracionGuard, ReportesModule (+1 more)
+
+### Community 25 - "Formularios de área · Persistencia"
+Cohesion: 0.15
+Nodes (3): admiteCaptura(), FormularioSharedRepository, aSnakeCase()
+
+### Community 26 - "Reportes · Rutas"
+Cohesion: 0.12
+Nodes (3): ListarReportePersonasDto, ReportesController, ReportesService
+
+### Community 27 - "Infraestructura compartida"
+Cohesion: 0.19
+Nodes (4): AmbitoLocalService, camel(), RegistroAreaRepository, EvolucionService
+
+### Community 29 - "Ficha Inicial · Validación"
+Cohesion: 0.10
+Nodes (5): DetalleErrorApiDto, ErrorApiDto, ConfirmarFichaDto, DescartarFichaDto, EJEMPLO_ALTA
+
+### Community 30 - "Seguridad · Persistencia"
+Cohesion: 0.12
+Nodes (3): AsignacionesController, UsuarioRolAsignacion, AsignacionesRolRepository
+
+### Community 32 - "Reportes · Persistencia"
+Cohesion: 0.15
+Nodes (9): exportarListado(), rangos, filas, CONSULTAR_REPORTE_ADMINISTRACION_SQL, CampoOtroReporteria, FilaListadoReporte, rangoEdadMingob(), ReportesRepository (+1 more)
+
+### Community 33 - "Catálogos"
+Cohesion: 0.16
+Nodes (4): CatalogosService, CatalogoPermitido, CATALOGOS_PERMITIDOS, CatalogosRepository
+
+### Community 35 - "Guardería · Servicios"
+Cohesion: 0.14
+Nodes (3): GuarderiaController, GuarderiaService, GuarderiaRepository
+
+### Community 37 - "Formularios de área · Servicios"
+Cohesion: 0.19
+Nodes (3): FormularioSharedService, presentar(), TipoCampoFormulario
+
+### Community 39 - "Seguridad · Grupo 5"
+Cohesion: 0.12
+Nodes (3): LoginDto, generarIdentificadorIntento(), TipoIdentificadorIntento
+
+### Community 40 - "Ficha Inicial · Grupo 6"
+Cohesion: 0.15
+Nodes (5): CAMPOS, guardarSeccionesCatalogadas(), LISTAS, Secciones, GuarderiaResponsable
+
+### Community 42 - "Albergue · Validación"
+Cohesion: 0.23
+Nodes (4): ConsultaEstanciasDto, EgresoDto, HistorialAlbergueDto, EstadoAlbergue
+
+### Community 43 - "Ficha Inicial · Entidades"
+Cohesion: 0.17
+Nodes (13): DetalleSeleccion, ObjetoFicha, ObjetoOtro, OpcionFicha, RiesgoFicha, RiesgoOtro, SeleccionFicha, TipoObjeto (+5 more)
+
+### Community 45 - "Catálogos · Rutas"
+Cohesion: 0.19
+Nodes (3): CatalogosController, FiltroDepartamentoDto, FiltroPaisDto
+
+### Community 47 - "Trabajo Social · Persistencia"
+Cohesion: 0.26
+Nodes (3): resultado(), SocialFormRepository, validarDetalleSocial()
+
+### Community 48 - "Seguridad · Servicios"
+Cohesion: 0.15
+Nodes (3): RestablecerContrasenaDto, GestionRecuperacionService, TokenRecuperacionService
+
+### Community 49 - "Hoja evolutiva"
+Cohesion: 0.22
+Nodes (4): TransicionDto, CorregirEntradaDto, CrearEntradaDto, EvolucionListaDto
+
+### Community 50 - "Ficha Inicial · Entidades"
+Cohesion: 0.29
+Nodes (11): AgresionAtencion, AgresionFicha, AgresorFichaPerfil, OrigenReferenciaFicha, PersonaAgresora, ReferenciaExternaFicha, ReferenciaFicha, ReferenciaFichaDatos (+3 more)
+
+### Community 51 - "Ficha Inicial · Persistencia"
+Cohesion: 0.21
+Nodes (10): FichaSeccionEntity, leerAgresoresReferencias(), leerCategoriasFicha(), obtenerFichaInicial(), mezclar(), sinNulos(), leerMotivosConsulta(), leerRelacionesSociales() (+2 more)
+
+### Community 52 - "Reportes · Rutas"
+Cohesion: 0.15
+Nodes (4): ActualizarEtiquetaOtroDto, FormatoListado, Excel, Pdf
+
+### Community 53 - "Seguridad · Servicios"
+Cohesion: 0.19
+Nodes (3): CorreoService, GestionVerificacionCorreoService, VerificacionCorreoService
+
+### Community 57 - "Seguridad · Grupo 8"
+Cohesion: 0.18
+Nodes (4): PERMITIR_CAMBIO_CONTRASENA_PENDIENTE, Empleado, Rol, Controlador
+
+### Community 59 - "Ficha Inicial · Entidades"
+Cohesion: 0.23
+Nodes (9): DuracionAgresionFicha, EscolaridadFicha, EstadoCivilFicha, EtniaFicha, OcupacionFicha, OpcionDemografica, campos, guardarRiesgoFicha() (+1 more)
+
+### Community 63 - "Seguridad · Pruebas"
+Cohesion: 0.24
+Nodes (4): RequierePermiso(), ControladorPrueba, ControladorPublico, ControladorSinGuardLocal
+
+### Community 65 - "Trabajo Social · Documentación"
+Cohesion: 0.18
+Nodes (11): Cliente React de Guardería, Cliente React de Legal, Cliente React de Trabajo Social, Consultas de resumen y fichas de Trabajo Social, Escritura SOCIAL en motor compartido, Ficha social, borradores y auditoría por versión, Firma en papel y adjunto PDF, Lectura pública de Evolución (+3 more)
+
+### Community 66 - "Reportes · Grupo 5"
+Cohesion: 0.25
+Nodes (4): ConsultarReporteAdministracionDto, fecha(), PeriodoReporte, resolverPeriodo()
+
+### Community 67 - "Guardería · Persistencia"
+Cohesion: 0.29
+Nodes (4): auditedTransaction(), codigoTecnico(), falloConexion(), GuarderiaPadresRepository
+
+### Community 69 - "Ficha Inicial · Entidades"
+Cohesion: 0.33
+Nodes (8): AcompananteInicial, CatalogoSocial, DiscapacidadFoto, ParentescoAcompanante, RelacionSocial, SocioeconomicaFicha, TipoDiscapacidadFicha, TipoSocioeconomicaFicha
+
+### Community 72 - "Documentos · Documentación"
+Cohesion: 0.28
+Nodes (9): Almacenamiento privado con límite 20 MiB, Archivo histórico de metadatos en migración 024, CargaPdfService, Contrato Postman y pruebas HTTP de Documentos, Documentos unificados, DocumentosService, Estados documentales VIGENTE y ANULADO, Repositorios de persistencia documental (+1 more)
+
+### Community 73 - "Ficha Inicial · Grupo 15"
+Cohesion: 0.31
+Nodes (8): PaginaFicha, CAMPOS_REQUERIDOS, ErrorCampoReporteria, erroresCondicionales(), HijoReporteria, SeccionesFicha, tieneValor(), validarCamposReporteriaPagina()
+
+### Community 74 - "Ficha Inicial · Grupo 16"
+Cohesion: 0.39
+Nodes (6): CAMPOS_OTROS_FICHA, ErrorValorOtro, esCampoOtroFicha(), normalizarTextoOtro(), prepararCamposOtros(), ValorOtroFicha
+
+### Community 76 - "Formularios de área · Documentación"
+Cohesion: 0.31
+Nodes (9): Actualización de borrador con versión y motivo, Cabecera formulario_area y detalles tipados, Catálogo de tipos y estados de formulario, Confirmación de formulario de área con control de versión, Consulta de cabecera, detalle y examen mental, Creación transaccional de formulario de área, Descarte lógico con versión y motivo, FORM_STATE_CATALOG_NOT_CONFIGURED (+1 more)
+
+### Community 78 - "Errores API · Grupo 2"
+Cohesion: 0.39
+Nodes (5): DetalleErrorPublico, ErrorPublicoException, crearExcepcionValidacion(), detalles(), MENSAJES
+
+### Community 82 - "Ficha Inicial · Entidades"
+Cohesion: 0.39
+Nodes (5): EstadoMigratorioFicha, FotoCategoriaFicha, FotoIdentificacionFicha, IdiomaFicha, categorias
+
+### Community 84 - "Guardería · Documentación"
+Cohesion: 0.29
+Nodes (8): Adaptador de fichas de Guardería, Coordinación de Guardería y puedeInscribir D-24, Endpoints propios de hijos, fichas, responsables y padres, Entidad padre_nino, Ficha GUARDERIA confirmada identifica inscripción, Guardería, Integración desechable de Guardería, Responsables y recogida autorizada
+
+### Community 87 - "Utilidades y dependencias"
+Cohesion: 0.32
+Nodes (8): Adaptador ORM de Legal, Compatibilidad histórica de Trabajo Social, Guardería y Evolución, Contratos explícitos entre módulos, Controladores, servicios y DTOs como convención, Convención de módulos, DomainModule, FormulariosModule, Inventario de rutas en controladores
+
+### Community 91 - "Área Legal · Documentación"
+Cohesion: 0.33
+Nodes (7): Adjuntos PDF de Legal, Confirmación y corrección de referencias con historial, Endpoint de confirmación de referencia legal, Fichas y referencias de beneficiaria, Integración desechable de Legal, Legal, LegalController, LegalService y repositorios ORM
+
+### Community 97 - "Medicina · Documentación"
+Cohesion: 0.47
+Nodes (6): Autorización por expediente y área D-25, Identidad histórica desde v_identidad_formulario y consulta_medica, Listados históricos paginados de fichas médicas, Medicina, Rutas de Medicina para beneficiarias e hijos, Variantes MEDICINA_ADOLESCENTE, MEDICINA_MUJER y MEDICINA_NINEZ
+
+## Knowledge Gaps
+- **42 isolated node(s):** `Excel`, `Pdf`, `Controladores, servicios y DTOs como convención`, `Contratos explícitos entre módulos`, `Compatibilidad histórica de Trabajo Social, Guardería y Evolución` (+37 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 661 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **55 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+
+## Suggested Questions
+_Questions this graph is uniquely positioned to answer:_
+
+- **Why does `RequestAutenticado` connect `Formularios de área · Rutas` to `Niñas y niños`, `Seguridad`, `Seguridad · Grupo 2`, `Beneficiarias · Rutas`, `Seguridad · Rutas`, `Ficha Inicial · Rutas`, `Guardería · Validación`, `Guardería · Rutas`, `Reportes`, `Documentos · Rutas`, `Ficha Inicial · Validación`, `Seguridad · Persistencia`, `Guardería · Rutas`, `Guardería · Servicios`, `Albergue · Validación`, `Trabajo Social · Rutas`, `Reportes · Rutas`, `Albergue · Rutas`, `Área Legal · Rutas`, `Seguridad · Servicios`, `Seguridad · Grupo 14`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **What connects `Excel`, `Pdf`, `Controladores, servicios y DTOs como convención` to the rest of the system?**
+  _42 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Niñas y niños` be split into smaller, more focused modules?**
+  _Cohesion score 0.05775638652350981 - nodes in this community are weakly interconnected._
+- **Why does `RequierePermiso()` connect `Seguridad · Pruebas` to `Niñas y niños`, `Seguridad · Grupo 2`, `Beneficiarias · Rutas`, `Seguridad · Rutas`, `Ficha Inicial · Rutas`, `Guardería · Validación`, `Guardería · Rutas`, `Reportes · Rutas`, `Ficha Inicial · Validación`, `Seguridad · Persistencia`, `Formularios de área · Rutas`, `Catálogos`, `Área Legal · Servicios`, `Albergue · Validación`, `Catálogos · Rutas`, `Reportes · Rutas`, `Albergue · Rutas`, `Albergue · Rutas`, `Área Legal · Rutas`, `Seguridad · Servicios`?**
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Should `Seguridad` be split into smaller, more focused modules?**
+  _Cohesion score 0.0903954802259887 - nodes in this community are weakly interconnected._
+- **Why does `ActualizarFormularioDto` connect `Formularios de área · Grupo 2` to `Seguridad · Grupo 2`, `Formularios de área`, `Guardería`, `Guardería · Persistencia`, `Formularios de área · Persistencia`, `Formularios de área · Rutas`, `Formularios de área · Servicios`, `Infraestructura compartida · Grupo 2`, `Trabajo Social · Persistencia`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Should `Ficha Inicial` be split into smaller, more focused modules?**
+  _Cohesion score 0.059506531204644414 - nodes in this community are weakly interconnected._
+
+## Integridad de extracción
+
+[graphify] MultiDiGraph edge-collapse diagnostic
+input: <in-memory>
+input_stage: provided JSON (normal graph.json is post-build)
+effective_directed: <direct-call>
+nodes: 1997
+unverified_code_nodes: 0
+raw_edges: 6241
+valid_candidate_edges: 5807
+missing_endpoint_edges: 0
+dangling_endpoint_edges: 0
+external_reference_edges: 434
+self_loop_edges: 4
+exact_duplicate_edges: 0
+directed_unique_endpoint_pairs: 5068
+directed_same_endpoint_collapsed_edges: 739
+undirected_unique_endpoint_pairs: 5068
+undirected_same_endpoint_collapsed_edges: 739
+same_endpoint_group_count: 228
+relation_variant_groups: 49
+source_file_variant_groups: 0
+source_location_variant_groups: 181
+context_variant_groups: 3
+post_build_graph_type: Graph
+post_build_edges: 5499
+producer_suppression_sites: 15
+producer_suppression_examples:
+  - L2123 seen_ids arity=unknown
+  - L2821 seen_ids arity=unknown
+  - L2823 seen_doc_refs arity=unknown
+  - L3454 seen_ids arity=unknown
+  - L3601 seen_ids arity=unknown
+  - L6226 seen_keys arity=unknown
+  - L6412 seen_keys arity=unknown
+  - L6551 seen_bases arity=3
+examples:
+  - modules_beneficiarias_entities_beneficiaria_entity_beneficiariaentity -> modules_beneficiarias_entities_beneficiaria_entity_ts_column edges=22 relations=['references'] locations=['L101', 'L104', 'L107', 'L11', 'L13', 'L20', 'L27', 'L35', 'L38', 'L41', 'L44', 'L52', 'L60', 'L72', 'L75', 'L78', 'L81', 'L84', 'L87', 'L90', 'L93', 'L98'] contexts=['decorator']
+  - modules_beneficiarias_dto_crear_beneficiaria_dto_iniciarfichainicialdto -> modules_beneficiarias_dto_crear_beneficiaria_dto_ts_isoptional edges=20 relations=['references'] locations=['L24', 'L29', 'L33', 'L37', 'L41', 'L45', 'L49', 'L53', 'L57', 'L58', 'L59', 'L60', 'L61', 'L62', 'L63', 'L64', 'L65', 'L66', 'L68', 'L74'] contexts=['decorator']
+  - modules_formularios_legal_dto_ficha_legal_dto_fichalegaldetalledto -> modules_formularios_legal_dto_ficha_legal_dto_ts_isoptional edges=20 relations=['references'] locations=['L12', 'L13', 'L15', 'L16', 'L17', 'L18', 'L22', 'L24', 'L26', 'L27', 'L28', 'L30', 'L32', 'L33', 'L34', 'L36', 'L37', 'L38', 'L39', 'L40'] contexts=['decorator']
+  - modules_formularios_legal_entities_ficha_legal_entity_fichalegal -> modules_formularios_legal_entities_ficha_legal_entity_ts_column edges=20 relations=['references'] locations=['L11', 'L13', 'L15', 'L17', 'L19', 'L21', 'L23', 'L25', 'L27', 'L29', 'L31', 'L33', 'L35', 'L37', 'L39', 'L41', 'L43', 'L45', 'L7', 'L9'] contexts=['decorator']
+  - modules_documentos_entities_documento_area_entity_documentoarea -> modules_documentos_entities_documento_area_entity_ts_column edges=18 relations=['references'] locations=['L11', 'L12', 'L13', 'L14', 'L15', 'L16', 'L17', 'L18', 'L19', 'L21', 'L22', 'L24', 'L25', 'L26', 'L27', 'L28', 'L29', 'L30'] contexts=['decorator']
+note: normal graph.json is post-build; raw producer loss must be measured earlier.
+
+
+Graphify-out se escribió en el árbol de trabajo. Revise git status antes de compartir o confirmar estos artefactos.
+
+Extracción estructural sin LLM. El proveedor de agentes no expuso un conteo de tokens para la extracción semántica. Los ceros no son una medición de ese costo.

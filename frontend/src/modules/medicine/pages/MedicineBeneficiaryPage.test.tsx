@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiMocks = vi.hoisted(() => ({
   professionalId: "3",
+  can: vi.fn(),
   getBeneficiary: vi.fn(),
   listAreaForms: vi.fn(),
   listAreaFormTypes: vi.fn(),
@@ -23,7 +24,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/modules/auth/AuthContext", () => ({
-  useAuth: () => ({ session: { user: { employeeId: apiMocks.professionalId } } }),
+  useAuth: () => ({ can: apiMocks.can, permissionsLoading: false, session: { user: { id: "4", employeeId: apiMocks.professionalId } } }),
 }));
 vi.mock("@/modules/beneficiaries/api/beneficiaries-api", () => ({
   getBeneficiary: apiMocks.getBeneficiary,
@@ -83,6 +84,7 @@ describe("MedicineBeneficiaryPage", () => {
   });
 
   beforeEach(() => {
+    apiMocks.can.mockReturnValue(true);
     vi.clearAllMocks();
     apiMocks.getBeneficiary.mockResolvedValue({
       id: "7",
@@ -145,6 +147,14 @@ describe("MedicineBeneficiaryPage", () => {
     apiMocks.discardAreaForm.mockResolvedValue({
       data: { ...areaForm, estado: "DESCARTADO", version: 3 },
     });
+  });
+
+  it("oculta Nueva ficha y Descartar para una cuenta de solo consulta", async () => {
+    apiMocks.can.mockImplementation((action) => action === "consultar");
+    renderPage();
+    await screen.findByText("Fichas del área");
+    expect(screen.queryByRole("button", { name: "Nueva ficha" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Descartar/ })).not.toBeInTheDocument();
   });
 
   it("lista por el área médica, abre y guarda un borrador", async () => {

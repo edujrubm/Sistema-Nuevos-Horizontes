@@ -53,7 +53,7 @@ export class FichaInicialController {
   @ApiOperation({
     summary:
       "Inicia una ficha: crea beneficiaria, expediente y borrador en una sola transacción",
-    description: "Envía fechas en formato AAAA-MM-DD. Los identificadores del ejemplo corresponden al catálogo de laboratorio de Guatemala y Quetzaltenango. Consulta el país, el departamento y el municipio de tu ambiente en /api/v1/catalogos. Omite tipoAcompananteId, que corresponde al contrato retirado.",
+    description: "Envía fechas en formato AAAA-MM-DD. Consulta los identificadores vigentes en /api/v1/catalogos. Para un origen en Guatemala envía país, departamento y municipio. Para un origen extranjero envía solo el país. Omite tipoAcompananteId, que corresponde al contrato retirado.",
   })
   @ApiBody({
     type: IniciarFichaInicialDto,
@@ -87,27 +87,27 @@ export class FichaInicialController {
   @Get("fichas-iniciales")
   @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({
-    summary: "Lista borradores propios y las fichas iniciales firmadas por la cuenta de Secretaría",
+    summary: "Lista los borradores propios y las fichas iniciales firmadas por la cuenta autenticada",
   })
   listar(@Query() filtro: ListarFichasDto, @Req() request: RequestAutenticado) {
-    const usuario = request.usuario!;
-    return this.service.listar(
-      filtro,
-      usuario.id_usuario,
-      usuario.tipo_rol === "secretaria",
-    );
+    return this.service.listar(filtro, request.usuario!.id_usuario);
   }
 
   @Get("fichas-iniciales/:id")
   @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({ summary: "Consulta cabecera y secciones de una ficha" })
   consultar(@Param("id", ParseBigIntIdPipe) id: string, @Req() request: RequestAutenticado) {
-    const usuario = request.usuario!;
-    return this.service.consultar(
-      id,
-      usuario.id_usuario,
-      usuario.tipo_rol === "secretaria",
-    );
+    return this.service.consultar(id, request.usuario!.id_usuario);
+  }
+
+  @Get("beneficiarias/:id/ficha-inicial/resumen")
+  @RequierePermiso("crear", "ficha_inicial")
+  @ApiOperation({ summary: "Consulta el resumen de la Ficha Inicial propia del expediente" })
+  consultarResumenPorBeneficiaria(
+    @Param("id", ParseBigIntIdPipe) id: string,
+    @Req() request: RequestAutenticado,
+  ) {
+    return this.service.consultarResumenPorBeneficiaria(id, request.usuario!.id_usuario);
   }
 
   @Get("beneficiarias/:id/ficha-inicial/narrativas")

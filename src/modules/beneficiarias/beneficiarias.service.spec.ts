@@ -5,6 +5,7 @@ import { BeneficiariasRepository } from "./repositories/beneficiarias.repository
 
 describe("BeneficiariasService - inicio de ficha", () => {
   const repository = {
+    esPaisGuatemala: jest.fn(),
     validarReferencias: jest.fn(),
     crear: jest.fn(),
   };
@@ -48,6 +49,16 @@ describe("BeneficiariasService - inicio de ficha", () => {
     expect(repository.crear).not.toHaveBeenCalled();
   });
 
+  it("sigue exigiendo departamento y municipio al iniciar con origen en Guatemala", async () => {
+    repository.esPaisGuatemala.mockResolvedValueOnce(true);
+    await expect(service.crear({ nombre: "Registro sintético", paisOrigenId: "1", fichaInicial: {} }, "38"))
+      .rejects.toMatchObject({ codigo: "DATOS_INVALIDOS", erroresPublicos: [
+        expect.objectContaining({ campo: "departamentoOrigenId" }),
+        expect.objectContaining({ campo: "municipioOrigenId" }),
+      ] });
+    expect(repository.crear).not.toHaveBeenCalled();
+  });
+
   it("rechaza una sección inicial vacía", async () => {
     await expect(
       service.crear({
@@ -70,6 +81,8 @@ describe("BeneficiariasService - inicio de ficha", () => {
     ).rejects.toMatchObject({
       status: 409,
       codigo: "REGISTRO_DUPLICADO",
+      mensajePublico: "El DPI/CUI ingresado ya está registrado.",
+      erroresPublicos: [expect.objectContaining({ campo: "cui" })],
     });
   });
 });

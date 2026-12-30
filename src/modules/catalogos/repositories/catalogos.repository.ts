@@ -1,11 +1,22 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
-type CatalogoPermitido = { tabla: string; id: string; etiqueta: string };
+type CatalogoPermitido = { tabla: string; id: string; etiqueta: string; soloActivos?: boolean };
 
 export const CATALOGOS_PERMITIDOS: Record<string, CatalogoPermitido> = {
   etnias: { tabla: "etnia", id: "etnia_id", etiqueta: "nombre" },
   parentescos: { tabla: "parentesco", id: "parentesco_id", etiqueta: "nombre" },
+  "parentescos-acompanante": {
+    tabla: "parentesco_acompanante",
+    id: "codigo",
+    etiqueta: "nombre",
+  },
+  "relaciones-agresor": {
+    tabla: "relacion_agresor",
+    id: "relacion_agresor_id",
+    etiqueta: "nombre",
+    soloActivos: true,
+  },
   ocupaciones: { tabla: "ocupacion", id: "ocupacion_id", etiqueta: "nombre" },
   "estados-civiles": {
     tabla: "estado_civil",
@@ -67,6 +78,7 @@ export class CatalogosRepository {
     return this.dataSource.query<Array<{ id: string; nombre: string | null }>>(
       `SELECT ${definicion.id}::text AS id, ${definicion.etiqueta} AS nombre
        FROM new_horizons.${definicion.tabla}
+       ${definicion.soloActivos ? "WHERE activo" : ""}
        ORDER BY ${definicion.etiqueta} NULLS LAST, ${definicion.id}`,
     );
   }

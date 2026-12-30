@@ -73,6 +73,11 @@ describe("Social: páginas propias", () => {
   });
 
   it("la navegación de Social no muestra acciones de ficha inicial", () => {
+    const useAuth = auth.useAuth;
+    vi.spyOn(auth, "useAuth").mockImplementation(() => ({
+      ...useAuth(),
+      can: (action, resource) => action === "consultar" && resource === "fichas_sociales",
+    }));
     const router = createMemoryRouter(
       [
         {

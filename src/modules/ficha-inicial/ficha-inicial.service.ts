@@ -64,15 +64,13 @@ export class FichaInicialService {
           },
         ],
       );
-    // La captura actual admite una opción de catálogo; no modifica el historial.
+    // Los campos de selección múltiple se validan en su propio repositorio.
     const camposCatalogo = new Set([
       "seleccion",
       "factores",
       "vinculosAgresores",
       "tiposDiscapacidad",
       "situacionSocioeconomica",
-      "referenciasInternas",
-      "externas",
       "etniaDeclarada",
       "ocupacionDeclarada",
       "estadoCivilDeclarado",
@@ -88,6 +86,7 @@ export class FichaInicialService {
           .filter(
             ([campo, valor]) =>
               camposCatalogo.has(campo) &&
+              !(campo === "seleccion" && (seccion === "tipos-violencia" || seccion === "objetos-agresion")) &&
               Array.isArray(valor) &&
               valor.length > 1,
           )
@@ -103,6 +102,25 @@ export class FichaInicialService {
         "Revisa las selecciones señaladas.",
         multiples,
       );
+    const telefonosPorSeccion: Record<string, readonly string[]> = {
+      residencia: ["telefonoCasa", "telefonoCelular", "telefonoPersonaEnlace", "celularPersonaEnlace"],
+      "datos-generales": ["telefonoTrabajoOEstudio"],
+      agresores: ["telefono"],
+    };
+    const telefonosInvalidos = Object.entries(telefonosPorSeccion).flatMap(
+      ([seccion, campos]) => campos
+        .filter((campo) => {
+          const valor = secciones[seccion]?.[campo];
+          return valor != null && valor !== "" &&
+            (typeof valor !== "string" || !/^\d{8}$/.test(valor));
+        })
+        .map((campo) => ({
+          campo: `${seccion}.${campo}`,
+          mensaje: "El teléfono debe contener exactamente 8 dígitos.",
+        })),
+    );
+    if (telefonosInvalidos.length)
+      throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Revisa los teléfonos.", telefonosInvalidos);
     const resultado = prepararCamposOtros(secciones);
     if (resultado.errores.length)
       throw new ErrorPublicoException(
@@ -142,15 +160,8 @@ export class FichaInicialService {
     return this.beneficiarias.crear(admision, actorId);
   }
 
-  async listar(
-    filtro: ListarFichasDto,
-    actorId: string,
-    incluirConfirmadasPropias = false,
-  ) {
-    if (
-      filtro.estado === "DESCARTADA" ||
-      (filtro.estado === "CONFIRMADA" && !incluirConfirmadasPropias)
-    ) {
+  async listar(filtro: ListarFichasDto, actorId: string) {
+    if (filtro.estado === "DESCARTADA") {
       throw new ForbiddenException(
         "No tienes permiso para listar fichas iniciales en ese estado.",
       );
@@ -167,12 +178,8 @@ export class FichaInicialService {
     };
   }
 
-  async consultar(id: string, actorId: string, incluirConfirmadasPropias = false) {
-    const resultado = await this.repository.obtener(
-      id,
-      actorId,
-      incluirConfirmadasPropias,
-    );
+  async consultar(id: string, actorId: string) {
+    const resultado = await this.repository.obtener(id, actorId);
     if (!resultado) throw new NotFoundException("Ficha inicial no encontrada.");
     return {
       data: {
@@ -181,6 +188,11 @@ export class FichaInicialService {
         hijos: resultado.hijos,
       },
     };
+  }
+
+  async consultarResumenPorBeneficiaria(beneficiariaId: string, actorId: string) {
+    const ficha = await this.repository.buscarResumenPorBeneficiaria(beneficiariaId, actorId);
+    return { data: ficha };
   }
 
   async consultarNarrativas(beneficiariaId: string, actorId: string) {

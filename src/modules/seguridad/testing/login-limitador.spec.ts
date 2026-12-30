@@ -10,6 +10,7 @@ import { Empleado } from "../entities/empleado.entity";
 import { Rol } from "../entities/rol.entity";
 import { Usuario } from "../entities/usuario.entity";
 import { SeguridadService } from "../seguridad.service";
+import { DURACION_SESION_SEGUNDOS } from "../session-policy";
 import { ControlIntentosService } from "../servicios/control-intentos.service";
 import { IdentificacionLoginService } from "../servicios/identificacion-login.service";
 
@@ -162,12 +163,26 @@ describe("Seguridad - Login protegido", () => {
     );
 
     expect(resultado.access_token).toBe("jwt-de-prueba");
+    expect(resultado.expires_in).toBe(DURACION_SESION_SEGUNDOS);
 
     expect(control.limpiarIntentos).not.toHaveBeenCalled();
 
     expect(control.reservarIntento).toHaveBeenCalledTimes(1);
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(manager.query).toHaveBeenCalledTimes(1);
+    expect(manager.query.mock.calls[0][0]).toContain(
+      "CURRENT_TIMESTAMP + ($3 * INTERVAL '1 second')",
+    );
+    expect(manager.query.mock.calls[0][1]).toEqual([
+      expect.any(String),
+      "900001",
+      DURACION_SESION_SEGUNDOS,
+      "b".repeat(64),
+    ]);
     expect(jwt.signAsync).toHaveBeenCalledTimes(1);
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({ expiresIn: DURACION_SESION_SEGUNDOS }),
+    );
   });
 });

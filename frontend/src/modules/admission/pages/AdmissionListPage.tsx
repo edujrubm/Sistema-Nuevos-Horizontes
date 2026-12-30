@@ -50,7 +50,10 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
     onSuccess: async () => {
       setSelectedDraft(undefined);
       setDiscardReason("");
-      await queryClient.invalidateQueries({ queryKey: ["admissions", status] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admissions", status] }),
+        queryClient.invalidateQueries({ queryKey: ["admission-summary"] }),
+      ]);
     },
   });
   const discardError =
@@ -110,6 +113,8 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
             <thead>
               <tr>
                 <th>Correlativo</th>
+                <th>Nombre</th>
+                {!isDraft && <th>Documento de identificación</th>}
                 <th>Fecha</th>
                 <th>Lugar</th>
                 <th>Última actualización</th>
@@ -120,10 +125,16 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
             <tbody>
               {records.map((record) => {
                 const discardOpen = selectedDraft?.id === record.id;
+                const documento = record.documentoIdentificacion;
+                const etiquetaDocumento = documento?.tipo === "DPI_CUI"
+                  ? "DPI/CUI"
+                  : documento?.tipo === "PASAPORTE" ? "Pasaporte" : "Otro documento";
                 return (
                   <Fragment key={record.id}>
                     <tr>
                       <td>{record.correlativo ?? `Ficha #${record.id}`}</td>
+                      <td>{record.nombreBeneficiaria ?? "No registrado"}</td>
+                      {!isDraft && <td>{documento ? `${etiquetaDocumento} ${documento.numero}` : "—"}</td>}
                       <td>{formatDate(record.fecha)}</td>
                       <td>{record.lugar ?? "No registrado"}</td>
                       <td>{formatDate(record.actualizadoEn)}</td>
@@ -158,7 +169,7 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
                     </tr>
                     {discardOpen ? (
                       <tr>
-                        <td colSpan={6}>
+                        <td colSpan={isDraft ? 7 : 6}>
                           <div className="area-form-confirmation destructive area-form-list-discard">
                             <h3>Descartar borrador</h3>
                             <p>

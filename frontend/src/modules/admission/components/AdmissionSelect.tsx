@@ -16,6 +16,7 @@ interface AdmissionSelectProps {
   placeholder?: string | null;
   required?: boolean;
   invalid?: boolean;
+  otherInSelect?: boolean;
 }
 
 const otherLabels = new Set([
@@ -25,6 +26,7 @@ const otherLabels = new Set([
   "otras",
   "otra discapacidad",
   "otra situación",
+  "otra relación",
 ]);
 
 export function AdmissionSelect({
@@ -38,9 +40,10 @@ export function AdmissionSelect({
   placeholder = "Seleccionar",
   required,
   invalid,
+  otherInSelect,
 }: AdmissionSelectProps) {
   // Mantiene el valor original del catálogo, incluso cuando la opción usa un ID.
-  const other = options.find(({ label }) =>
+  const other = otherInSelect ? undefined : options.find(({ label }) =>
     otherLabels.has(label.trim().toLocaleLowerCase("es-GT")),
   );
   const otherSelected = other !== undefined && value === other.value;

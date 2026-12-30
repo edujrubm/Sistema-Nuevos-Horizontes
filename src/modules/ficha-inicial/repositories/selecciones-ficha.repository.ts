@@ -1,4 +1,4 @@
-import { EntityManager } from "typeorm";
+import { EntityManager, In } from "typeorm";
 import { ErrorPublicoException } from "../../../common/errors/error-publico.exception";
 import {
   ViolenciaFicha,
@@ -48,40 +48,43 @@ export async function guardarSeleccionesFicha(
     const seleccion = contenido[config.campo];
     if (
       !Array.isArray(seleccion) ||
-      seleccion.length > 1 ||
+      (seccion === "situaciones-riesgo" && seleccion.length > 1) ||
       seleccion.some((valor) => typeof valor !== "string")
     )
       throw new ErrorPublicoException(
         400,
         "DATOS_INVALIDOS",
-        "Selecciona una sola opción de catálogo válida.",
+        "Revisa las opciones del catálogo.",
       );
     const catalogo = manager.getRepository(config.catalogo);
-    const opcion = seleccion.length
-      ? await catalogo.findOne({ where: { nombre: seleccion[0] } })
-      : null;
-    if (seleccion.length && !opcion)
+    const nombres = [...new Set(seleccion)] as string[];
+    const opciones = nombres.length
+      ? await catalogo.find({ where: { nombre: In(nombres) } })
+      : [];
+    if (opciones.length !== nombres.length)
       throw new ErrorPublicoException(
-        400,
-        "DATOS_INVALIDOS",
-        "La opción no existe en el catálogo.",
+        400, "DATOS_INVALIDOS", "La opción no existe en el catálogo.",
+        [{ campo: `${seccion}.${config.campo}`, mensaje: "Selecciona una opción del catálogo." }],
       );
+    const ids = new Set(opciones.map(({ id }) => id));
+    const otro = opciones.find(({ esOtro }) => esOtro);
     const repository = manager.getRepository(config.relacion);
     const actuales = await repository.find({ where: { fichaId } });
     for (const actual of actuales) {
-      const activo = actual.opcionId === opcion?.id;
+      const activo = ids.has(actual.opcionId);
       if (actual.activo !== activo) {
         actual.activo = activo;
         await repository.save(actual);
       }
     }
-    if (opcion && !actuales.some((actual) => actual.opcionId === opcion.id))
-      await repository.save(
-        repository.create({ fichaId, opcionId: opcion.id, activo: true }),
-      );
+    for (const opcion of opciones)
+      if (!actuales.some((actual) => actual.opcionId === opcion.id))
+        await repository.save(
+          repository.create({ fichaId, opcionId: opcion.id, activo: true }),
+        );
     const descripcion = contenido[config.campoDetalle];
     if (
-      opcion?.esOtro &&
+      otro &&
       (typeof descripcion !== "string" || !descripcion.trim())
     )
       throw new ErrorPublicoException(
@@ -89,7 +92,7 @@ export async function guardarSeleccionesFicha(
         "DATOS_INVALIDOS",
         "Especifica el detalle de la categoría Otra.",
       );
-    if (descripcion !== undefined && !opcion?.esOtro)
+    if (descripcion !== undefined && !otro)
       throw new ErrorPublicoException(
         400,
         "DATOS_INVALIDOS",
@@ -101,11 +104,11 @@ export async function guardarSeleccionesFicha(
       previo.activo = false;
       await detalles.save(previo);
     }
-    if (opcion?.esOtro)
+    if (otro)
       await detalles.save(
         detalles.create({
           fichaId,
-          opcionId: opcion.id,
+          opcionId: otro.id,
           descripcion: (descripcion as string).trim(),
           activo: true,
         }),

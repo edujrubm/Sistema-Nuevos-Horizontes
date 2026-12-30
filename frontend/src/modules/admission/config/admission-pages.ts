@@ -1,3 +1,5 @@
+export const NO_EXTERNAL_REFERENCE = "Ninguna";
+
 export interface AdmissionField {
   name: string;
   label: string;
@@ -10,8 +12,10 @@ export interface AdmissionField {
     | "time"
     | "tel"
     | "number"
+    | "checkbox"
     | "select"
-    | "singleChoice";
+    | "singleChoice"
+    | "multipleChoice";
   hint?: string;
   options?: Array<{ value: string; label: string }>;
   catalog?:
@@ -22,12 +26,16 @@ export interface AdmissionField {
     | "etnias"
     | "ocupaciones"
     | "niveles-estudio"
-    | "estados-estudio";
+    | "estados-estudio"
+    | "parentescos"
+    | "parentescos-acompanante"
+    | "relaciones-agresor";
   inputMode?: "numeric";
   maxLength?: number;
   fullWidth?: boolean;
   collapseWhenHidden?: boolean;
-  showWhen?: { field: string; equals?: string; includes?: string };
+  otherInSelect?: boolean;
+  showWhen?: { field: string; equals?: string; includes?: string; excludes?: string };
 }
 
 export interface AdmissionSectionDefinition {
@@ -60,6 +68,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "sexoDeclarado",
             label: "Sexo",
             type: "select",
+            otherInSelect: true,
             required: true,
             options: [
               { value: "F", label: "Femenino" },
@@ -109,16 +118,31 @@ export const admissionPages: AdmissionPageDefinition[] = [
             ].map((label) => ({ value: label, label })),
             hint: "Registra la situación migratoria declarada por la usuaria.",
           },
-          { name: "lugarNacimiento", label: "Lugar de nacimiento" },
           {
             name: "nacionalidadDeclarada",
             label: "Nacionalidad declarada",
             required: true,
           },
-          { name: "personaAcompanante", label: "Persona acompañante" },
+          { name: "tieneAcompanante", label: "Hay una persona acompañante", type: "checkbox" },
+          {
+            name: "personaAcompanante", label: "Persona acompañante",
+            showWhen: { field: "tieneAcompanante", equals: "true" },
+            collapseWhenHidden: true,
+          },
           {
             name: "parentescoAcompanante",
             label: "Parentesco de la persona acompañante",
+            type: "select",
+            catalog: "parentescos-acompanante",
+            showWhen: { field: "tieneAcompanante", equals: "true" },
+            collapseWhenHidden: true,
+          },
+          {
+            name: "otroParentescoAcompanante",
+            label: "Especificar otro parentesco",
+            required: true,
+            showWhen: { field: "parentescoAcompanante", equals: "Otro" },
+            collapseWhenHidden: true,
           },
           {
             name: "cuiAcompanante",
@@ -126,6 +150,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
             inputMode: "numeric",
             maxLength: 13,
             hint: "Si se registra un DPI/CUI, debe contener 13 dígitos.",
+            showWhen: { field: "tieneAcompanante", equals: "true" },
+            collapseWhenHidden: true,
           },
           {
             name: "observacionesIdentificacion",
@@ -181,10 +207,20 @@ export const admissionPages: AdmissionPageDefinition[] = [
             label: "Dirección alternativa",
             type: "textarea",
           },
+          { name: "tienePersonaEnlace", label: "Hay una persona enlace", type: "checkbox" },
           { name: "personaEnlace", label: "Nombre de persona enlace" },
           {
             name: "relacionPersonaEnlace",
             label: "Relación con persona enlace",
+            type: "select",
+            catalog: "parentescos",
+          },
+          {
+            name: "otraRelacionPersonaEnlace",
+            label: "Especificar otra relación",
+            required: true,
+            showWhen: { field: "relacionPersonaEnlace", equals: "Otro" },
+            collapseWhenHidden: true,
           },
           {
             name: "telefonoPersonaEnlace",
@@ -231,24 +267,15 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "estadoCivilDeclarado",
             label: "Estado civil",
             type: "select",
+            catalog: "estados-civiles",
             required: true,
-            options: [
-              "Casada",
-              "Divorciada",
-              "Separada",
-              "Soltera",
-              "Unida",
-              "Viuda",
-            ].map((label) => ({ value: label, label })),
           },
           {
             name: "etniaDeclarada",
             label: "Etnia",
             type: "select",
+            catalog: "etnias",
             required: true,
-            options: ["Mestiza", "Maya", "Garífuna", "Xinca", "Otra"].map(
-              (label) => ({ value: label, label }),
-            ),
           },
           {
             name: "otraEtnia",
@@ -260,45 +287,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "ocupacionDeclarada",
             label: "Ocupación",
             type: "select",
+            catalog: "ocupaciones",
             required: true,
-            options: [
-              "Trabajo de casa no remunerado",
-              "Comerciante",
-              "Trabajo de casa particular",
-              "Supervisora",
-              "Mesera",
-              "Vendedora",
-              "Cocinera",
-              "Niñera",
-              "Tortillera",
-              "Bordadora",
-              "Tejedora",
-              "Inspectora de microbús",
-              "Comadrona",
-              "Conserje",
-              "Agricultora",
-              "Dependiente de mostrador",
-              "Costurera o modista",
-              "Misionera",
-              "Estilista",
-              "MTS",
-              "Agente PNC",
-              "Estudiante",
-              "Maestra",
-              "Perita contadora",
-              "Médica",
-              "Administradora de empresas",
-              "Secretaria oficinista",
-              "Enfermera",
-              "Licenciada",
-              "Licenciada en trabajo social",
-              "Ingeniera agrónoma",
-              "Asesora de ventas",
-              "Psicóloga",
-              "Profesional con maestría",
-              "Procuradora jurídica",
-              "Otra",
-            ].map((label) => ({ value: label, label })),
           },
           {
             name: "otraOcupacion",
@@ -359,19 +349,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "nivelEscolaridadDeclarado",
             label: "Nivel de escolaridad alcanzado",
             type: "select",
+            catalog: "niveles-estudio",
             required: true,
-            options: [
-              "Sin escolaridad",
-              "Primaria incompleta",
-              "Primaria completa",
-              "Secundaria incompleta",
-              "Secundaria completa",
-              "Diversificado incompleto",
-              "Diversificado completo",
-              "Universidad incompleta",
-              "Universidad completa",
-              "Otros",
-            ].map((label) => ({ value: label, label })),
           },
           {
             name: "otroNivelEscolaridad",
@@ -387,6 +366,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
         fields: [
           {
             name: "enGestacion",
+            required: true,
             label: "Condición de gestación o lactancia",
             type: "select",
             options: [
@@ -397,6 +377,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           },
           {
             name: "tiposDiscapacidad",
+            required: true,
             label: "Discapacidad",
             type: "singleChoice",
             options: [
@@ -418,6 +399,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           },
           {
             name: "enfermedadPermanente",
+            required: true,
             label: "¿Tiene una enfermedad permanente?",
             type: "select",
             options: [
@@ -465,6 +447,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
             options: [
               { value: "DPI_CUI", label: "DPI/CUI" },
               { value: "PASAPORTE", label: "Pasaporte" },
+              { value: "SIN_DOCUMENTO", label: "Sin documento" },
               { value: "OTRO", label: "Otro" },
             ],
           },
@@ -475,6 +458,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
           },
           {
             name: "cuiPasaporte",
+            showWhen: { field: "tipoDocumento", excludes: "SIN_DOCUMENTO" },
+            collapseWhenHidden: true,
             label: "Número de documento",
             maxLength: 20,
             hint: "Para DPI/CUI se requieren exactamente 13 dígitos.",
@@ -502,7 +487,16 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "relacionParentesco",
             label: "Relación o parentesco",
+            type: "select",
+            catalog: "relaciones-agresor",
             required: true,
+          },
+          {
+            name: "otraRelacionParentesco",
+            label: "Especificar otra relación",
+            required: true,
+            showWhen: { field: "relacionParentesco", equals: "Otra relación" },
+            collapseWhenHidden: true,
           },
         ],
       },
@@ -536,7 +530,15 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Tentativa de femicidio",
               "Femicidio",
               "Divorcio",
+              "Otro",
             ].map((label) => ({ value: label, label })),
+          },
+          {
+            name: "otroMotivo",
+            label: "Especificar otro motivo de consulta",
+            required: true,
+            showWhen: { field: "seleccion", includes: "Otro" },
+            collapseWhenHidden: true,
           },
           {
             name: "relato",
@@ -552,7 +554,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "seleccion",
             label: "Tipo de violencia",
-            type: "singleChoice",
+            type: "multipleChoice",
             required: true,
             options: [
               "Física",
@@ -585,7 +587,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "seleccion",
             label: "Objeto o medio de agresión",
-            type: "singleChoice",
+            type: "multipleChoice",
             options: [
               "Manos",
               "Pies",
@@ -600,6 +602,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "otra",
             label: "Especificar otra",
+            required: true,
             showWhen: { field: "seleccion", includes: "Otra" },
           },
         ],
@@ -734,19 +737,19 @@ export const admissionPages: AdmissionPageDefinition[] = [
         title: "Origen y derivaciones",
         fields: [
           {
-            name: "origen",
+            name: "origenes",
             label: "Institución o medio que refirió",
-            type: "select",
+            type: "multipleChoice",
             required: true,
             options: [
               "Juzgado de la Niñez",
               "Juzgado de paz",
               "Juzgado de Familia",
-              "Juzgados de femicidio",
-              "Otros juzgados",
+              "Juzgados de femicidios",
+              "Otros Juzgados",
               "Oficina del MP",
-              "Oficina de Atención a la Víctima",
-              "Ministerio de Trabajo",
+              "Oficina de Atención a la víctima",
+              "Ministerio de trabajo",
               "PNC",
               "PGN",
               "Centro de Salud",
@@ -761,31 +764,38 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "APROFAM",
               "ASCAN",
               "AMUTED",
-              "RENAP",
+              "Renap",
               "Instituto de Ciencias Penales Guatemalteco",
               "Amistades",
               "Familiares",
               "Sobreviviente",
-              "Grupos de mujeres",
+              "Grupos de Mujeres",
               "Consejo Nacional de Adopciones",
               "Otras ONG",
               "Medios de comunicación",
               "Instituto de la Víctima",
+              "Otro",
             ].map((label) => ({ value: label, label })),
+          },
+          {
+            name: "otroOrigen",
+            label: "Especificar otra institución o medio",
+            required: true,
+            showWhen: { field: "origenes", includes: "Otro" },
+            collapseWhenHidden: true,
           },
           {
             name: "referenciasInternas",
             label: "Referencia interna",
-            type: "singleChoice",
+            type: "multipleChoice",
             options: [
-              "Psicología",
-              "Trabajo Social",
-              "Área Médica",
-              "Área Legal",
-              "Albergue",
-              "Guardería",
-            ].map((label) => ({ value: label, label })),
-            hint: "Selecciona la referencia interna vigente.",
+              { value: "Área Psicológica", label: "Psicología" },
+              { value: "Área Social", label: "Trabajo Social" },
+              { value: "Área Médica", label: "Área Médica" },
+              { value: "Área Legal", label: "Área Legal" },
+              { value: "Albergue", label: "Albergue" },
+              { value: "Guardería", label: "Guardería" },
+            ],
           },
         ],
       },
@@ -833,7 +843,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "externas",
             label: "Referencia externa",
-            type: "singleChoice",
+            type: "multipleChoice",
             options: [
               "Juzgado de familia",
               "Juzgado de paz",
@@ -852,14 +862,22 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "RENAP",
               "PDH",
               "Juzgado de niñez y adolescencia",
-              "Ninguna",
+              NO_EXTERNAL_REFERENCE,
               "GGM",
               "Consulado de México",
               "INACIF",
               "Centro educativo",
               "CAIMUS",
               "DMM",
+              "Otra",
             ].map((label) => ({ value: label, label })),
+          },
+          {
+            name: "otraExterna",
+            label: "Especificar otra referencia externa",
+            required: true,
+            showWhen: { field: "externas", includes: "Otra" },
+            collapseWhenHidden: true,
           },
         ],
       },

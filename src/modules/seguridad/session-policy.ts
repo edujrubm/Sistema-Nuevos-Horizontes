@@ -1,0 +1,1 @@
+export const DURACION_SESION_SEGUNDOS = 24 * 60 * 60;

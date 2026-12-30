@@ -33,6 +33,14 @@ it("envía el país de nacionalidad independientemente del país de origen", asy
   );
 
   await screen.findAllByRole("option", { name: "Honduras" });
+  const issueCountry = screen.getByLabelText(/País de emisión del DPI\/CUI/);
+  await waitFor(() => expect(issueCountry).toHaveValue("1"));
+  const todayInGuatemala = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Guatemala",
+  }).format(new Date());
+  expect(screen.getByLabelText(/Fecha de atención/)).toHaveValue(
+    todayInGuatemala,
+  );
   const change = (label: RegExp, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   change(/Nombre completo/, "Persona sintética");
@@ -40,6 +48,10 @@ it("envía el país de nacionalidad independientemente del país de origen", asy
   const documentType = screen.getByRole("combobox", {
     name: /^Tipo de documento/,
   });
+  fireEvent.change(documentType, { target: { value: "PASAPORTE" } });
+  fireEvent.change(issueCountry, { target: { value: "" } });
+  fireEvent.change(documentType, { target: { value: "DPI_CUI" } });
+  await waitFor(() => expect(issueCountry).toHaveValue("1"));
   expect(
     screen.queryByRole("option", { name: "Otro" }),
   ).not.toBeInTheDocument();
@@ -113,4 +125,33 @@ it("busca coincidencias por nombre o DPI/CUI sin poner el documento en la URL", 
       cui: "1234567890123",
     }),
   );
+  fireEvent.change(searchInput, { target: { value: "12345678901234" } });
+  expect(searchInput).toHaveValue("123 4567-890123");
+  expect(searchBeneficiaryMatches).toHaveBeenCalledTimes(2);
+});
+
+it("envía el alta con pasaporte y origen extranjero sin departamento ni municipio", async () => {
+  startAdmission.mockClear();
+  startAdmission.mockResolvedValue({ data: { fichaInicial: { id: "1" } } });
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><StartAdmissionPage /></MemoryRouter></QueryClientProvider>);
+
+  await screen.findAllByRole("option", { name: "Honduras" });
+  const change = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  change(/Nombre completo/, "Persona sintética");
+  change(/^Tipo de documento/, "PASAPORTE");
+  change(/Número o identificador/, "PAS-SINTETICO");
+  change(/País de emisión del DPI\/CUI o pasaporte/, "2");
+  change(/Fecha de nacimiento/, "1990-01-02");
+  change(/País de nacionalidad/, "2");
+  change(/País de origen/, "2");
+  expect(screen.getByLabelText(/Departamento de origen/)).toBeDisabled();
+  expect(screen.getByLabelText(/Municipio de origen/)).toBeDisabled();
+  expect(screen.getAllByText("N/A")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" }));
+
+  await waitFor(() => expect(startAdmission).toHaveBeenCalledWith(expect.objectContaining({
+    tipoDocumento: "PASAPORTE", paisCuiId: "2", paisOrigenId: "2",
+  })));
+  expect(startAdmission.mock.lastCall?.[0]).not.toHaveProperty("departamentoOrigenId");
+  expect(startAdmission.mock.lastCall?.[0]).not.toHaveProperty("municipioOrigenId");
 });

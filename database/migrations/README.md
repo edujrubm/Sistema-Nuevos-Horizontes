@@ -2,7 +2,19 @@
 
 La API no aplica scripts al arrancar: synchronize y migrationsRun permanecen
 desactivados. El esquema base institucional aprobado se prepara por separado;
-las migraciones incrementales de este directorio van de 003 a 057.
+las migraciones incrementales de este directorio van de 003 a 063.
+
+La 063 incorpora «Madre» e «Hija/o» al catálogo general de parentesco sin duplicar opciones existentes. Persona enlace consume ese catálogo y conserva la casilla «Otro».
+
+La 062 permite retirar el acompañante del borrador conservando su auditoría. La fila vacía se trata como ausencia al confirmar y en los avisos de DPI.
+
+La 061 conserva varios orígenes de referencia y añade el detalle «Otro» al motivo de consulta. Las fichas históricas conservan el origen registrado en la cabecera.
+
+La 060 permite declarar «Sin documento» en la fotografía de la persona agresora y guardar las declaraciones «Ninguna» en discapacidad y «Otro» en relación con la persona enlace. Conserva los valores históricos.
+
+La 059 aplica D-34: permite municipios de origen de cualquier departamento de
+Guatemala y conserva la validación de que país, departamento y municipio
+pertenezcan a la misma jerarquía geográfica.
 
 La 057 aplica D-23: carga los cuatro períodos de agresión aprobados cuando faltan,
 sin modificar opciones ni referencias existentes. El manifiesto reconoce los

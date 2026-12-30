@@ -17,6 +17,7 @@ export interface AdmissionRecord {
   estado: "BORRADOR" | "CONFIRMADA" | "DESCARTADA";
   version: number;
   actualizadoEn: string;
+  sinReferenciaExterna?: boolean | null;
   secciones: AdmissionSection[];
   hijos: ChildDraft[];
 }
@@ -45,8 +46,8 @@ export interface StartAdmissionInput {
   tipoAcompananteId?: string;
   nacionalidadPaisId: string;
   paisOrigenId: string;
-  departamentoOrigenId: string;
-  municipioOrigenId: string;
+  departamentoOrigenId?: string;
+  municipioOrigenId?: string;
   lugar?: string;
   fechaEntrevista: string;
 }
@@ -61,6 +62,8 @@ interface AdmissionResponse {
 
 export interface AdmissionListItem {
   id: string;
+  nombreBeneficiaria?: string;
+  documentoIdentificacion?: { tipo: "DPI_CUI" | "PASAPORTE" | "OTRO"; numero: string } | null;
   correlativo: string | null;
   lugar: string | null;
   fecha: string | null;
@@ -94,6 +97,12 @@ export function startAdmission(input: StartAdmissionInput) {
 
 export function getAdmission(id: string, signal?: AbortSignal) {
   return apiRequest<AdmissionResponse>(`/fichas-iniciales/${id}`, { signal });
+}
+
+export function getAdmissionSummary(beneficiaryId: string, signal?: AbortSignal) {
+  return apiRequest<{
+    data: Pick<AdmissionRecord, "id" | "estado" | "correlativo" | "fecha" | "lugar"> | null;
+  }>(`/beneficiarias/${beneficiaryId}/ficha-inicial/resumen`, { signal });
 }
 
 export function listAdmissions(

@@ -81,6 +81,11 @@ describe("Legal: formularios y rutas propias", () => {
   });
 
   it("presenta navegación de Legal sin opciones de admisión", () => {
+    const useAuth = auth.useAuth;
+    vi.spyOn(auth, "useAuth").mockImplementation(() => ({
+      ...useAuth(),
+      can: (action, resource) => action === "consultar" && resource === "fichas_legales",
+    }));
     const router = createMemoryRouter(
       [
         {

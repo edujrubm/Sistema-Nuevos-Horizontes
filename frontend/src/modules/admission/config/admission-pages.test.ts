@@ -40,33 +40,27 @@ describe("admissionPages", () => {
     );
   });
 
-  it("usa las opciones declaradas del formulario para datos generales", () => {
+  it("usa los catálogos institucionales para los datos generales", () => {
     const fields = admissionPages
       .find((page) => page.key === "datos-salud")
       ?.sections.find((section) => section.key === "datos-generales")?.fields;
 
-    expect(
-      fields
-        ?.find((field) => field.name === "estadoCivilDeclarado")
-        ?.options?.map((item) => item.value),
-    ).toEqual([
-      "Casada",
-      "Divorciada",
-      "Separada",
-      "Soltera",
-      "Unida",
-      "Viuda",
-    ]);
+    expect(fields?.find((field) => field.name === "estadoCivilDeclarado")?.catalog)
+      .toBe("estados-civiles");
+    expect(fields?.find((field) => field.name === "etniaDeclarada")?.catalog)
+      .toBe("etnias");
     expect(
       fields?.find((field) => field.name === "ocupacionDeclarada")?.type,
     ).toBe("select");
+    expect(fields?.find((field) => field.name === "ocupacionDeclarada")?.catalog)
+      .toBe("ocupaciones");
     expect(
       fields?.find((field) => field.name === "situacionSocioeconomica")?.type,
     ).toBe("singleChoice");
     expect(
       fields?.find((field) => field.name === "nivelEscolaridadDeclarado")
-        ?.options,
-    ).toHaveLength(10);
+        ?.catalog,
+    ).toBe("niveles-estudio");
   });
 
   it("incluye los nuevos datos de atención, salud y referencia interna", () => {
@@ -86,6 +80,9 @@ describe("admissionPages", () => {
         expect.objectContaining({ name: "estadoMigratorio" }),
       ]),
     );
+    expect(
+      identification?.some((field) => field.name === "lugarNacimiento"),
+    ).toBe(false);
     expect(
       identification?.find((field) => field.name === "idiomaAtencion")?.options,
     ).toHaveLength(22);
@@ -119,7 +116,7 @@ describe("admissionPages", () => {
       violence?.sections
         .find((section) => section.key === "motivo-consulta")
         ?.fields.find((field) => field.name === "seleccion")?.options,
-    ).toHaveLength(13);
+    ).toHaveLength(14);
     expect(
       violence?.sections
         .find((section) => section.key === "tipos-violencia")
@@ -164,30 +161,23 @@ describe("admissionPages", () => {
         "agresores.relacionParentesco",
         "motivo-consulta.seleccion",
         "tipos-violencia.seleccion",
-        "referencias.origen",
+        "referencias.origenes",
       ]),
     );
   });
 
-  it("usa una sola opción para cada selección catalogada", () => {
-    const groups = admissionPages.flatMap((page) =>
-      page.sections.flatMap((section) =>
-        section.fields.filter((field) =>
-          [
-            "situacionSocioeconomica",
-            "tiposDiscapacidad",
-            "seleccion",
-            "factores",
-            "vinculosAgresores",
-            "referenciasInternas",
-            "externas",
-          ].includes(field.name),
-        ),
-      ),
-    );
-
-    expect(groups.length).toBeGreaterThan(0);
-    expect(groups.every((field) => field.type === "singleChoice")).toBe(true);
+  it("habilita selecciones múltiples solo en los campos aprobados", () => {
+    const fields = admissionPages.flatMap((page) => page.sections.flatMap((section) =>
+      section.fields.filter((field) => field.type === "multipleChoice")
+        .map(({ name }) => `${section.key}.${name}`),
+    ));
+    expect(fields).toEqual([
+      "tipos-violencia.seleccion",
+      "objetos-agresion.seleccion",
+      "referencias.origenes",
+      "referencias.referenciasInternas",
+      "apoyo-recibido.externas",
+    ]);
   });
 
   it("usa los cuatro campos residenciales separados", () => {

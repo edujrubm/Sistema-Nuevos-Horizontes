@@ -16,12 +16,12 @@ export interface StoredAuthSession {
   };
 }
 
-export function readAuthSession(): StoredAuthSession | null {
+export function readStoredAuthSession(): StoredAuthSession | null {
   try {
     const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as StoredAuthSession;
-    if (!value.accessToken || value.expiresAt <= Date.now()) {
+    if (!value?.accessToken || !Number.isFinite(value.expiresAt)) {
       clearAuthSession();
       return null;
     }
@@ -30,6 +30,22 @@ export function readAuthSession(): StoredAuthSession | null {
     clearAuthSession();
     return null;
   }
+}
+
+export function expireAuthSession(accessToken: string) {
+  // Comparar la credencial almacenada aunque ya haya caducado localmente.
+  if (readStoredAuthSession()?.accessToken !== accessToken) return;
+  clearAuthSession();
+  window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+}
+
+export function readAuthSession(): StoredAuthSession | null {
+  const session = readStoredAuthSession();
+  if (session && session.expiresAt <= Date.now()) {
+    expireAuthSession(session.accessToken);
+    return null;
+  }
+  return session;
 }
 
 export function writeAuthSession(session: StoredAuthSession) {

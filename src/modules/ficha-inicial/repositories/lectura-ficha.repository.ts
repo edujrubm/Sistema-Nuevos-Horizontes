@@ -13,7 +13,10 @@ import { leerSeleccionesFicha } from "./selecciones-ficha.repository";
 export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
   const ficha = await dataSource
     .getRepository(FichaInicialEntity)
-    .findOne({ where: { id, tipo: "INICIAL" } });
+    .createQueryBuilder("ficha")
+    .addSelect("ficha.sinReferenciaExterna")
+    .where({ id, tipo: "INICIAL" })
+    .getOne();
   if (!ficha) return null;
   const seccionesGuardadas = await dataSource
     .getRepository(FichaSeccionEntity)
@@ -53,6 +56,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
               apoyo.lugar AS "apoyoLugar", apoyo.tipo_apoyo AS "apoyoTipo",
               apoyo.fecha_inicio::text AS "apoyoFecha", apoyo.trae_denuncia AS "traeDenuncia",
               b.enfermedad_permanente AS "enfermedadPermanente",
+              f.sin_discapacidad AS "sinDiscapacidad",
               b.nombre_enfermedad AS "nombreEnfermedad",
               b.tipo_tratamiento AS "tipoTratamiento",
               b.otros_padecimientos AS "otrosPadecimientos",
@@ -65,6 +69,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
               r.direccion_alternativa AS "direccionAlternativa",
               r.persona_enlace AS "personaEnlace",
               r.relacion_persona_enlace AS "relacionPersonaEnlace",
+              r.otra_relacion_persona_enlace AS "otraRelacionPersonaEnlace",
               r.telefono_persona_enlace AS "telefonoPersonaEnlace",
               r.celular_persona_enlace AS "celularPersonaEnlace",
               CASE WHEN r.urbano IS TRUE THEN 'URBANA'
@@ -141,7 +146,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
     const motivos = await leerMotivosConsulta(dataSource.manager, ficha.id);
     contenidos.set(
       "motivo-consulta",
-      mezclar("motivo-consulta", { seleccion: motivos }),
+      mezclar("motivo-consulta", motivos),
     );
     contenidos.set(
       "apoyo-recibido",
@@ -210,6 +215,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
         direccionAlternativa: datos.direccionAlternativa,
         personaEnlace: datos.personaEnlace,
         relacionPersonaEnlace: datos.relacionPersonaEnlace,
+        otraRelacionPersonaEnlace: datos.otraRelacionPersonaEnlace,
         telefonoPersonaEnlace: datos.telefonoPersonaEnlace,
         celularPersonaEnlace: datos.celularPersonaEnlace,
         areaResidencial: datos.areaResidencial,
@@ -250,6 +256,7 @@ export async function obtenerFichaInicial(dataSource: DataSource, id: string) {
                 ? "NINGUNA"
                 : undefined,
         enfermedadPermanente: datos.enfermedadPermanente,
+        tiposDiscapacidad: datos.sinDiscapacidad === true ? ["Ninguna"] : undefined,
         nombreEnfermedad: datos.nombreEnfermedad,
         tipoTratamiento: datos.tipoTratamiento,
         otrosPadecimientos: datos.otrosPadecimientos,

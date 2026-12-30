@@ -8,8 +8,14 @@ import {
   saveAdmissionPage,
   type ChildDraft,
 } from "../api/admission-api";
+import { AdmissionMultiSelect } from "../components/AdmissionMultiSelect";
 import { AdmissionSelect } from "../components/AdmissionSelect";
-import { admissionPages, requiredSectionKeys } from "../config/admission-pages";
+import {
+  admissionPages,
+  NO_EXTERNAL_REFERENCE,
+  requiredSectionKeys,
+} from "../config/admission-pages";
+import { useCan } from "@/modules/auth/AuthContext";
 import { ApiError } from "@/shared/api/api-error";
 import {
   getCatalog,
@@ -17,9 +23,32 @@ import {
   getDepartments,
   getMunicipalities,
 } from "@/shared/api/catalogs-api";
+import type { CatalogOption } from "@/shared/api/catalogs-api";
 import { PageHeader } from "@/shared/components/PageHeader";
 
 type SectionValues = Record<string, Record<string, unknown>>;
+const companionFields = ["personaAcompanante", "parentescoAcompanante", "cuiAcompanante", "otroParentescoAcompanante"] as const;
+const optionalContacts: Record<string, { toggle: string; fields: readonly string[] }> = {
+  identificacion: { toggle: "tieneAcompanante", fields: companionFields },
+  residencia: {
+    toggle: "tienePersonaEnlace",
+    fields: ["personaEnlace", "relacionPersonaEnlace", "otraRelacionPersonaEnlace", "telefonoPersonaEnlace", "celularPersonaEnlace"],
+  },
+};
+const demographicIdByField = {
+  estadoCivilDeclarado: "estadoCivilId",
+  etniaDeclarada: "etniaId",
+  ocupacionDeclarada: "ocupacionId",
+  nivelEscolaridadDeclarado: "nivelEstudioId",
+} as const;
+type DemographicIdField =
+  (typeof demographicIdByField)[keyof typeof demographicIdByField];
+
+function demographicIdFieldFor(field: string): DemographicIdField | undefined {
+  if (!Object.prototype.hasOwnProperty.call(demographicIdByField, field))
+    return undefined;
+  return demographicIdByField[field as keyof typeof demographicIdByField];
+}
 
 function contentIsPresent(value: Record<string, unknown> | undefined) {
   return (
@@ -42,19 +71,67 @@ function selectedOption(value: unknown) {
   return Array.isArray(value) && typeof value[0] === "string" ? value[0] : "";
 }
 
-function sectionPayload(section: string, value: Record<string, unknown> = {}) {
+function sectionPayload(
+  section: string,
+  value: Record<string, unknown> = {},
+  previous: Record<string, unknown> = {},
+) {
   const payload = { ...value };
   // Omitir campos antiguos o derivados permite que la API preserve su historial.
   const nonEditableFields: Record<string, string[]> = {
+    identificacion: ["lugarNacimiento"],
     salud: ["tiempoGestacionSemanas"],
     residencia: ["coloniaBarrio", "asentamientoZona"],
     observaciones: ["entrevistador"],
   };
   for (const field of nonEditableFields[section] ?? []) delete payload[field];
+  if (section === "referencias") {
+    delete payload.origen;
+    if (!Array.isArray(payload.origenes) || !payload.origenes.includes("Otro"))
+      delete payload.otroOrigen;
+  }
+  if (section === "apoyo-recibido" && Array.isArray(payload.externas)) {
+    if (payload.externas.includes(NO_EXTERNAL_REFERENCE)) payload.externas = [];
+    if (!(payload.externas as unknown[]).includes("Otra")) delete payload.otraExterna;
+  }
+  if (section === "motivo-consulta" && selectedOption(payload.seleccion) !== "Otro")
+    delete payload.otroMotivo;
+  if (
+    (section === "tipos-violencia" || section === "objetos-agresion") &&
+    (!Array.isArray(payload.seleccion) || !payload.seleccion.includes("Otra"))
+  ) delete payload.otra;
+  if (section === "agresores" && payload.tipoDocumento === "SIN_DOCUMENTO") {
+    delete payload.cuiPasaporte;
+    delete payload.otroTipoDocumento;
+  }
+  if (section === "agresores" && payload.relacionParentesco !== "Otra relación")
+    delete payload.otraRelacionParentesco;
+  const contact = optionalContacts[section];
+  if (contact) {
+    for (const field of contact.fields) {
+      if (payload[contact.toggle] !== true || !fieldValueIsPresent(payload[field])) delete payload[field];
+    }
+    if (payload[contact.toggle] !== false) delete payload[contact.toggle];
+  }
+  if (section === "identificacion") {
+    if (payload.parentescoAcompanante !== "Otro") delete payload.otroParentescoAcompanante;
+  }
+  if (section === "residencia" && payload.relacionPersonaEnlace !== "Otro")
+    delete payload.otraRelacionPersonaEnlace;
+  if (section === "salud" && selectedOption(payload.tiposDiscapacidad) !== "Otra discapacidad")
+    delete payload.otraDiscapacidad;
+  // Un teléfono histórico fuera del formato se conserva hasta que se edite.
+  const fields = admissionPages.flatMap((page) => page.sections)
+    .find((definition) => definition.key === section)?.fields ?? [];
+  for (const { name, type } of fields) {
+    if (type === "tel" && payload[name] === previous[name] &&
+        !/^\d{8}$/.test(String(payload[name] ?? ""))) delete payload[name];
+  }
   return payload;
 }
 
 export function AdmissionWizardPage() {
+  const canConfirmAdmission = useCan("confirmar", "ficha_inicial");
   const { id = "" } = useParams();
   const location = useLocation();
   const startAtFirstPage =
@@ -64,6 +141,9 @@ export function AdmissionWizardPage() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [values, setValues] = useState<SectionValues>({});
   const [savedValues, setSavedValues] = useState<SectionValues>({});
+  const [savedSectionKeys, setSavedSectionKeys] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [children, setChildren] = useState<ChildDraft[]>([]);
   const [savedChildren, setSavedChildren] = useState<ChildDraft[]>([]);
   const [notice, setNotice] = useState<string>();
@@ -79,7 +159,7 @@ export function AdmissionWizardPage() {
   const [childCuiErrors, setChildCuiErrors] = useState<number[]>([]);
   const [childBirthErrors, setChildBirthErrors] = useState<number[]>([]);
   const [childGenderErrors, setChildGenderErrors] = useState<number[]>([]);
-  const [invalidDocumentFields, setInvalidDocumentFields] = useState<string[]>(
+  const [invalidNumberFields, setInvalidNumberFields] = useState<string[]>(
     [],
   );
   const [missingRequiredFields, setMissingRequiredFields] = useState<string[]>(
@@ -96,6 +176,16 @@ export function AdmissionWizardPage() {
   const residenceDepartmentId = String(
     values.residencia?.departamentoResidenciaId ?? "",
   );
+  const originCountryId = String(values.identificacion?.paisOrigenId ?? "");
+  const originDepartmentId = String(
+    values.identificacion?.departamentoOrigenId ?? "",
+  );
+  const originMunicipalityId = String(
+    values.identificacion?.municipioOrigenId ?? "",
+  );
+  const nationalityCountryId = String(
+    values.identificacion?.nacionalidadPaisId ?? "",
+  );
   const countriesQuery = useQuery({
     queryKey: ["catalogs", "countries"],
     queryFn: ({ signal }) => getCountries(signal),
@@ -109,6 +199,16 @@ export function AdmissionWizardPage() {
     queryKey: ["catalogs", "municipalities", residenceDepartmentId],
     queryFn: ({ signal }) => getMunicipalities(residenceDepartmentId, signal),
     enabled: !!residenceDepartmentId,
+  });
+  const originDepartmentsQuery = useQuery({
+    queryKey: ["catalogs", "departments", originCountryId],
+    queryFn: ({ signal }) => getDepartments(originCountryId, signal),
+    enabled: !!originCountryId,
+  });
+  const originMunicipalitiesQuery = useQuery({
+    queryKey: ["catalogs", "municipalities", originDepartmentId],
+    queryFn: ({ signal }) => getMunicipalities(originDepartmentId, signal),
+    enabled: !!originDepartmentId,
   });
   const civilStatusesQuery = useQuery({
     queryKey: ["catalogs", "estados-civiles"],
@@ -126,29 +226,58 @@ export function AdmissionWizardPage() {
     queryKey: ["catalogs", "niveles-estudio"],
     queryFn: ({ signal }) => getCatalog("niveles-estudio", signal),
   });
+  const demographicCatalogs: Record<
+    DemographicIdField,
+    CatalogOption[] | undefined
+  > = {
+    estadoCivilId: civilStatusesQuery.data?.data,
+    etniaId: ethnicitiesQuery.data?.data,
+    ocupacionId: occupationsQuery.data?.data,
+    nivelEstudioId: studyLevelsQuery.data?.data,
+  };
 
   useEffect(() => {
     if (!admissionQuery.data || initialized.current) return;
     initialized.current = true;
+    const storedSections = admissionQuery.data.data.secciones;
+    const storedKeys = new Set(
+      storedSections.filter((section) => section.id).map((section) => section.seccion),
+    );
     const fetchedValues = Object.fromEntries(
-      admissionQuery.data.data.secciones.map((section) => [
+      storedSections.map((section) => [
         section.seccion,
         section.contenido,
       ]),
     );
+    for (const [section, { fields, toggle }] of Object.entries(optionalContacts)) {
+      const stored = fetchedValues[section];
+      if (stored && fields.some((field) => fieldValueIsPresent(stored[field])))
+        fetchedValues[section] = { ...stored, [toggle]: true };
+    }
+    const references = fetchedValues.referencias;
+    if (references && !Array.isArray(references.origenes) && typeof references.origen === "string")
+      fetchedValues.referencias = { ...references, origenes: [references.origen] };
+    const support = fetchedValues["apoyo-recibido"];
+    if (
+      admissionQuery.data.data.sinReferenciaExterna === true &&
+      Array.isArray(support?.externas) &&
+      support.externas.length === 0
+    ) {
+      // La marca persistida distingue «Ninguna» de un campo sin seleccionar.
+      fetchedValues["apoyo-recibido"] = {
+        ...support,
+        externas: [NO_EXTERNAL_REFERENCE],
+      };
+    }
     setValues(fetchedValues);
     setSavedValues(fetchedValues);
+    setSavedSectionKeys(storedKeys);
     setChildren(admissionQuery.data.data.hijos ?? []);
     setSavedChildren(admissionQuery.data.data.hijos ?? []);
     const firstPendingPage = admissionPages.findIndex((item) =>
-      item.sections.some((section) => {
-        const storedSection = admissionQuery.data.data.secciones.find(
-          (candidate) => candidate.seccion === section.key,
-        );
-        return (
-          !storedSection?.id || !contentIsPresent(fetchedValues[section.key])
-        );
-      }),
+      item.sections.some(
+        (section) => !storedKeys.has(section.key) || !contentIsPresent(fetchedValues[section.key]),
+      ),
     );
     const resumeIndex = startAtFirstPage
       ? 0
@@ -168,6 +297,21 @@ export function AdmissionWizardPage() {
 
   const record = admissionQuery.data?.data;
   const page = admissionPages[activeIndex];
+  const companionRelationships = useQuery({
+    queryKey: ["catalogs", "parentescos-acompanante"],
+    queryFn: ({ signal }) => getCatalog("parentescos-acompanante", signal),
+    enabled: page.key === "identificacion" && values.identificacion?.tieneAcompanante === true,
+  });
+  const contactRelationships = useQuery({
+    queryKey: ["catalogs", "parentescos"],
+    queryFn: ({ signal }) => getCatalog("parentescos", signal),
+    enabled: page.key === "residencia" && values.residencia?.tienePersonaEnlace === true,
+  });
+  const aggressorRelationships = useQuery({
+    queryKey: ["catalogs", "relaciones-agresor"],
+    queryFn: ({ signal }) => getCatalog("relaciones-agresor", signal),
+    enabled: page.key === "familia",
+  });
   const completedSections = useMemo(
     () =>
       new Set(
@@ -177,27 +321,19 @@ export function AdmissionWizardPage() {
       ),
     [values],
   );
-  const savedSectionKeys = useMemo(
-    () =>
-      new Set(
-        record?.secciones
-          .filter((section) => section.id)
-          .map((section) => section.seccion) ?? [],
-      ),
-    [record?.secciones],
-  );
   const pageWasSaved = page.sections.every((section) =>
     savedSectionKeys.has(section.key),
   );
   const pageIsRevisited = revisitedPageKeys.has(page.key);
-  const pageIsDirty =
-    page.sections.some(
+  const hasPendingChanges = (item: (typeof admissionPages)[number]) =>
+    item.sections.some(
       (section) =>
         JSON.stringify(values[section.key] ?? {}) !==
         JSON.stringify(savedValues[section.key] ?? {}),
     ) ||
-    (page.key === "familia" &&
+    (item.key === "familia" &&
       JSON.stringify(children) !== JSON.stringify(savedChildren));
+  const pageIsDirty = hasPendingChanges(page);
 
   function pagePayload() {
     if (!record) throw new Error("La ficha no está disponible.");
@@ -205,7 +341,7 @@ export function AdmissionWizardPage() {
       secciones: Object.fromEntries(
         page.sections.map((section) => [
           section.key,
-          sectionPayload(section.key, values[section.key]),
+          sectionPayload(section.key, values[section.key], savedValues[section.key]),
         ]),
       ),
       ...(page.key === "familia" && { hijos: children }),
@@ -216,24 +352,33 @@ export function AdmissionWizardPage() {
     };
   }
 
+  async function persistPage(version: number) {
+    const submittedValues = values;
+    const { data } = await saveAdmissionPage(id, page.key, {
+      ...pagePayload(),
+      versionFicha: version,
+    });
+    // Solo la confirmación de la API reemplaza la copia usada para detectar cambios.
+    const savedPageValues = Object.fromEntries(
+      data.seccionesGuardadas.map((key) => [key, submittedValues[key] ?? {}]),
+    );
+    setSavedValues((current) => ({ ...current, ...savedPageValues }));
+    setSavedSectionKeys((current) => new Set([...current, ...data.seccionesGuardadas]));
+    if (page.key === "familia") {
+      setChildren(data.hijos);
+      setSavedChildren(data.hijos);
+    }
+    return data.version;
+  }
+
   const saveMutation = useMutation({
-    mutationFn: ({ advance }: { advance: boolean }) =>
-      saveAdmissionPage(id, page.key, pagePayload()).then((response) => ({
-        response,
-        advance,
-      })),
-    onSuccess: async ({ response, advance }) => {
-      const savedPageValues = Object.fromEntries(
-        page.sections.map((section) => [
-          section.key,
-          values[section.key] ?? {},
-        ]),
-      );
-      setSavedValues((current) => ({ ...current, ...savedPageValues }));
-      if (page.key === "familia") {
-        setChildren(response.data.hijos);
-        setSavedChildren(response.data.hijos);
-      }
+    mutationFn: async ({ advance }: { advance: boolean }) => {
+      if (!record) throw new Error("La ficha no está disponible.");
+      await persistPage(record.version);
+      return advance;
+    },
+    onMutate: () => setNotice(undefined),
+    onSuccess: async (advance) => {
       setNotice(
         advance
           ? "Página guardada. Puedes continuar."
@@ -257,22 +402,22 @@ export function AdmissionWizardPage() {
       const vigente = await getAdmission(id);
       let version = vigente.data.version;
       if (!pageWasSaved || pageIsDirty) {
-        const saved = await saveAdmissionPage(id, page.key, {
-          ...pagePayload(),
-          versionFicha: version,
-        });
-        version = saved.data.version;
+        version = await persistPage(version);
+        await queryClient.invalidateQueries({ queryKey: ["admission", id] });
       }
       return confirmAdmission(id, version);
     },
+    onMutate: () => setNotice(undefined),
     onSuccess: async () => {
       setNotice("Ficha confirmada correctamente.");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admission", id] }),
         queryClient.invalidateQueries({ queryKey: ["admissions"] }),
+        queryClient.invalidateQueries({ queryKey: ["admission-summary"] }),
       ]);
     },
   });
+  const isWriting = saveMutation.isPending || confirmMutation.isPending;
 
   const mutationError = saveMutation.error ?? confirmMutation.error;
   const apiError =
@@ -285,22 +430,40 @@ export function AdmissionWizardPage() {
       value !== ""
         ? value === "true"
         : value;
+    const demographicIdField =
+      section === "datos-generales" ? demographicIdFieldFor(field) : undefined;
+    const selectedOption = demographicIdField
+      ? demographicCatalogs[demographicIdField]?.find(
+          (option) =>
+            option.id === String(normalizedValue ?? "") ||
+            option.nombre === normalizedValue,
+        )
+      : undefined;
+    const savedValue = selectedOption?.nombre ?? normalizedValue;
     setNotice(undefined);
     setShowDiscardWarning(false);
     setIncompleteSectionKeys((current) =>
       current.filter((key) => key !== section),
     );
-    setInvalidDocumentFields((current) =>
+    setInvalidNumberFields((current) =>
       current.filter((key) => key !== `${section}.${field}`),
     );
     setMissingRequiredFields((current) =>
       current.filter((key) => key !== `${section}.${field}`),
     );
+    const contact = optionalContacts[section];
     setValues((current) => ({
       ...current,
       [section]: {
         ...current[section],
-        [field]: normalizedValue,
+        [field]: savedValue,
+        ...(contact && field === contact.toggle && value === false &&
+          Object.fromEntries(contact.fields.map((name) => [name, undefined]))),
+        ...(demographicIdField && {
+          [demographicIdField]: selectedOption?.id,
+        }),
+        ...(section === "agresores" && field === "tipoDocumento" &&
+          value === "SIN_DOCUMENTO" && { cuiPasaporte: "", otroTipoDocumento: "" }),
         ...(section === "residencia" &&
           field === "paisResidenciaId" && {
             departamentoResidenciaId: "",
@@ -396,6 +559,17 @@ export function AdmissionWizardPage() {
   }
 
   const isConfirmed = record.estado === "CONFIRMADA";
+  const originCatalogError =
+    countriesQuery.isError ||
+    originDepartmentsQuery.isError ||
+    originMunicipalitiesQuery.isError;
+  const hasOriginSummary =
+    !!originCountryId || !!originDepartmentId || !!originMunicipalityId ||
+    !!nationalityCountryId;
+  const catalogLabel = (
+    options: CatalogOption[] | undefined,
+    value: string,
+  ) => options?.find((option) => option.id === value)?.nombre ?? "";
   const missingSections = requiredSectionKeys.filter(
     (key) => !completedSections.has(key),
   );
@@ -410,8 +584,13 @@ export function AdmissionWizardPage() {
     sectionKey: string,
     field: (typeof page.sections)[number]["fields"][number],
   ) {
+    const contact = optionalContacts[sectionKey];
+    if (contact?.fields.includes(field.name) && values[sectionKey]?.[contact.toggle] !== true)
+      return false;
     if (!field.showWhen) return true;
     const controllingValue = values[sectionKey]?.[field.showWhen.field];
+    if (field.showWhen.excludes !== undefined)
+      return controllingValue !== field.showWhen.excludes;
     if (field.showWhen.includes)
       return (
         Array.isArray(controllingValue) &&
@@ -433,6 +612,21 @@ export function AdmissionWizardPage() {
     field?: (typeof page.sections)[number]["fields"][number],
   ) {
     if (!field?.catalog) return field?.options ?? [];
+    const relationships = {
+      parentescos: contactRelationships.data?.data,
+      "parentescos-acompanante": companionRelationships.data?.data,
+      "relaciones-agresor": aggressorRelationships.data?.data,
+    };
+    if (field.catalog === "parentescos" || field.catalog === "parentescos-acompanante" ||
+        field.catalog === "relaciones-agresor") {
+      const options = (relationships[field.catalog] ?? [])
+        .flatMap(({ nombre }) => nombre ? [{ value: nombre, label: nombre }] : []);
+      const section = page.sections.find(({ fields }) => fields.includes(field));
+      const stored = section && savedValues[section.key]?.[field.name];
+      if (typeof stored === "string" && stored && !options.some(({ value }) => value === stored))
+        options.push({ value: stored, label: stored });
+      return options;
+    }
     const data =
       field.catalog === "countries"
         ? countriesQuery.data?.data
@@ -451,6 +645,27 @@ export function AdmissionWizardPage() {
       value: option.id,
       label: option.nombre ?? `Opción ${option.id}`,
     }));
+  }
+
+  function valueForField(
+    section: string,
+    field: (typeof page.sections)[number]["fields"][number],
+  ) {
+    const demographicIdField =
+      section === "datos-generales"
+        ? demographicIdFieldFor(field.name)
+        : undefined;
+    if (demographicIdField) {
+      const storedId = values[section]?.[demographicIdField];
+      if (storedId !== undefined && storedId !== null)
+        return String(storedId);
+      const storedLabel = String(values[section]?.[field.name] ?? "");
+      return (
+        optionsForField(field).find((option) => option.label === storedLabel)
+          ?.value ?? ""
+      );
+    }
+    return String(values[section]?.[field.name] ?? "");
   }
 
   function validateCurrentPage() {
@@ -489,10 +704,13 @@ export function AdmissionWizardPage() {
       page.key === "familia"
         ? children.flatMap((child, index) => (child.genero ? [] : [index]))
         : [];
-    const invalidDocuments = page.sections.flatMap((section) =>
+    const invalidNumbers = page.sections.flatMap((section) =>
       section.fields.flatMap((field) => {
         const rawValue = String(values[section.key]?.[field.name] ?? "");
         const digits = rawValue.replace(/\D/g, "");
+        if (field.type === "tel" && rawValue && rawValue !== savedValues[section.key]?.[field.name] &&
+            !/^\d{8}$/.test(rawValue))
+          return [`${section.key}.${field.name}`];
         if (field.name === "cuiAcompanante" && rawValue && digits.length !== 13)
           return [`${section.key}.${field.name}`];
         if (
@@ -511,7 +729,7 @@ export function AdmissionWizardPage() {
     setChildCuiErrors(invalidChildCuis);
     setChildBirthErrors(invalidChildBirths);
     setChildGenderErrors(invalidChildGenders);
-    setInvalidDocumentFields(invalidDocuments);
+    setInvalidNumberFields(invalidNumbers);
     setMissingRequiredFields(missingFields);
     if (
       incomplete.length === 0 &&
@@ -520,7 +738,7 @@ export function AdmissionWizardPage() {
       invalidChildCuis.length === 0 &&
       invalidChildBirths.length === 0 &&
       invalidChildGenders.length === 0 &&
-      invalidDocuments.length === 0
+      invalidNumbers.length === 0
     )
       return true;
     setNotice(undefined);
@@ -539,7 +757,7 @@ export function AdmissionWizardPage() {
                   ? `child-birth-${invalidChildBirths[0]}`
                   : invalidChildGenders.length > 0
                     ? `child-gender-${invalidChildGenders[0]}`
-                    : invalidDocuments[0]?.replace(".", "-");
+                    : invalidNumbers[0]?.replace(".", "-");
       document.getElementById(targetId)?.focus();
     });
     return false;
@@ -615,7 +833,7 @@ export function AdmissionWizardPage() {
     <section>
       <PageHeader
         title="Ficha inicial"
-        description={`Borrador ${record.correlativo ?? `#${record.id}`} · versión ${record.version}`}
+        description={`${isConfirmed ? "Ficha confirmada" : "Borrador"} ${record.correlativo ?? `#${record.id}`} · versión ${record.version}`}
         action={
           <span className={`status ${isConfirmed ? "active" : "draft"}`}>
             {isConfirmed ? "Confirmada" : "Borrador"}
@@ -626,21 +844,24 @@ export function AdmissionWizardPage() {
       <div className="wizard-layout">
         <nav className="wizard-nav" aria-label="Páginas de la ficha inicial">
           {admissionPages.map((item, index) => {
-            const complete = item.sections.every((section) =>
-              completedSections.has(section.key),
+            const wasSaved = item.sections.every((section) =>
+              savedSectionKeys.has(section.key) && contentIsPresent(savedValues[section.key]),
             );
+            const status = wasSaved
+              ? hasPendingChanges(item) ? "Cambios pendientes" : "Guardada"
+              : "Pendiente";
             return (
               <button
                 key={item.key}
                 type="button"
                 className={`wizard-step${index === activeIndex ? " current" : ""}`}
-                disabled={index > maxReachedIndex}
+                disabled={isWriting || index > maxReachedIndex}
                 onClick={() => navigateToPage(index)}
               >
                 <span>{index + 1}</span>
                 <span>
                   {item.shortTitle}
-                  <small>{complete ? "Guardada" : "Pendiente"}</small>
+                  <small>{status}</small>
                 </span>
               </button>
             );
@@ -711,7 +932,7 @@ export function AdmissionWizardPage() {
             <fieldset
               className="panel form-panel section-panel"
               key={section.key}
-              disabled={isConfirmed}
+              disabled={isConfirmed || isWriting}
               aria-labelledby={`${section.key}-title`}
             >
               <div
@@ -731,6 +952,48 @@ export function AdmissionWizardPage() {
               {section.description && (
                 <p className="section-description">{section.description}</p>
               )}
+              {section.key === "identificacion" && hasOriginSummary && (
+                <div
+                  className="section-description"
+                  aria-label="Origen y nacionalidad registrados al iniciar"
+                >
+                  {originCatalogError ? (
+                    <p role="alert">
+                      No fue posible recuperar el origen y la nacionalidad
+                      registrados al iniciar la ficha.
+                    </p>
+                  ) : (
+                    <>
+                      <p>
+                        País de nacionalidad:{" "}
+                        {catalogLabel(
+                          countriesQuery.data?.data,
+                          nationalityCountryId,
+                        ) || (nationalityCountryId ? "Cargando…" : "No registrado")}
+                      </p>
+                      <p>
+                        Origen:{" "}
+                        {[
+                          catalogLabel(
+                            countriesQuery.data?.data,
+                            originCountryId,
+                          ),
+                          catalogLabel(
+                            originDepartmentsQuery.data?.data,
+                            originDepartmentId,
+                          ),
+                          catalogLabel(
+                            originMunicipalitiesQuery.data?.data,
+                            originMunicipalityId,
+                          ),
+                        ]
+                          .filter(Boolean)
+                          .join(", ") || "Cargando…"}
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
               {section.key === "observaciones" && (
                 <p className="section-description">
                   Nombre de quien entrevista:{" "}
@@ -743,6 +1006,11 @@ export function AdmissionWizardPage() {
               <div className="form-grid">
                 {section.fields.map((field) => {
                   const visible = fieldIsVisible(section.key, field);
+                  if (!visible && field.showWhen?.excludes !== undefined) return null;
+                  if (!visible && optionalContacts[section.key]?.fields.includes(field.name)) return null;
+                  const aggressorDpi = section.key === "agresores" &&
+                    field.name === "cuiPasaporte" && values.agresores?.tipoDocumento === "DPI_CUI";
+                  const inputLength = field.type === "tel" ? 8 : aggressorDpi ? 13 : field.maxLength;
                   return (
                     <div
                       className={`field${field.type === "textarea" || field.fullWidth ? " full" : ""}${visible ? "" : field.collapseWhenHidden ? " conditional-collapsed" : " conditional-hidden"}`}
@@ -764,12 +1032,17 @@ export function AdmissionWizardPage() {
                           <span className="sr-only"> (obligatorio)</span>
                         ) : null}
                       </label>
-                      {field.type === "textarea" ? (
+                      {field.type === "checkbox" ? (
+                        <input
+                          id={`${section.key}-${field.name}`}
+                          type="checkbox"
+                          checked={values[section.key]?.[field.name] === true}
+                          onChange={(event) => updateField(section.key, field.name, event.currentTarget.checked)}
+                        />
+                      ) : field.type === "textarea" ? (
                         <textarea
                           id={`${section.key}-${field.name}`}
-                          value={String(
-                            values[section.key]?.[field.name] ?? "",
-                          )}
+                          value={String(values[section.key]?.[field.name] ?? "")}
                           onChange={(event) =>
                             updateField(
                               section.key,
@@ -785,17 +1058,30 @@ export function AdmissionWizardPage() {
                             ) || undefined
                           }
                         />
+                      ) : field.type === "multipleChoice" ? (
+                        <AdmissionMultiSelect
+                          id={`${section.key}-${field.name}`}
+                          options={optionsForField(field)}
+                          values={(Array.isArray(values[section.key]?.[field.name])
+                            ? values[section.key][field.name]
+                            : []) as string[]}
+                          onChange={(selection) => updateField(section.key, field.name, selection)}
+                          exclusive={field.name === "externas" ? NO_EXTERNAL_REFERENCE : undefined}
+                          required={field.required && visible}
+                          invalid={missingRequiredFields.includes(`${section.key}.${field.name}`)}
+                        />
                       ) : field.type === "select" ||
                         field.type === "singleChoice" ? (
                         <AdmissionSelect
                           id={`${section.key}-${field.name}`}
                           options={optionsForField(field)}
+                          otherInSelect={field.otherInSelect}
                           value={
                             field.type === "singleChoice"
                               ? selectedOption(
                                   values[section.key]?.[field.name],
                                 )
-                              : String(values[section.key]?.[field.name] ?? "")
+                              : valueForField(section.key, field)
                           }
                           onChange={(value) =>
                             updateField(
@@ -818,39 +1104,30 @@ export function AdmissionWizardPage() {
                           id={`${section.key}-${field.name}`}
                           type={field.type ?? "text"}
                           inputMode={
-                            field.inputMode ??
+                            (field.type === "tel" ? "numeric" : field.inputMode) ??
                             (section.key === "agresores" &&
                             field.name === "cuiPasaporte" &&
                             values.agresores?.tipoDocumento === "DPI_CUI"
                               ? "numeric"
                               : undefined)
                           }
-                          maxLength={
-                            section.key === "agresores" &&
-                            field.name === "cuiPasaporte" &&
-                            values.agresores?.tipoDocumento === "DPI_CUI"
-                              ? 13
-                              : field.maxLength
-                          }
+                          maxLength={inputLength}
                           value={String(
                             values[section.key]?.[field.name] ?? "",
                           )}
                           onChange={(event) => {
                             const numeric =
-                              field.inputMode === "numeric" ||
-                              (section.key === "agresores" &&
-                                field.name === "cuiPasaporte" &&
-                                values.agresores?.tipoDocumento === "DPI_CUI");
+                              field.type === "tel" || field.inputMode === "numeric" || aggressorDpi;
                             updateField(
                               section.key,
                               field.name,
                               numeric
-                                ? event.target.value.replace(/\D/g, "")
+                                ? event.target.value.replace(/\D/g, "").slice(0, inputLength)
                                 : event.target.value,
                             );
                           }}
                           aria-invalid={
-                            invalidDocumentFields.includes(
+                            invalidNumberFields.includes(
                               `${section.key}.${field.name}`,
                             ) ||
                             missingRequiredFields.includes(
@@ -865,14 +1142,20 @@ export function AdmissionWizardPage() {
                         `${section.key}.${field.name}`,
                       ) && (
                         <small className="field-error">
-                          Este campo es obligatorio para la reportería.
+                          {field.name === "origenes"
+                            ? "Especifica la institución o medio que refirió."
+                            : field.type === "select" || field.type === "singleChoice" || field.type === "multipleChoice"
+                              ? "Selecciona una opción."
+                              : "Este campo es obligatorio."}
                         </small>
                       )}
-                      {invalidDocumentFields.includes(
+                      {invalidNumberFields.includes(
                         `${section.key}.${field.name}`,
                       ) && (
                         <small className="field-error">
-                          El DPI/CUI debe contener exactamente 13 dígitos.
+                          {field.type === "tel"
+                            ? "El teléfono debe contener exactamente 8 dígitos."
+                            : "El DPI/CUI debe contener exactamente 13 dígitos."}
                         </small>
                       )}
                     </div>
@@ -885,7 +1168,7 @@ export function AdmissionWizardPage() {
           {page.key === "familia" && (
             <fieldset
               className="panel form-panel section-panel"
-              disabled={isConfirmed}
+              disabled={isConfirmed || isWriting}
               aria-labelledby="children-section-title"
             >
               <div
@@ -977,6 +1260,7 @@ export function AdmissionWizardPage() {
                     </label>
                     <AdmissionSelect
                       id={`child-gender-${index}`}
+                      otherInSelect
                       options={[
                         { value: "F", label: "Femenino" },
                         { value: "M", label: "Masculino" },
@@ -1041,7 +1325,7 @@ export function AdmissionWizardPage() {
               <button
                 className="button secondary"
                 type="button"
-                disabled={activeIndex === 0}
+                disabled={isWriting || activeIndex === 0}
                 onClick={() => navigateToPage(activeIndex - 1)}
               >
                 Anterior
@@ -1050,7 +1334,7 @@ export function AdmissionWizardPage() {
                 <button
                   className="button primary"
                   type="button"
-                  disabled={saveMutation.isPending || !pageIsDirty}
+                  disabled={isWriting || !pageIsDirty}
                   onClick={updateCurrentPage}
                 >
                   {saveMutation.isPending ? "Actualizando…" : "Actualizar"}
@@ -1066,7 +1350,7 @@ export function AdmissionWizardPage() {
                   {saveMutation.isPending ? "Guardando…" : "Siguiente"}
                 </button>
               ) : (
-                <button
+                canConfirmAdmission && <button
                   className="button primary"
                   type="button"
                   disabled={

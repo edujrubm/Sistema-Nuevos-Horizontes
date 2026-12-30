@@ -16,6 +16,7 @@ import { Usuario } from "./entities/usuario.entity";
 import { Empleado } from "./entities/empleado.entity";
 import { Rol } from "./entities/rol.entity";
 import { SeguridadService } from "./seguridad.service";
+import { DURACION_SESION_SEGUNDOS } from "./session-policy";
 import { ControlIntentosService } from "./servicios/control-intentos.service";
 import { IdentificacionLoginService } from "./servicios/identificacion-login.service";
 import { RefreshTokenService } from "./servicios/refresh-token.service";
@@ -37,7 +38,7 @@ import { BeneficiariaAmbitoGuard } from "./guards/beneficiaria-ambito.guard";
       useFactory: (configService: ConfigService) => ({
         secret: configService.getOrThrow<string>("JWT_SECRET"),
         signOptions: {
-          expiresIn: "15m",
+          expiresIn: DURACION_SESION_SEGUNDOS,
           algorithm: "HS256",
         },
       }),

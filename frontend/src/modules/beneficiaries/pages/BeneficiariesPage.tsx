@@ -7,10 +7,12 @@ import {
   searchBeneficiaryMatches,
   type BeneficiariesResponse,
 } from "../api/beneficiaries-api";
+import { useCan } from "@/modules/auth/AuthContext";
 import { ApiError } from "@/shared/api/api-error";
 import { PageHeader } from "@/shared/components/PageHeader";
 
 export function BeneficiariesPage() {
+  const canStartAdmission = useCan("crear", "ficha_inicial");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const cui = search.replace(/\D/g, "");
@@ -45,7 +47,7 @@ export function BeneficiariesPage() {
       <PageHeader
         title="Beneficiarias"
         description="Consulta expedientes existentes o inicia una nueva ficha de admisión."
-        action={<Link className="button primary" to="/fichas/nueva">Iniciar ficha inicial</Link>}
+        action={canStartAdmission && <Link className="button primary" to="/fichas/nueva">Iniciar ficha inicial</Link>}
       />
 
       <div className="panel search-panel">

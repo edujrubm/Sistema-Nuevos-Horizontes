@@ -73,6 +73,15 @@ export class BeneficiariasRepository {
       .getRawOne<PerfilBasicoFila>();
   }
 
+  async esPaisGuatemala(id: string) {
+    const [pais] = await this.dataSource.query<Array<{ guatemala: boolean }>>(
+      `SELECT lower(btrim(nombre)) = 'guatemala' AS guatemala
+       FROM new_horizons.pais WHERE pais_id=$1::bigint`,
+      [id],
+    );
+    return pais?.guatemala === true;
+  }
+
   async buscarPorId(id: string): Promise<BeneficiariaEntity | null> {
     const beneficiaria = await this.repository.findOne({ where: { id } });
     return beneficiaria ? (await this.conDocumentos([beneficiaria]))[0] : null;

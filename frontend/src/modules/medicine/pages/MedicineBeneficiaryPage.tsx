@@ -64,6 +64,8 @@ interface MedicineFormEditorProps {
   draftStateCode: string;
   beneficiaryName?: string;
   onClose: () => void;
+  canManageForms: boolean;
+  actorId?: string;
 }
 
 function MedicineFormEditor({
@@ -71,6 +73,8 @@ function MedicineFormEditor({
   draftStateCode,
   beneficiaryName,
   onClose,
+  canManageForms,
+  actorId,
 }: MedicineFormEditorProps) {
   const queryClient = useQueryClient();
   const formQuery = useQuery({
@@ -153,6 +157,7 @@ function MedicineFormEditor({
               : "idle";
   const fieldErrors = [...apiFieldErrors(operationError), ...validationErrors];
   const form = formQuery.data?.data;
+  const canEditDraft = canManageForms && !!actorId && form?.capturadoPor === actorId;
   const canConfirm = Boolean(String(value.detail.motivoConsulta ?? "").trim());
 
   function changeValue(nextValue: FormVariantValue) {
@@ -220,6 +225,8 @@ function MedicineFormEditor({
         draftStateCode={draftStateCode}
         subjectLabel={beneficiaryName}
         canConfirm={canConfirm}
+        showSave={canEditDraft}
+        showConfirm={canEditDraft}
         onSave={(reason) => updateMutation.mutate(reason)}
         onConfirm={confirm}
         showFeedback={!uncertain}
@@ -232,7 +239,7 @@ function MedicineFormEditor({
             registry={medicineBeneficiaryVariantRegistry}
             value={value}
             errors={fieldErrors}
-            readOnly={form.estado !== draftStateCode}
+            readOnly={!canEditDraft || form.estado !== draftStateCode}
             onChange={changeValue}
             onUnsupported={onClose}
           />
@@ -322,12 +329,17 @@ export function MedicineBeneficiaryPage() {
 
   const draftStateCode =
     typesQuery.data?.estados.codigos.borrador ?? "BORRADOR";
-  const professionalId = useAuth().session?.user.employeeId;
+  const { session, can, permissionsLoading } = useAuth();
+  const professionalId = session?.user.employeeId;
+  const canManageForms = !permissionsLoading &&
+    (can("gestionar", "fichas_medicas") || can("gestionar", "fichas_area"));
 
   if (selectedFormId) {
     return (
       <MedicineFormEditor
         formId={selectedFormId}
+        canManageForms={canManageForms}
+        actorId={session?.user.id}
         draftStateCode={draftStateCode}
         beneficiaryName={beneficiaryQuery.data?.nombre}
         onClose={() => setSelectedFormId(undefined)}
@@ -395,7 +407,7 @@ export function MedicineBeneficiaryPage() {
         </div>
       )}
 
-      {creating ? (
+      {creating && canManageForms ? (
         <NewAreaFormPanel
           types={medicineTypes}
           professionalId={professionalId}
@@ -434,10 +446,11 @@ export function MedicineBeneficiaryPage() {
           }
           onOpen={(form) => setSelectedFormId(form.id)}
           onPrepareDiscard={() => discardMutation.reset()}
-          onDiscard={async (form, reason) => {
+          canDiscard={(form) => form.capturadoPor === session?.user.id}
+          onDiscard={canManageForms ? async (form, reason) => {
             await discardMutation.mutateAsync({ form, reason });
-          }}
-          onCreate={() => setCreating(true)}
+          } : undefined}
+          onCreate={canManageForms ? () => setCreating(true) : undefined}
           onRetry={() => {
             void typesQuery.refetch();
             void formsQuery.refetch();

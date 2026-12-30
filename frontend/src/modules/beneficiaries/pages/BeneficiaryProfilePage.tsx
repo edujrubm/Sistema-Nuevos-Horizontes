@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import {
-  createBeneficiaryChild,
   deactivateBeneficiary,
   getBeneficiary,
   getRestrictedNarratives,
@@ -11,9 +10,20 @@ import {
   listBeneficiaryChildren,
   reactivateBeneficiary,
 } from "../api/beneficiaries-api";
-import { useCan } from "@/modules/auth/AuthContext";
+import { useAuth, useCan } from "@/modules/auth/AuthContext";
+import { canOpenSection, type Section } from "@/modules/auth/section-access";
+import { getAdmissionSummary } from "@/modules/admission/api/admission-api";
 import { ApiError } from "@/shared/api/api-error";
 import { PageHeader } from "@/shared/components/PageHeader";
+
+const caseLinks = [
+  { path: "documentos", label: "Documentos", section: "documentos" },
+  { path: "social", label: "Trabajo Social", section: "social" },
+  { path: "legal", label: "Legal", section: "legal" },
+  { path: "referencias", label: "Referencias", section: "referencias" },
+  { path: "guarderia", label: "Guardería", section: "guarderia" },
+  { path: "evolucion", label: "Evolución", section: "evolucion" },
+] satisfies ReadonlyArray<{ path: string; label: string; section: Section }>;
 
 function displayDate(value?: string | null) {
   if (!value) return "No registrada";
@@ -33,19 +43,17 @@ export function BeneficiaryProfilePage() {
   const expedienteCompleto = useCan("consultar", "expediente_completo");
   const canInactivate = useCan("inactivar", "expedientes");
   const canReactivate = useCan("restaurar", "expedientes");
+  const { can, permissionsLoading } = useAuth();
+  const visible = (section: Section) =>
+    !permissionsLoading && canOpenSection(can, section);
+  const canReadChildren =
+    !permissionsLoading && can("consultar", "datos_infantiles");
+  const visibleCaseLinks = caseLinks.filter(({ section }) => visible(section));
   const queryClient = useQueryClient();
-  const [showChildForm, setShowChildForm] = useState(false);
   const [statusAction, setStatusAction] = useState<
     "inactivar" | "reactivar" | null
   >(null);
   const [statusReason, setStatusReason] = useState("");
-  const [childForm, setChildForm] = useState({
-    nombre: "",
-    cui: "",
-    fechaNacimiento: "",
-    reconocido: "",
-    genero: "",
-  });
   const beneficiaryQuery = useQuery({
     queryKey: ["beneficiary", id],
     queryFn: ({ signal }) => getBeneficiary(id, signal),
@@ -54,44 +62,20 @@ export function BeneficiaryProfilePage() {
   const childrenQuery = useQuery({
     queryKey: ["beneficiary", id, "children"],
     queryFn: ({ signal }) => listBeneficiaryChildren(id, signal),
-    enabled: !!id,
+    enabled: !!id && canReadChildren,
   });
   const error =
     beneficiaryQuery.error instanceof ApiError
       ? beneficiaryQuery.error.body
       : undefined;
   const beneficiary = beneficiaryQuery.data;
-  const createChild = useMutation({
-    mutationFn: () =>
-      createBeneficiaryChild(id, {
-        nombre: childForm.nombre.trim(),
-        ...(childForm.cui && { cui: childForm.cui }),
-        ...(childForm.fechaNacimiento && {
-          fechaNacimiento: childForm.fechaNacimiento,
-        }),
-        ...(childForm.reconocido && {
-          reconocido: childForm.reconocido === "true",
-        }),
-        ...(childForm.genero && {
-          genero: childForm.genero as "F" | "M" | "O",
-        }),
-      }),
-    onSuccess: async () => {
-      setChildForm({
-        nombre: "",
-        cui: "",
-        fechaNacimiento: "",
-        reconocido: "",
-        genero: "",
-      });
-      setShowChildForm(false);
-      await queryClient.invalidateQueries({
-        queryKey: ["beneficiary", id, "children"],
-      });
-    },
+  const canReadAdmission = !!id && beneficiary?.expediente?.activo === true && visible("fichas");
+  const fichaQuery = useQuery({
+    queryKey: ["admission-summary", id],
+    queryFn: ({ signal }) => getAdmissionSummary(id, signal),
+    enabled: canReadAdmission,
+    retry: false,
   });
-  const createChildError =
-    createChild.error instanceof ApiError ? createChild.error.body : undefined;
   const changeStatus = useMutation({
     mutationFn: () => {
       if (!beneficiary?.expediente || !statusAction)
@@ -110,6 +94,7 @@ export function BeneficiaryProfilePage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["beneficiary", id] }),
         queryClient.invalidateQueries({ queryKey: ["beneficiaries"] }),
+        queryClient.invalidateQueries({ queryKey: ["admission-summary", id] }),
       ]);
     },
   });
@@ -149,7 +134,7 @@ export function BeneficiaryProfilePage() {
     );
   }
 
-  const ficha = beneficiary.fichaInicial;
+  const ficha = canReadAdmission && !fichaQuery.isError ? fichaQuery.data?.data : null;
   const expediente = beneficiary.expediente;
   const childrenError =
     childrenQuery.error instanceof ApiError
@@ -167,39 +152,22 @@ export function BeneficiaryProfilePage() {
         }
       />
 
-      <nav className="profile-actions" aria-label="Áreas del expediente">
-        <Link
-          className="button secondary"
-          to={`/beneficiarias/${id}/documentos`}
-        >
-          Documentos
-        </Link>
-        <Link className="button secondary" to={`/beneficiarias/${id}/social`}>
-          Trabajo Social
-        </Link>
-        <Link className="button secondary" to={`/beneficiarias/${id}/legal`}>
-          Legal
-        </Link>
-        <Link
-          className="button secondary"
-          to={`/beneficiarias/${id}/referencias`}
-        >
-          Referencias
-        </Link>
-        <Link
-          className="button secondary"
-          to={`/beneficiarias/${id}/guarderia`}
-        >
-          Guardería
-        </Link>
-        <Link
-          className="button secondary"
-          to={`/beneficiarias/${id}/evolucion`}
-        >
-          Evolución
-        </Link>
-      </nav>
-      {(perfilCompartido || expedienteCompleto) && <NarrativasRestringidas key={id} id={id} />}
+      {visibleCaseLinks.length > 0 && (
+        <nav className="profile-actions" aria-label="Áreas del expediente">
+          {visibleCaseLinks.map(({ path, label }) => (
+            <Link
+              key={path}
+              className="button secondary"
+              to={`/beneficiarias/${id}/${path}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {(perfilCompartido || expedienteCompleto) && (
+        <NarrativasRestringidas key={id} id={id} />
+      )}
       <div className="profile-summary">
         <article className="panel profile-card">
           <div className="card-heading">
@@ -236,59 +204,60 @@ export function BeneficiaryProfilePage() {
                 </button>
               </div>
             )}
-          {statusAction && (
-            <form
-              className="child-create-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (statusReason.trim().length >= 3) changeStatus.mutate();
-              }}
-            >
-              <label className="field" htmlFor="status-change-reason">
-                Motivo
-                <textarea
-                  id="status-change-reason"
-                  value={statusReason}
-                  minLength={3}
-                  maxLength={500}
-                  required
-                  onChange={(event) => setStatusReason(event.target.value)}
-                />
-              </label>
-              {changeStatusError && (
-                <div className="alert error" role="alert">
-                  <strong>{changeStatusError.mensaje}</strong>
-                  {changeStatusError.errores.map((item) => (
-                    <span key={`${item.campo}-${item.mensaje}`}>
-                      {item.mensaje}
-                    </span>
-                  ))}
+          {statusAction &&
+            (statusAction === "inactivar" ? canInactivate : canReactivate) && (
+              <form
+                className="child-create-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (statusReason.trim().length >= 3) changeStatus.mutate();
+                }}
+              >
+                <label className="field" htmlFor="status-change-reason">
+                  Motivo
+                  <textarea
+                    id="status-change-reason"
+                    value={statusReason}
+                    minLength={3}
+                    maxLength={500}
+                    required
+                    onChange={(event) => setStatusReason(event.target.value)}
+                  />
+                </label>
+                {changeStatusError && (
+                  <div className="alert error" role="alert">
+                    <strong>{changeStatusError.mensaje}</strong>
+                    {changeStatusError.errores.map((item) => (
+                      <span key={`${item.campo}-${item.mensaje}`}>
+                        {item.mensaje}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="card-actions">
+                  <button
+                    className="button secondary"
+                    type="button"
+                    onClick={() => setStatusAction(null)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    className="button primary"
+                    type="submit"
+                    disabled={
+                      changeStatus.isPending || statusReason.trim().length < 3
+                    }
+                  >
+                    {changeStatus.isPending
+                      ? "Guardando…"
+                      : statusAction === "inactivar"
+                        ? "Confirmar inactivación"
+                        : "Confirmar reactivación"}
+                  </button>
                 </div>
-              )}
-              <div className="card-actions">
-                <button
-                  className="button secondary"
-                  type="button"
-                  onClick={() => setStatusAction(null)}
-                >
-                  Cancelar
-                </button>
-                <button
-                  className="button primary"
-                  type="submit"
-                  disabled={
-                    changeStatus.isPending || statusReason.trim().length < 3
-                  }
-                >
-                  {changeStatus.isPending
-                    ? "Guardando…"
-                    : statusAction === "inactivar"
-                      ? "Confirmar inactivación"
-                      : "Confirmar reactivación"}
-                </button>
-              </div>
-            </form>
-          )}
+              </form>
+            )}
           <dl className="detail-grid">
             <div>
               <dt>Nombre completo</dt>
@@ -308,18 +277,38 @@ export function BeneficiaryProfilePage() {
             </div>
           </dl>
           <div className="card-actions">
-            <Link
-              className="button secondary"
-              to={`/beneficiarias/${beneficiary.id}/psicologia`}
-            >
-              Abrir Psicología
-            </Link>
-            <Link
-              className="button secondary"
-              to={`/beneficiarias/${beneficiary.id}/medicina`}
-            >
-              Abrir Medicina
-            </Link>
+            {visible("psicologia") && (
+              <Link
+                className="button secondary"
+                to={`/beneficiarias/${beneficiary.id}/psicologia`}
+              >
+                Abrir Psicología
+              </Link>
+            )}
+            {visible("medicina") && (
+              <Link
+                className="button secondary"
+                to={`/beneficiarias/${beneficiary.id}/medicina`}
+              >
+                Abrir Medicina
+              </Link>
+            )}
+            {visible("psicologia") && (
+              <Link
+                className="button secondary"
+                to={`/beneficiarias/${beneficiary.id}/psicologia-infantil`}
+              >
+                Abrir Psicología infantil
+              </Link>
+            )}
+            {visible("medicina") && (
+              <Link
+                className="button secondary"
+                to={`/beneficiarias/${beneficiary.id}/medicina-infantil`}
+              >
+                Abrir Medicina infantil
+              </Link>
+            )}
           </div>
         </article>
 
@@ -361,6 +350,10 @@ export function BeneficiaryProfilePage() {
                 </Link>
               </div>
             </>
+          ) : canReadAdmission && fichaQuery.isPending ? (
+            <p className="muted-message" role="status">Consultando ficha inicial…</p>
+          ) : canReadAdmission && fichaQuery.isError ? (
+            <p className="muted-message" role="alert">No fue posible consultar la ficha inicial.</p>
           ) : (
             <p className="muted-message">
               Este expediente todavía no tiene una ficha inicial disponible.
@@ -369,168 +362,35 @@ export function BeneficiaryProfilePage() {
         </article>
       </div>
 
-      <article className="panel profile-card children-card">
-        <div className="card-heading">
-          <div>
-            <h2>Hijas e hijos vinculados</h2>
-            <p>Registros asociados al expediente de la beneficiaria.</p>
+      {canReadChildren && (
+        <article className="panel profile-card children-card">
+          <div className="card-heading">
+            <div>
+              <h2>Hijas e hijos vinculados</h2>
+              <p>Registros asociados al expediente de la beneficiaria.</p>
+            </div>
+            {childrenQuery.data && (
+              <span className="count-badge">
+                {childrenQuery.data.data.length}
+              </span>
+            )}
           </div>
-          {childrenQuery.data && (
-            <span className="count-badge">
-              {childrenQuery.data.data.length}
-            </span>
+          {childrenQuery.isLoading && (
+            <p className="status-message" role="status">
+              Cargando registros vinculados…
+            </p>
           )}
-        </div>
-        <div className="card-actions children-actions">
-          <button
-            className="button primary"
-            type="button"
-            onClick={() => {
-              setShowChildForm((current) => !current);
-              createChild.reset();
-            }}
-          >
-            {showChildForm ? "Cancelar registro" : "Registrar hija o hijo"}
-          </button>
-        </div>
-        {showChildForm && (
-          <form
-            className="child-create-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (childForm.nombre.trim().length >= 2) createChild.mutate();
-            }}
-          >
-            <div className="form-grid">
-              <div className="field full">
-                <label htmlFor="new-child-name">Nombre completo</label>
-                <input
-                  id="new-child-name"
-                  value={childForm.nombre}
-                  onChange={(event) =>
-                    setChildForm((current) => ({
-                      ...current,
-                      nombre: event.target.value,
-                    }))
-                  }
-                  required
-                  minLength={2}
-                  maxLength={60}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="new-child-cui">DPI/CUI</label>
-                <input
-                  id="new-child-cui"
-                  inputMode="numeric"
-                  maxLength={13}
-                  value={childForm.cui}
-                  onChange={(event) =>
-                    setChildForm((current) => ({
-                      ...current,
-                      cui: event.target.value.replace(/\D/g, ""),
-                    }))
-                  }
-                />
-                <small>Opcional. Si se registra, debe tener 13 dígitos.</small>
-              </div>
-              <div className="field">
-                <label htmlFor="new-child-birth">Fecha de nacimiento</label>
-                <input
-                  id="new-child-birth"
-                  type="date"
-                  value={childForm.fechaNacimiento}
-                  onChange={(event) =>
-                    setChildForm((current) => ({
-                      ...current,
-                      fechaNacimiento: event.target.value,
-                    }))
-                  }
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="new-child-gender">Género</label>
-                <select
-                  id="new-child-gender"
-                  value={childForm.genero}
-                  onChange={(event) =>
-                    setChildForm((current) => ({
-                      ...current,
-                      genero: event.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Seleccionar</option>
-                  <option value="F">Femenino</option>
-                  <option value="M">Masculino</option>
-                  <option value="O">Otro</option>
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="new-child-recognized">Reconocimiento</label>
-                <select
-                  id="new-child-recognized"
-                  value={childForm.reconocido}
-                  onChange={(event) =>
-                    setChildForm((current) => ({
-                      ...current,
-                      reconocido: event.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Seleccionar</option>
-                  <option value="true">Reconocida/o</option>
-                  <option value="false">No reconocida/o</option>
-                </select>
-              </div>
+          {childrenError && (
+            <div className="alert error" role="alert">
+              <strong>{childrenError.mensaje}</strong>
             </div>
-            {childForm.cui && childForm.cui.length !== 13 && (
-              <p className="field-error">
-                El DPI/CUI debe contener 13 dígitos.
-              </p>
-            )}
-            {createChildError && (
-              <div className="alert error" role="alert">
-                <strong>{createChildError.mensaje}</strong>
-                {createChildError.errores.map((item) => (
-                  <span key={`${item.campo}-${item.mensaje}`}>
-                    {item.mensaje}
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className="form-actions">
-              <button
-                className="button primary"
-                type="submit"
-                disabled={
-                  createChild.isPending ||
-                  childForm.nombre.trim().length < 2 ||
-                  (!!childForm.cui && childForm.cui.length !== 13)
-                }
-              >
-                {createChild.isPending ? "Registrando…" : "Guardar hija o hijo"}
-              </button>
-            </div>
-          </form>
-        )}
-        {childrenQuery.isLoading && (
-          <p className="status-message" role="status">
-            Cargando registros vinculados…
-          </p>
-        )}
-        {childrenError && (
-          <div className="alert error" role="alert">
-            <strong>{childrenError.mensaje}</strong>
-          </div>
-        )}
-        {childrenQuery.data?.data.length === 0 && (
-          <p className="muted-message">
-            No hay hijas o hijos registrados en este expediente.
-          </p>
-        )}
-        {!!childrenQuery.data?.data.length && (
-          <>
+          )}
+          {childrenQuery.data?.data.length === 0 && (
+            <p className="muted-message">
+              No hay hijas o hijos registrados en este expediente.
+            </p>
+          )}
+          {!!childrenQuery.data?.data.length && (
             <div className="table-panel">
               <table>
                 <thead>
@@ -561,23 +421,9 @@ export function BeneficiaryProfilePage() {
                 </tbody>
               </table>
             </div>
-            <div className="card-actions">
-              <Link
-                className="button secondary"
-                to={`/beneficiarias/${beneficiary.id}/psicologia-infantil`}
-              >
-                Abrir Psicología infantil
-              </Link>
-              <Link
-                className="button secondary"
-                to={`/beneficiarias/${beneficiary.id}/medicina-infantil`}
-              >
-                Abrir Medicina infantil
-              </Link>
-            </div>
-          </>
-        )}
-      </article>
+          )}
+        </article>
+      )}
     </section>
   );
 }
@@ -605,19 +451,30 @@ function NarrativasRestringidas({ id }: { id: string }) {
           }
         }}
       >
-        {visible ? "Ocultar narrativas" : "Consultar narrativas de la ficha inicial"}
+        {visible
+          ? "Ocultar narrativas"
+          : "Consultar narrativas de la ficha inicial"}
       </button>
-      {visible && consulta.isPending && <p role="status">Consultando narrativas…</p>}
-      {visible && consulta.isError && (
-        <p role="alert">Las narrativas no están disponibles para este expediente.</p>
+      {visible && consulta.isPending && (
+        <p role="status">Consultando narrativas…</p>
       )}
-      {visible && consulta.data?.data.length === 0 && <p>No hay narrativas registradas.</p>}
-      {visible && consulta.data?.data.map(({ seccion, contenido }) => (
-        <article key={seccion}>
-          <h3>{narrativeTitles[seccion]}</h3>
-          {Object.entries(contenido).map(([campo, texto]) => <p key={campo}>{texto}</p>)}
-        </article>
-      ))}
+      {visible && consulta.isError && (
+        <p role="alert">
+          Las narrativas no están disponibles para este expediente.
+        </p>
+      )}
+      {visible && consulta.data?.data.length === 0 && (
+        <p>No hay narrativas registradas.</p>
+      )}
+      {visible &&
+        consulta.data?.data.map(({ seccion, contenido }) => (
+          <article key={seccion}>
+            <h3>{narrativeTitles[seccion]}</h3>
+            {Object.entries(contenido).map(([campo, texto]) => (
+              <p key={campo}>{texto}</p>
+            ))}
+          </article>
+        ))}
     </section>
   );
 }

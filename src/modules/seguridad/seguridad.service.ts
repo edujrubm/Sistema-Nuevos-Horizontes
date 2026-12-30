@@ -20,6 +20,7 @@ import { ErrorApi } from "../../common/errors/error-api";
 import { ControlIntentosService } from "./servicios/control-intentos.service";
 import { IdentificacionLoginService } from "./servicios/identificacion-login.service";
 import { RefreshTokenService } from "./servicios/refresh-token.service";
+import { DURACION_SESION_SEGUNDOS } from "./session-policy";
 
 import { CrearUsuarioDto } from "./dto/crear-usuario.dto";
 import { CambiarContrasenaDto } from "./dto/cambiar-contrasena.dto";
@@ -152,8 +153,7 @@ export class SeguridadService {
     // Identificador único de la sesión.
     const sesionId = randomUUID();
 
-    // Duración del token: 15 minutos.
-    const duracionSegundos = 900;
+    const duracionSegundos = DURACION_SESION_SEGUNDOS;
 
     // Información mínima del JWT.
     const payload = {
@@ -176,11 +176,11 @@ export class SeguridadService {
         VALUES (
           $1::uuid,
           $2::bigint,
-          CURRENT_TIMESTAMP + INTERVAL '8 hours',
-          $3
+          CURRENT_TIMESTAMP + ($3 * INTERVAL '1 second'),
+          $4
         )
         `,
-        [sesionId, usuario.id_usuario, refreshTokenHash],
+        [sesionId, usuario.id_usuario, duracionSegundos, refreshTokenHash],
       );
 
       return this.jwtService.signAsync(payload, {
@@ -192,7 +192,7 @@ export class SeguridadService {
       access_token,
       refresh_token,
       token_type: "Bearer",
-      expires_in: 900,
+      expires_in: duracionSegundos,
       debe_cambiar_contrasena: usuario.debe_cambiar_contrasena,
       usuario: {
         id_usuario: usuario.id_usuario,
@@ -263,7 +263,10 @@ export class SeguridadService {
 
     // El JWT nunca debe superar el vencimiento de la sesión.
     const segundosRestantes = Number(sesion.segundos_restantes);
-    const duracionSegundos = Math.min(900, segundosRestantes);
+    const duracionSegundos = Math.min(
+      DURACION_SESION_SEGUNDOS,
+      segundosRestantes,
+    );
 
     if (duracionSegundos <= 0) {
       throw new UnauthorizedException("La sesión ha expirado");

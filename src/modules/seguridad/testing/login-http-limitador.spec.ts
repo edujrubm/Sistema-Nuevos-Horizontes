@@ -130,7 +130,7 @@ describe("Seguridad - Login HTTP protegido", () => {
     login.mockResolvedValue({
       access_token: "jwt-de-prueba",
       token_type: "Bearer",
-      expires_in: 900,
+      expires_in: 86400,
     });
 
     const respuesta = await enviarLogin();

@@ -65,6 +65,8 @@ interface MedicineChildEditorProps {
   subjectNames: Readonly<Record<string, string>>;
   motherName?: string;
   onClose: () => void;
+  canManageForms: boolean;
+  actorId?: string;
 }
 
 function MedicineChildEditor({
@@ -73,6 +75,8 @@ function MedicineChildEditor({
   subjectNames,
   motherName,
   onClose,
+  canManageForms,
+  actorId,
 }: MedicineChildEditorProps) {
   const queryClient = useQueryClient();
   const formQuery = useQuery({
@@ -159,6 +163,7 @@ function MedicineChildEditor({
               : "idle";
   const fieldErrors = [...apiFieldErrors(operationError), ...validationErrors];
   const form = formQuery.data?.data;
+  const canEditDraft = canManageForms && !!actorId && form?.capturadoPor === actorId;
   const canConfirm = Boolean(String(value.detail.motivoConsulta ?? "").trim());
 
   function changeValue(nextValue: FormVariantValue) {
@@ -229,6 +234,8 @@ function MedicineChildEditor({
         draftStateCode={draftStateCode}
         subjectLabel={subjectLabel}
         canConfirm={canConfirm}
+        showSave={canEditDraft}
+        showConfirm={canEditDraft}
         onSave={(reason) => updateMutation.mutate(reason)}
         onConfirm={confirm}
         showFeedback={!uncertain}
@@ -241,7 +248,7 @@ function MedicineChildEditor({
             registry={variantRegistry}
             value={value}
             errors={fieldErrors}
-            readOnly={form.estado !== draftStateCode}
+            readOnly={!canEditDraft || form.estado !== draftStateCode}
             onChange={changeValue}
             onUnsupported={onClose}
           />
@@ -256,6 +263,12 @@ export function MedicineChildPage() {
   const queryClient = useQueryClient();
   const [selectedFormId, setSelectedFormId] = useState<string>();
   const [creating, setCreating] = useState(false);
+  const { session, can, permissionsLoading } = useAuth();
+  const professionalId = session?.user.employeeId;
+  const canManageForms = !permissionsLoading &&
+    (can("gestionar", "fichas_medicas") || can("gestionar", "fichas_area"));
+  const canReadChildren = !permissionsLoading && can("consultar", "datos_infantiles");
+  const canCreateForms = canManageForms && canReadChildren;
   const beneficiaryQuery = useQuery({
     queryKey: ["beneficiary", beneficiaryId],
     queryFn: ({ signal }) => getBeneficiary(beneficiaryId, signal),
@@ -264,7 +277,7 @@ export function MedicineChildPage() {
   const childrenQuery = useQuery({
     queryKey: ["beneficiary", beneficiaryId, "children"],
     queryFn: ({ signal }) => listBeneficiaryChildren(beneficiaryId, signal),
-    enabled: Boolean(beneficiaryId),
+    enabled: Boolean(beneficiaryId) && canReadChildren,
   });
   const formsQuery = useInfiniteQuery({
     queryKey: ["medicine-child-forms", beneficiaryId],
@@ -285,6 +298,7 @@ export function MedicineChildPage() {
   const typesQuery = useQuery({
     queryKey: ["area-form-types"],
     queryFn: ({ signal }) => listAreaFormTypes(signal),
+    enabled: canCreateForms,
   });
   const createMutation = useMutation({
     mutationFn: (input: CreateAreaFormInput) =>
@@ -325,7 +339,7 @@ export function MedicineChildPage() {
       ),
     [typesQuery.data],
   );
-  const children = childrenQuery.data?.data ?? [];
+  const children = canReadChildren ? (childrenQuery.data?.data ?? []) : [];
   const activeChildren = children.filter((child) => child.activo);
   const subjectNames = useMemo(
     () => Object.fromEntries(children.map((child) => [child.id, child.nombre])),
@@ -333,12 +347,13 @@ export function MedicineChildPage() {
   );
   const draftStateCode =
     typesQuery.data?.estados.codigos.borrador ?? "BORRADOR";
-  const professionalId = useAuth().session?.user.employeeId;
 
   if (selectedFormId) {
     return (
       <MedicineChildEditor
         formId={selectedFormId}
+        canManageForms={canManageForms}
+        actorId={session?.user.id}
         draftStateCode={draftStateCode}
         subjectNames={subjectNames}
         motherName={beneficiaryQuery.data?.nombre}
@@ -366,7 +381,7 @@ export function MedicineChildPage() {
         }
       />
 
-      {childrenQuery.error ? (
+      {canReadChildren && childrenQuery.error ? (
         <div className="alert error" role="alert">
           <strong>
             {apiMessage(childrenQuery.error) ??
@@ -375,7 +390,7 @@ export function MedicineChildPage() {
         </div>
       ) : null}
 
-      {!childrenQuery.isLoading && activeChildren.length === 0 ? (
+      {canCreateForms && childrenQuery.isSuccess && activeChildren.length === 0 ? (
         <div className="alert warning" role="status">
           <strong>No hay niñas o niños activos para seleccionar.</strong>
           <span>
@@ -399,7 +414,7 @@ export function MedicineChildPage() {
         </div>
       )}
 
-      {typesQuery.isError && (
+      {canCreateForms && typesQuery.isError && (
         <div className="alert error" role="alert">
           <strong>No fue posible cargar las variantes de Medicina.</strong>
           <span>
@@ -417,7 +432,7 @@ export function MedicineChildPage() {
         </div>
       )}
 
-      {creating ? (
+      {creating && canCreateForms ? (
         <NewAreaFormPanel
           types={medicineTypes}
           childrenOptions={activeChildren.map((child) => ({
@@ -464,14 +479,15 @@ export function MedicineChildPage() {
           onLoadMore={() => void formsQuery.fetchNextPage()}
           onOpen={(form) => setSelectedFormId(form.id)}
           onPrepareDiscard={() => discardMutation.reset()}
-          onDiscard={async (form, reason) => {
+          canDiscard={(form) => form.capturadoPor === session?.user.id}
+          onDiscard={canManageForms ? async (form, reason) => {
             await discardMutation.mutateAsync({ form, reason });
-          }}
-          onCreate={() => setCreating(true)}
+          } : undefined}
+          onCreate={canCreateForms ? () => setCreating(true) : undefined}
           onRetry={() => {
             void formsQuery.refetch();
-            void typesQuery.refetch();
-            void childrenQuery.refetch();
+            if (canCreateForms) void typesQuery.refetch();
+            if (canReadChildren) void childrenQuery.refetch();
           }}
         />
       )}

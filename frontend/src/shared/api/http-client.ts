@@ -1,9 +1,5 @@
 import { ApiError, parseApiError } from "./api-error";
-import {
-  AUTH_UNAUTHORIZED_EVENT,
-  clearAuthSession,
-  currentAccessToken,
-} from "@/modules/auth/auth-storage";
+import { currentAccessToken, expireAuthSession } from "@/modules/auth/auth-storage";
 
 export interface ApiRequestOptions {
   responseType?: "pdf" | "excel";
@@ -29,9 +25,8 @@ export async function apiRequest<T>(
   ) {
     headers.set("Content-Type", "application/json");
   }
-  const token = currentAccessToken();
-  if (token && !headers.has("Authorization"))
-    headers.set("Authorization", `Bearer ${token}`);
+  const token = headers.has("Authorization") ? undefined : currentAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   const controller = new AbortController();
   const abort = () => controller.abort();
   init.signal?.addEventListener("abort", abort, { once: true });
@@ -69,10 +64,7 @@ export async function apiRequest<T>(
     }
     const payload: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
-      if (response.status === 401 && token && currentAccessToken() === token) {
-        clearAuthSession();
-        window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
-      }
+      if (response.status === 401 && token) expireAuthSession(token);
       throw parseApiError(payload, response.status);
     }
     return payload as T;

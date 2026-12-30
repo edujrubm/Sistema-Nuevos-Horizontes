@@ -16,13 +16,15 @@ export function LoginPage() {
   const passwordChanged =
     (location.state as { passwordChanged?: boolean } | null)
       ?.passwordChanged === true;
+  const destination =
+    (location.state as { from?: string } | null)?.from || "/";
 
   useEffect(() => () => clearSessionNotice(), [clearSessionNotice]);
   if (session)
     return (
       <Navigate
         to={
-          session.mustChangePassword ? "/cambiar-contrasena" : "/beneficiarias"
+          session.mustChangePassword ? "/cambiar-contrasena" : destination
         }
         replace
       />
@@ -38,11 +40,10 @@ export function LoginPage() {
     setError(undefined);
     try {
       const next = await signIn(username.trim(), password);
-      const requested = (location.state as { from?: string } | null)?.from;
       navigate(
         next.mustChangePassword
           ? "/cambiar-contrasena"
-          : requested || "/beneficiarias",
+          : destination,
         { replace: true },
       );
     } catch (caught) {
