@@ -111,13 +111,13 @@ export class AlbergueController {
   }
 
   @Get("salidas-temporales/pendientes")
-  @RequierePermiso("gestionar", "movimientos_albergue")
+  @RequierePermiso("consultar", "movimientos_albergue")
   async listarSalidasPendientes() {
     return this.albergueService.listarSalidasPendientes();
   }
 
   @Get("movimientos")
-  @RequierePermiso("gestionar", "movimientos_albergue")
+  @RequierePermiso("consultar", "movimientos_albergue")
   async listarMovimientos(
     @Query("pagina") pagina = "1",
     @Query("limite") limite = "20",

@@ -12,6 +12,7 @@ import {
 import { ApiError } from "@/shared/api/api-error";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { SelectField, TextField } from "@/shared/components/forms";
+import { useAuth } from "@/modules/auth/AuthContext";
 
 function apiMessage(error: unknown) {
   return error instanceof ApiError ? error.body.mensaje : undefined;
@@ -29,6 +30,8 @@ function displayDateTime(value: string) {
 }
 
 export function ShelterMovementsPage() {
+  const { can } = useAuth();
+  const canManageMovements = can("gestionar", "movimientos_albergue");
   const queryClient = useQueryClient();
   const [stayId, setStayId] = useState("");
   const [destination, setDestination] = useState("");
@@ -40,6 +43,7 @@ export function ShelterMovementsPage() {
   const staysQuery = useQuery({
     queryKey: ["shelter", "stays"],
     queryFn: ({ signal }) => listAllActiveStays(signal),
+    enabled: canManageMovements,
   });
   const pendingQuery = useQuery({
     queryKey: ["shelter", "pending-exits"],
@@ -97,7 +101,7 @@ export function ShelterMovementsPage() {
     <section>
       <PageHeader
         title="Salidas y retornos"
-        description="Registra movimientos temporales de beneficiarias con estancia activa."
+        description={canManageMovements ? "Registra movimientos temporales de beneficiarias con estancia activa." : "Consulta las salidas temporales pendientes."}
         action={
           <Link className="button secondary" to="/albergue">
             Volver a Albergue
@@ -111,7 +115,7 @@ export function ShelterMovementsPage() {
         </div>
       ) : null}
       <div className="shelter-movement-grid">
-        <section className="panel form-panel">
+        {canManageMovements && <section className="panel form-panel">
           <fieldset
             className="shelter-operation"
             disabled={createMutation.isPending}
@@ -262,17 +266,17 @@ export function ShelterMovementsPage() {
               </div>
             ) : null}
           </fieldset>
-        </section>
+        </section>}
         <section
           className="panel shelter-pending-panel"
           aria-labelledby="pending-returns-title"
         >
           <div className="panel-section-header">
             <h2 id="pending-returns-title">Retornos pendientes</h2>
-            <p>
+            {canManageMovements && <p>
               Confirma el retorno solamente cuando la beneficiaria ya esté de
               vuelta.
-            </p>
+            </p>}
           </div>
           {pendingQuery.isLoading ? (
             <p className="status-message" role="status">
@@ -293,13 +297,13 @@ export function ShelterMovementsPage() {
                     {exit.destino} · Salida: {displayDateTime(exit.fechaSalida)}
                   </span>
                 </div>
-                <button
+                {canManageMovements && <button
                   className="button secondary"
                   type="button"
                   onClick={() => setReturnCandidate(exit)}
                 >
                   Registrar retorno
-                </button>
+                </button>}
               </article>
             ))}
           </div>

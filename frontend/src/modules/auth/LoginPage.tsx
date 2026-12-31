@@ -1,11 +1,11 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/shared/api/api-error";
 import { useAuth } from "./AuthContext";
 
 export function LoginPage() {
-  const { session, sessionExpired, signIn, clearSessionNotice } = useAuth();
+  const { session, sessionExpired, logoutUnconfirmed, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
@@ -18,14 +18,15 @@ export function LoginPage() {
       ?.passwordChanged === true;
   const destination =
     (location.state as { from?: string } | null)?.from || "/";
+  const destinationState = destination === "/" ? undefined : { resumingAfterLogin: true };
 
-  useEffect(() => () => clearSessionNotice(), [clearSessionNotice]);
   if (session)
     return (
       <Navigate
         to={
           session.mustChangePassword ? "/cambiar-contrasena" : destination
         }
+        state={session.mustChangePassword ? undefined : destinationState}
         replace
       />
     );
@@ -44,7 +45,7 @@ export function LoginPage() {
         next.mustChangePassword
           ? "/cambiar-contrasena"
           : destination,
-        { replace: true },
+        { replace: true, state: next.mustChangePassword ? undefined : destinationState },
       );
     } catch (caught) {
       setError(
@@ -80,6 +81,11 @@ export function LoginPage() {
           {sessionExpired ? (
             <div className="alert warning" role="status">
               Tu sesión terminó. Inicia sesión nuevamente para continuar.
+            </div>
+          ) : null}
+          {logoutUnconfirmed ? (
+            <div className="alert warning" role="status">
+              La sesión se cerró en este navegador. El servidor no confirmó el cierre.
             </div>
           ) : null}
           {passwordChanged ? (

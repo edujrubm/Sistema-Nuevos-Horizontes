@@ -1,4 +1,4 @@
-type Can = (action: string, resource: string) => boolean;
+type Can = (action: string, resource: string, area?: string) => boolean;
 
 const sections = {
   beneficiarias: (can: Can) => can("consultar", "perfil_compartido"),
@@ -8,7 +8,7 @@ const sections = {
   ingreso: (can: Can) => can("registrar", "ingresos_albergue"),
   movimientos: (can: Can) =>
     can("gestionar", "estancias_albergue") &&
-    can("gestionar", "movimientos_albergue"),
+    can("consultar", "movimientos_albergue"),
   egreso: (can: Can) =>
     can("gestionar", "estancias_albergue") &&
     can("confirmar_egreso", "estancias_albergue"),
@@ -38,24 +38,22 @@ const sections = {
         can("gestionar", resource) ||
         can("registrar", resource),
     ),
-  medicina: (can: Can) => canReadArea(can, "fichas_medicas"),
-  psicologia: (can: Can) => canReadArea(can, "fichas_psicologicas"),
-  legal: (can: Can) => canReadArea(can, "fichas_legales"),
-  social: (can: Can) => canReadArea(can, "fichas_sociales"),
+  medicina: (can: Can) => canReadArea(can, "fichas_medicas", "Medicina"),
+  psicologia: (can: Can) => canReadArea(can, "fichas_psicologicas", "Psicología"),
+  legal: (can: Can) => canReadArea(can, "fichas_legales", "Legal"),
+  social: (can: Can) => canReadArea(can, "fichas_sociales", "Trabajo Social"),
   referencias: (can: Can) =>
-    canReadArea(can, "fichas_legales") || can("gestionar", "referencias"),
+    canReadArea(can, "fichas_legales", "Legal") || can("gestionar", "referencias"),
   guarderia: (can: Can) =>
-    canReadArea(can, "fichas_guarderia") ||
+    canReadArea(can, "fichas_guarderia", "Guardería") ||
     can("inscribir", "datos_infantiles"),
 } satisfies Record<string, (can: Can) => boolean>;
 
-function canReadArea(can: Can, resource: string) {
-  // Las capacidades generales identifican un acceso posible. Solo la API
-  // verifica a qué área y a qué expediente pertenece ese acceso.
+function canReadArea(can: Can, resource: string, area: string) {
   return (
     can("consultar", "expediente_completo") ||
-    can("consultar", "fichas_area") ||
-    can("gestionar", "fichas_area") ||
+    can("consultar", "fichas_area", area) ||
+    can("gestionar", "fichas_area", area) ||
     can("consultar", resource) ||
     can("gestionar", resource)
   );

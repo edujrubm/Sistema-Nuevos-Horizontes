@@ -469,6 +469,16 @@
       "archivo": "063_opciones_catalogo_parentesco.sql",
       "sha256": "1bde1406b728ac038976d0d33aeb75be3adcbde332642c91e7a91607a02f06a8",
       "antecedentes": []
+    },
+    {
+      "archivo": "064_lectura_albergue_trabajador.sql",
+      "sha256": "323c0ece8e2ce2f0afc59c1cf83b753fd0676a0fd88f2362dbcd4263469b0629",
+      "antecedentes": []
+    },
+    {
+      "archivo": "065_consulta_movimientos_albergue.sql",
+      "sha256": "b811d446214ed94e556647b62c8b3d7f1741976f2b8d86a53d270d19fd284b08",
+      "antecedentes": []
     }
   ]
 }

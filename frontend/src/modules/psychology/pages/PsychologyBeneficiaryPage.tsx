@@ -335,7 +335,7 @@ export function PsychologyBeneficiaryPage() {
   const { session, can, permissionsLoading } = useAuth();
   const professionalId = session?.user.employeeId;
   const canManageForms = !permissionsLoading &&
-    (can("gestionar", "fichas_psicologicas") || can("gestionar", "fichas_area"));
+    (can("gestionar", "fichas_psicologicas") || can("gestionar", "fichas_area", "Psicología"));
 
   if (selectedFormId) {
     return (

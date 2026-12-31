@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import * as authApi from "./auth-api";
+import { ApiError } from "@/shared/api/api-error";
 import { hasPermission, type Permission } from "./permissions";
 import {
   AUTH_UNAUTHORIZED_EVENT,
@@ -24,19 +25,21 @@ interface AuthContextValue {
   session: StoredAuthSession | null;
   initializing: boolean;
   sessionExpired: boolean;
+  signedOut: boolean;
+  logoutUnconfirmed: boolean;
   permissionsLoading: boolean;
-  can(action: string, resource: string): boolean;
+  can(action: string, resource: string, area?: string): boolean;
   signIn(username: string, password: string): Promise<StoredAuthSession>;
-  signOut(): Promise<void>;
+  signOut(): void;
   completePasswordChange(input: {
     currentPassword: string;
     newPassword: string;
     confirmation: string;
   }): Promise<void>;
-  clearSessionNotice(): void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+type SessionEnd = { reason: "expired" | "logout"; unconfirmed?: boolean };
 
 export function AuthProvider({ children, onSessionEnd }: PropsWithChildren<{
   onSessionEnd?: () => void;
@@ -48,7 +51,9 @@ export function AuthProvider({ children, onSessionEnd }: PropsWithChildren<{
   });
   const [session, setSession] = useState(initial.session);
   const [initializing, setInitializing] = useState(Boolean(session));
-  const [sessionExpired, setSessionExpired] = useState(initial.expired);
+  const [sessionEnd, setSessionEnd] = useState<SessionEnd | null>(() =>
+    initial.expired ? { reason: "expired" } : null,
+  );
   const [permissions, setPermissions] = useState<{
     token: string;
     entries: Permission[];
@@ -58,17 +63,17 @@ export function AuthProvider({ children, onSessionEnd }: PropsWithChildren<{
   const mustChangePassword = session?.mustChangePassword;
   const permissionsLoading = !!accessToken && !mustChangePassword && permissions?.token !== accessToken;
 
-  const clearSessionNotice = useCallback(() => setSessionExpired(false), []);
-  const removeSession = useCallback((expired = false) => {
+  const removeSession = useCallback((end: SessionEnd | null = null) => {
     clearAuthSession();
     setSession(null);
     setInitializing(false);
-    setSessionExpired(expired);
+    setPermissions(undefined);
+    setSessionEnd(end);
     onSessionEnd?.();
   }, [onSessionEnd]);
 
   useEffect(() => {
-    const unauthorized = () => removeSession(true);
+    const unauthorized = () => removeSession({ reason: "expired" });
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, unauthorized);
     readAuthSession();
     return () =>
@@ -146,17 +151,19 @@ export function AuthProvider({ children, onSessionEnd }: PropsWithChildren<{
     };
     writeAuthSession(next);
     setSession(next);
-    setSessionExpired(false);
+    setSessionEnd(null);
     return next;
   }, []);
 
-  const signOut = useCallback(async () => {
-    if (!accessToken) return;
-    try {
-      await authApi.logout();
-    } finally {
-      if (readStoredAuthSession()?.accessToken === accessToken) removeSession(false);
-    }
+  const signOut = useCallback(() => {
+    if (!accessToken || readStoredAuthSession()?.accessToken !== accessToken) return;
+    const end: SessionEnd = { reason: "logout" };
+    removeSession(end);
+    // Solo la revocación conserva la credencial de la sesión que acaba de cerrarse.
+    void authApi.logout(accessToken).catch((error: unknown) => {
+      if (error instanceof ApiError && error.body.estado === 401) return;
+      setSessionEnd((current) => current === end ? { ...end, unconfirmed: true } : current);
+    });
   }, [accessToken, removeSession]);
 
   const completePasswordChange = useCallback(
@@ -167,7 +174,7 @@ export function AuthProvider({ children, onSessionEnd }: PropsWithChildren<{
     }) => {
       const token = readStoredAuthSession()?.accessToken;
       await authApi.changePassword(input);
-      if (token && readStoredAuthSession()?.accessToken === token) removeSession(false);
+      if (token && readStoredAuthSession()?.accessToken === token) removeSession();
     },
     [removeSession],
   );
@@ -176,23 +183,23 @@ export function AuthProvider({ children, onSessionEnd }: PropsWithChildren<{
     () => ({
       session,
       initializing,
-      sessionExpired,
+      sessionExpired: sessionEnd?.reason === "expired",
+      signedOut: sessionEnd?.reason === "logout",
+      logoutUnconfirmed: sessionEnd?.unconfirmed ?? false,
       permissionsLoading,
-      can: (action, resource) =>
+      can: (action, resource, area) =>
         !!permissions && permissions.token === accessToken &&
-        hasPermission(permissions.entries, action, resource),
+        hasPermission(permissions.entries, action, resource, area),
       signIn,
       signOut,
       completePasswordChange,
-      clearSessionNotice,
     }),
     [
       accessToken,
-      clearSessionNotice,
       completePasswordChange,
       initializing,
       session,
-      sessionExpired,
+      sessionEnd,
       permissionsLoading,
       permissions,
       signIn,

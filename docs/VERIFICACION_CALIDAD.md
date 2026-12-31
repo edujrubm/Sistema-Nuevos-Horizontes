@@ -1,5 +1,41 @@
 # Verificación y calidad
 
+## Q1 · Cierre manual y recuperación por vencimiento — 2026-12-31
+
+Se ejecutó el frontend local con la API Nest conectada a `nuevos_horizontes_qa` y solicitudes registradas por Newman. Las sesiones de prueba se revirtieron. El borrador ficticio existente se consultó en lectura.
+
+| Recorrido | Resultado observado | Solicitudes |
+| --- | --- | --- |
+| `qa.coordinador_guarderia` cierra desde Fichas confirmadas | La pantalla protegida desapareció y se abrió el ingreso mientras la revocación seguía pendiente en el frontend. La API confirmó el cierre con HTTP 200. | Logout `SOL-0bc98719-25f0-4ad1-9a84-2afc02098a33` |
+| La misma cuenta vuelve a ingresar | Abrió Beneficiarias. | Login `SOL-bb5c7d28-915d-40c6-8d12-a9762f018cd2`, capacidades `SOL-83924f68-9bab-469b-b186-70e827a7a80c` |
+| Vence la sesión de `qa.secretaria` mientras tiene abierto `SYN-FI-003` | Se simuló el vencimiento en el reloj del cliente. Se mostró el aviso de sesión terminada. Tras autenticarse, abrió el mismo borrador en su versión 3 guardada. | Lectura previa `SOL-09eed5ca-f620-4a38-a8cf-d563c547de17`, 401 durante el vencimiento `SOL-f6ee74b7-ad61-4e52-9018-f1e7bf305b2a`, nuevo login `SOL-c24d32ac-c632-4e46-8aef-b805eca3aa76`, relectura `SOL-01020daf-fb33-4018-b10c-55f360f3b7a7` |
+
+`pnpm run check` aprobó los tipos, 240 pruebas del backend, 376 del frontend y ambas compilaciones. La suite omitió ocho pruebas del backend y tres del frontend. Las pruebas de regresión verifican también que un 401 de una solicitud anterior conserva la nueva sesión. Queda comprobar la versión desplegada.
+
+## ÁR-04 · Inicio de Coordinación de Guardería — 2026-12-31
+
+Se reportó que Coordinación de Guardería no mostraba una pantalla al iniciar. La consulta de solo lectura en QA encontró activas la cuenta principal y las tres numeradas del rol. La cuenta `qa.coordinador_guarderia` recibió 14 capacidades por API. Entre ellas `consultar:perfil_compartido`, `crear:ficha_inicial`, `confirmar:ficha_inicial`, `consultar:fichas_area`, `crear:fichas_guarderia`, `editar:fichas_guarderia` e `inscribir:datos_infantiles`.
+
+| Operación con `qa.coordinador_guarderia` | HTTP | `X-Id-Solicitud` |
+| --- | --- | --- |
+| Inicio de sesión | 200 | `SOL-99da7835-d6ba-486e-b4d1-0a8869e49d49` |
+| Perfil de sesión | 200 | `SOL-b7f6294e-3a81-4902-bb10-b3970cab87d1` |
+| Capacidades | 200 | `SOL-5d4e79dc-4a8a-4925-a609-f373569dc5fe` |
+| Listado de Beneficiarias | 200 | `SOL-4cdc3998-a209-4bcb-8a17-c481fb4ff2b4` |
+| Consulta de niñez de Guardería en `SYN-FI-001` | 200 | `SOL-b527e332-ea7c-48d3-b47b-f573eb52467f` |
+
+La prueba inicial de navegación de React, con las capacidades de QA, abrió Beneficiarias desde la ruta raíz y mostró Nueva ficha inicial y Borradores. Guardería se abre desde el expediente de la beneficiaria. Newman usó la API local conectada a QA y la sesión se revirtió.
+
+La captura posterior confirmó que `qa.coordinador_guarderia` estaba en el contexto de Albergue y veía el rechazo del frontend. El inicio de sesión retomaba la ruta protegida desde la que se solicitó autenticación. Si pertenecía a Albergue, el guard la bloqueaba y el menú lateral solo evaluaba enlaces de esa área. La corrección lleva a la pantalla inicial autorizada cuando la ruta retomada tras el login está denegada. Para una visita directa con sesión vigente se mantiene el aviso de acceso denegado y se muestran las entradas de Admisión disponibles si la cuenta carece de acceso a Albergue. Pasaron 18 pruebas de autenticación y navegación, el chequeo de tipos y la compilación. El control de reingreso recuperó el borrador propio usando el campo vigente de observaciones. Queda verificar la corrección en el frontend desplegado.
+
+En una segunda prueba manual, el expediente mostró enlaces de Trabajo Social, Legal, Referencias, Medicina y Psicología a `qa.coordinador_guarderia`. La interfaz usaba `consultar:fichas_area` como permiso transversal. Ahora Seguridad entrega el área de cada concesión de `fichas_area` y el frontend la aplica tanto al mostrar enlaces como al abrir rutas directas, según D-24. Se conserva Ficha Inicial según D-31. La verificación en QA debe abrir un expediente ficticio con la cuenta de Guardería, contrastar el enlace Guardería con las rutas de las otras áreas y comprobar que los historiales infantiles siguen disponibles para su propia coordinación.
+
+`pnpm run check` aprobó el inventario de migraciones, los tipos web, 240 pruebas API, 375 pruebas web y ambas compilaciones. La suite omitió ocho pruebas API y tres web. Se probó el rechazo de siete rutas de otras áreas, el enlace propio de Guardería y el historial infantil de cada coordinación. La comprobación con el frontend desplegado sigue pendiente.
+
+## Consulta de movimientos de Albergue — 2026-12-31
+
+Las pruebas específicas verifican las capacidades declaradas en las consultas de movimientos, la independencia del egreso y la vista de retornos sin controles de gestión; pasaron nueve pruebas de frontend y tres de backend. Pasaron también inventario de migraciones, tipos y compilación. El `check` completo pasó 239 pruebas de backend y 362 de frontend, pero falló una prueba existente de Admisión que busca «Lugar de nacimiento»; ocho pruebas de backend y tres de frontend se omitieron. La migración 065 no se ejecutó en PostgreSQL durante esta verificación; queda pendiente su ensayo y despliegue. El usuario informó que la 064 ya fue aplicada en Neon, sin verificación independiente.
+
 ## ÁR-03 · Hijo guardado en un borrador de Secretaría — 2026-12-30
 
 El usuario reportó que un hijo agregado desde Familia en un borrador de Secretaría no aparecía en el perfil compartido. Con Newman y una API local conectada a `nuevos_horizontes_qa`, se guardó un hijo ficticio en Familia y se verificó que reaparecía al consultar el borrador. El expediente activo carecía de derivación y asignación vigentes. Las tres cuentas pudieron abrir el perfil compartido. La ficha y las sesiones de prueba se revirtieron.

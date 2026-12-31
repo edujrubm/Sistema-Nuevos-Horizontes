@@ -332,7 +332,7 @@ export function MedicineBeneficiaryPage() {
   const { session, can, permissionsLoading } = useAuth();
   const professionalId = session?.user.employeeId;
   const canManageForms = !permissionsLoading &&
-    (can("gestionar", "fichas_medicas") || can("gestionar", "fichas_area"));
+    (can("gestionar", "fichas_medicas") || can("gestionar", "fichas_area", "Medicina"));
 
   if (selectedFormId) {
     return (

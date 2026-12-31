@@ -50,6 +50,7 @@ Base local esperada: `http://localhost:3001/api` **solo si el backend está conf
 | --- | --- | --- | --- |
 | `POST` | `/seguridad/login` | No | Usuario y contraseña; entrega JWT |
 | `GET` | `/seguridad/perfil` | Sí | Identidad validada de la sesión actual |
+| `GET` | `/seguridad/capacidades` | Sí | Capacidades del rol principal y de las asignaciones vigentes |
 | `POST` | `/seguridad/logout` | Sí | Revoca únicamente la sesión actual |
 | `PATCH` | `/seguridad/cambiar-contrasena` | Sí | Cambia contraseña propia |
 | `POST` | `/seguridad/usuarios` | Sí | Permiso `crear:usuarios` |
@@ -128,6 +129,8 @@ Authorization: Bearer <JWT>
 ```
 
 **El perfil no tiene exactamente la misma estructura anidada que `login`.** El frontend debe normalizar los datos si requiere un único modelo de usuario. No asumir que `perfil` devuelve `nombre_usuario` o `empleado.nombre`.
+
+`GET /api/seguridad/capacidades` devuelve `capacidades` y `alcance`. En las entradas de `fichas_area`, el campo opcional `area` identifica el ámbito que concede la capacidad. Cuando la misma capacidad se concede en varias áreas, se devuelve una entrada por ámbito. El frontend usa este dato para mostrar los accesos del expediente. La API valida cada operación por área, caso y estado del registro.
 
 `POST /api/seguridad/logout` revoca la sesión actual identificada por el `sid` del JWT. El cliente debe borrar su credencial local al completar logout; nunca asumir que cerrar sesión invalida todas las sesiones del usuario.
 
