@@ -2,7 +2,9 @@
 
 La API no aplica scripts al arrancar: synchronize y migrationsRun permanecen
 desactivados. El esquema base institucional aprobado se prepara por separado;
-las migraciones incrementales de este directorio van de 003 a 065.
+las migraciones incrementales de este directorio van de 003 a 066.
+
+La 066 incorpora Trata, Misoginia y Femicidio al catálogo de tipos de violencia.
 
 La 065 concede consulta de movimientos a Coordinación y al personal de
 Albergue, y conserva la lectura de roles con gestión previa de movimientos.

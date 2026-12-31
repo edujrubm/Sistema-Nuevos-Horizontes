@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  ForbiddenException,
   Patch,
   Param,
   ParseEnumPipe,
@@ -37,9 +38,15 @@ export class ReportesController {
     return this.service.consultarAdministracion(filtro);
   }
 
+  private exigirAccesoNominal(request: RequestAutenticado) {
+    if (request.usuario?.tipo_rol === "directora")
+      throw new ForbiddenException("Dirección solo puede consultar datos agregados.");
+  }
+
   @Get("administracion/listados")
   @RequierePermiso("consultar", "reportes_institucionales")
-  listarPersonas(@Query() filtro: ListarReportePersonasDto) {
+  listarPersonas(@Query() filtro: ListarReportePersonasDto, @Req() request: RequestAutenticado) {
+    this.exigirAccesoNominal(request);
     return this.service.listarPersonas(filtro);
   }
 
@@ -48,7 +55,9 @@ export class ReportesController {
   async exportarPersonas(
     @Query() filtro: ListarReportePersonasDto,
     @Param("formato", new ParseEnumPipe(FormatoListado)) formato: FormatoListado,
+    @Req() request: RequestAutenticado,
   ) {
+    this.exigirAccesoNominal(request);
     const archivo = await this.service.exportarPersonas(filtro, formato);
     const pdf = formato === FormatoListado.Pdf;
     return new StreamableFile(archivo, {
@@ -59,7 +68,8 @@ export class ReportesController {
 
   @Get("administracion/listados/imprimir")
   @RequierePermiso("imprimir", "reportes_institucionales")
-  async imprimirPersonas(@Query() filtro: ListarReportePersonasDto) {
+  async imprimirPersonas(@Query() filtro: ListarReportePersonasDto, @Req() request: RequestAutenticado) {
+    this.exigirAccesoNominal(request);
     const archivo = await this.service.exportarPersonas(filtro, "pdf");
     return new StreamableFile(archivo, {
       type: "application/pdf",

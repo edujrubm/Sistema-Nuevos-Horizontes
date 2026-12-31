@@ -11,18 +11,18 @@ const root = path.resolve(__dirname, "..");
 test("Migraciones: inventario íntegro, numeración única y consecutiva", () => {
   assert.deepEqual(verificar(root), {
     inventarioValido: true,
-    total: 63,
+    total: 64,
     estadoBD: "NO_VERIFICADO",
   });
 });
 test("Migraciones: la instalación limpia omite sólo scripts sustituidos", () => {
   const plan = planInstalacionLimpia(root);
-  assert.equal(plan.length, 61);
+  assert.equal(plan.length, 62);
   assert.ok(!plan.includes("025_area_albergue.sql"));
   assert.ok(!plan.includes("029_autorizaciones_ficha_inicial.sql"));
   assert.ok(plan.includes("038_ficha_atencion_consolidada.sql"));
   assert.ok(plan.includes("042_integridad_historia_consolidada.sql"));
-  assert.equal(plan.at(-1), "065_consulta_movimientos_albergue.sql");
+  assert.equal(plan.at(-1), "066_catalogo_tipos_violencia.sql");
 });
 test("Migraciones: un nombre histórico con hash válido no se presenta como pendiente", () => {
   for (const migracion of manifest.migraciones)

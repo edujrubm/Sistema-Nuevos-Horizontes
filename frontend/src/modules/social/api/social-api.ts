@@ -5,6 +5,12 @@ import { api as records } from "@/shared/api/area-records";
 import type { Ficha } from "@/shared/types/api";
 
 export const socialApi = {
+  coordinationAreas: (signal: AbortSignal) =>
+    apiRequest<{ data: Array<{ id: string; nombre: string }> }>(
+      "/catalogos/areas-coordinacion",
+      { signal },
+      areaRequestOptions,
+    ),
   list: (id: string, page: number, signal: AbortSignal) =>
     records.fichas(id, "trabajo-social", page, signal),
   summary: (id: string, signal: AbortSignal) =>

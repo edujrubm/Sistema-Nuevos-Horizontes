@@ -13,7 +13,9 @@ export function SocialListPage() {
     return () => setArea("");
   }, [setArea]);
   const caps = useCapacidades();
-  const puedeGestionarFicha = useCan("gestionar", "fichas_sociales");
+  const gestionarFichaEspecifica = useCan("gestionar", "fichas_sociales");
+  const gestionarFichaArea = useCan("gestionar", "fichas_area", "Trabajo Social");
+  const puedeGestionarFicha = gestionarFichaEspecifica || gestionarFichaArea;
   const base = "/beneficiarias/" + beneficiariaId + "/social";
   return (
     <RecordList

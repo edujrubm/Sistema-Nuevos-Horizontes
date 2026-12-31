@@ -134,11 +134,11 @@ export function StartAdmissionPage() {
     queryFn: ({ signal }) => getMunicipalities(departmentId, signal),
     enabled: originIsGuatemalan && !!departmentId,
   });
-  const { getValues, setValue } = form;
+  const { setValue } = form;
   useEffect(() => {
-    if (documentType !== "DPI_CUI" || getValues("paisCuiId")) return;
+    if (documentType !== "DPI_CUI") return;
     if (guatemalaId) setValue("paisCuiId", guatemalaId);
-  }, [guatemalaId, documentType, getValues, setValue]);
+  }, [guatemalaId, documentType, setValue]);
   const mutation = useMutation({
     mutationFn: ({
       cui,
@@ -450,7 +450,7 @@ export function StartAdmissionPage() {
           </div>
           <div className="field">
             <label htmlFor="cuiCountry">País de emisión del DPI/CUI o pasaporte</label>
-            <select id="cuiCountry" {...form.register("paisCuiId")}>
+            <select id="cuiCountry" disabled={documentType === "DPI_CUI"} {...form.register("paisCuiId")}>
               <option value="">Seleccionar país</option>
               {countriesQuery.data?.data.map((option) => (
                 <option key={option.id} value={option.id}>

@@ -190,10 +190,17 @@ export function AdmissionWizardPage() {
     queryKey: ["catalogs", "countries"],
     queryFn: ({ signal }) => getCountries(signal),
   });
+  const guatemalaId = countriesQuery.data?.data.find(
+    (option) => option.nombre?.trim().toLocaleLowerCase("es-GT") === "guatemala",
+  )?.id;
+  const foreignResidence = Boolean(guatemalaId && residenceCountryId && residenceCountryId !== guatemalaId);
+  function isResidenceSubdivision(fieldName: string) {
+    return fieldName === "departamentoResidenciaId" || fieldName === "municipioResidenciaId";
+  }
   const departmentsQuery = useQuery({
     queryKey: ["catalogs", "departments", residenceCountryId],
     queryFn: ({ signal }) => getDepartments(residenceCountryId, signal),
-    enabled: !!residenceCountryId,
+    enabled: !!residenceCountryId && !foreignResidence,
   });
   const municipalitiesQuery = useQuery({
     queryKey: ["catalogs", "municipalities", residenceDepartmentId],
@@ -344,7 +351,12 @@ export function AdmissionWizardPage() {
           sectionPayload(section.key, values[section.key], savedValues[section.key]),
         ]),
       ),
-      ...(page.key === "familia" && { hijos: children }),
+      ...(page.key === "familia" && {
+        hijos: children.map(({ cui, ...child }) => ({
+          ...child,
+          ...(cui && /^\d{13}$/.test(cui) && { cui }),
+        })),
+      }),
       versionFicha: record.version,
       motivo: pageWasSaved
         ? `Actualización de página: ${page.title}`
@@ -671,7 +683,8 @@ export function AdmissionWizardPage() {
   function validateCurrentPage() {
     const missingFields = page.sections.flatMap((section) =>
       section.fields.flatMap((field) => {
-        if (!field.required || !fieldIsVisible(section.key, field)) return [];
+        if (!field.required || !fieldIsVisible(section.key, field) ||
+            (foreignResidence && section.key === "residencia" && isResidenceSubdivision(field.name))) return [];
         return fieldValueIsPresent(values[section.key]?.[field.name])
           ? []
           : [`${section.key}.${field.name}`];
@@ -690,8 +703,9 @@ export function AdmissionWizardPage() {
     const invalidChildCuis =
       page.key === "familia"
         ? children.flatMap((child, index) => {
-            const length = child.cui?.trim().length ?? 0;
-            return length === 0 || (length >= 4 && length <= 20) ? [] : [index];
+            const cui = child.cui?.trim() ?? "";
+            const unchanged = child.id && cui === savedChildren.find(({ id }) => id === child.id)?.cui;
+            return !cui || unchanged || /^\d{13}$/.test(cui) ? [] : [index];
           })
         : [];
     const invalidChildBirths =
@@ -996,7 +1010,7 @@ export function AdmissionWizardPage() {
               )}
               {section.key === "observaciones" && (
                 <p className="section-description">
-                  Nombre de quien entrevista:{" "}
+                  ¿Quién realizó la entrevista?{" "}
                   {String(
                     values.observaciones?.entrevistador ??
                       "se obtiene de la cuenta creadora",
@@ -1008,12 +1022,15 @@ export function AdmissionWizardPage() {
                   const visible = fieldIsVisible(section.key, field);
                   if (!visible && field.showWhen?.excludes !== undefined) return null;
                   if (!visible && optionalContacts[section.key]?.fields.includes(field.name)) return null;
+                  const subdivisionDisabled = foreignResidence && section.key === "residencia" &&
+                    isResidenceSubdivision(field.name);
+                  const required = field.required && visible && !subdivisionDisabled;
                   const aggressorDpi = section.key === "agresores" &&
                     field.name === "cuiPasaporte" && values.agresores?.tipoDocumento === "DPI_CUI";
                   const inputLength = field.type === "tel" ? 8 : aggressorDpi ? 13 : field.maxLength;
                   return (
                     <div
-                      className={`field${field.type === "textarea" || field.fullWidth ? " full" : ""}${visible ? "" : field.collapseWhenHidden ? " conditional-collapsed" : " conditional-hidden"}`}
+                      className={`field${field.type === "checkbox" ? " admission-toggle-field" : ""}${field.type === "textarea" || field.fullWidth ? " full" : ""}${visible ? "" : field.collapseWhenHidden ? " conditional-collapsed" : " conditional-hidden"}`}
                       key={field.name}
                       aria-hidden={!visible}
                     >
@@ -1022,13 +1039,13 @@ export function AdmissionWizardPage() {
                         htmlFor={`${section.key}-${field.name}`}
                       >
                         {field.label}
-                        {field.required && visible ? (
+                        {required ? (
                           <span className="required-marker" aria-hidden="true">
                             {" "}
                             *
                           </span>
                         ) : null}
-                        {field.required && visible ? (
+                        {required ? (
                           <span className="sr-only"> (obligatorio)</span>
                         ) : null}
                       </label>
@@ -1076,6 +1093,8 @@ export function AdmissionWizardPage() {
                           id={`${section.key}-${field.name}`}
                           options={optionsForField(field)}
                           otherInSelect={field.otherInSelect}
+                          disabled={subdivisionDisabled}
+                          placeholder={subdivisionDisabled ? "No aplica" : undefined}
                           value={
                             field.type === "singleChoice"
                               ? selectedOption(
@@ -1094,7 +1113,7 @@ export function AdmissionWizardPage() {
                                 : value,
                             )
                           }
-                          required={field.required && visible}
+                          required={required}
                           invalid={missingRequiredFields.includes(
                             `${section.key}.${field.name}`,
                           )}
@@ -1207,15 +1226,17 @@ export function AdmissionWizardPage() {
                     <label htmlFor={`child-cui-${index}`}>DPI/CUI</label>
                     <input
                       id={`child-cui-${index}`}
+                      inputMode="numeric"
+                      maxLength={13}
                       value={child.cui ?? ""}
                       aria-invalid={childCuiErrors.includes(index)}
                       onChange={(event) =>
-                        updateChild(index, "cui", event.target.value)
+                        updateChild(index, "cui", event.target.value.replace(/\D/g, "").slice(0, 13))
                       }
                     />
                     {childCuiErrors.includes(index) && (
                       <small className="field-error">
-                        El DPI/CUI debe tener entre 4 y 20 caracteres.
+                        El DPI/CUI debe contener exactamente 13 dígitos.
                       </small>
                     )}
                   </div>

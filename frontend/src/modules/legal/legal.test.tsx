@@ -595,6 +595,9 @@ describe("Legal: errores de campo y profesional de prueba", () => {
 it("señala la cabecera inválida sin perder el borrador ni enviar una petición", async () => {
   const create = vi.spyOn(legalApi, "create");
   mount("/beneficiarias/100/legal/nueva");
+  const attention = await screen.findByLabelText("Fecha de atención");
+  expect(attention).not.toHaveValue("");
+  fireEvent.change(attention, { target: { value: "" } });
   fireEvent.change(
     await screen.findByLabelText("Identificador del profesional"),
     { target: { value: "0" } },

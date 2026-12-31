@@ -21,6 +21,12 @@ export class CatalogosService {
     return { data: await this.repository.municipios(departamentoId) };
   }
 
+  async areasCoordinacion() {
+    return { data: await this.repository.catalogo({
+      tabla: "area", id: "id_area", etiqueta: "nombre_area",
+    }) };
+  }
+
   async obtener(tipo: string) {
     const definicion = CATALOGOS_PERMITIDOS[tipo];
     if (!Object.hasOwn(CATALOGOS_PERMITIDOS, tipo) || !definicion)

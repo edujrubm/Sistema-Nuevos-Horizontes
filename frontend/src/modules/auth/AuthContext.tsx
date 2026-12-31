@@ -210,8 +210,8 @@ export function AuthProvider({ children, onSessionEnd }: PropsWithChildren<{
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useCan(action: string, resource: string) {
-  return useContext(AuthContext)?.can(action, resource) ?? false;
+export function useCan(action: string, resource: string, area?: string) {
+  return useContext(AuthContext)?.can(action, resource, area) ?? false;
 }
 
 export function useAuth() {

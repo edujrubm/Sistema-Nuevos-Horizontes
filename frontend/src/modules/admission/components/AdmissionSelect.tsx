@@ -17,6 +17,7 @@ interface AdmissionSelectProps {
   required?: boolean;
   invalid?: boolean;
   otherInSelect?: boolean;
+  disabled?: boolean;
 }
 
 const otherLabels = new Set([
@@ -41,6 +42,7 @@ export function AdmissionSelect({
   required,
   invalid,
   otherInSelect,
+  disabled,
 }: AdmissionSelectProps) {
   // Mantiene el valor original del catálogo, incluso cuando la opción usa un ID.
   const other = otherInSelect ? undefined : options.find(({ label }) =>
@@ -55,7 +57,7 @@ export function AdmissionSelect({
       value={otherSelected ? "" : value}
       onChange={(event) => onChange(event.currentTarget.value)}
       onBlur={onBlur}
-      disabled={otherSelected}
+      disabled={disabled || otherSelected}
       required={required && !otherSelected}
       aria-invalid={invalid || undefined}
     >

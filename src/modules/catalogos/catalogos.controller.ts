@@ -36,6 +36,12 @@ export class CatalogosController {
     return this.service.municipios(filtro.departamentoId);
   }
 
+  @Get("areas-coordinacion")
+  @RequierePermiso("crear", "ficha_inicial")
+  areasCoordinacion() {
+    return this.service.areasCoordinacion();
+  }
+
   @Get(":tipo")
   @RequierePermiso("crear", "ficha_inicial")
   @ApiOperation({
