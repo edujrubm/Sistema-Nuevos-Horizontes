@@ -7,6 +7,7 @@ import { apiRequest } from "@/shared/api/http-client";
 import { AuthProvider } from "./AuthContext";
 import { LoginPage } from "./LoginPage";
 import { RequireAuth } from "./RequireAuth";
+import { RequireSection } from "./SectionAccess";
 import { currentAccessToken, writeAuthSession } from "./auth-storage";
 
 const user = {
@@ -34,7 +35,7 @@ const profile = {
     id_area: null, id_sesion: "sesion-sintetica",
   },
 };
-const capabilities = { capacidades: [], alcance: "ROL_PRINCIPAL" };
+const capabilities = { capacidades: [{ accion: "crear", recurso: "ficha_inicial" }], alcance: "ROL_PRINCIPAL" };
 
 afterEach(() => {
   sessionStorage.clear();
@@ -56,7 +57,7 @@ it("pide iniciar sesión al vencer, vuelve al último borrador y tolera el 401 a
       secciones: [{
         id: "21", seccion: "identificacion",
         contenido: {
-          lugarNacimiento: "Último lugar guardado", sexoDeclarado: "F",
+          observacionesIdentificacion: "Última observación guardada", sexoDeclarado: "F",
           nacionalidadDeclarada: "Guatemalteca",
         },
       }],
@@ -89,16 +90,16 @@ it("pide iniciar sesión al vencer, vuelve al último borrador y tolera el 401 a
       <MemoryRouter initialEntries={["/fichas/42"]}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/fichas/:id" element={<RequireAuth><AdmissionWizardPage /></RequireAuth>} />
+          <Route path="/fichas/:id" element={<RequireAuth><RequireSection section="fichas"><AdmissionWizardPage /></RequireSection></RequireAuth>} />
         </Routes>
       </MemoryRouter>
     </AppProviders>,
   );
 
   fireEvent.click(await screen.findByRole("button", { name: /Identificación/ }));
-  expect(screen.getByLabelText("Lugar de nacimiento")).toHaveValue("Último lugar guardado");
+  expect(screen.getByLabelText("Observaciones de identificación")).toHaveValue("Última observación guardada");
   const stale = apiRequest("/consulta-anterior").catch((error: unknown) => error);
-  fireEvent.change(screen.getByLabelText("Lugar de nacimiento"), {
+  fireEvent.change(screen.getByLabelText("Observaciones de identificación"), {
     target: { value: "Edición pendiente" },
   });
 
@@ -112,7 +113,7 @@ it("pide iniciar sesión al vencer, vuelve al último borrador y tolera el 401 a
   fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
 
   fireEvent.click(await screen.findByRole("button", { name: /Identificación/ }));
-  expect(screen.getByLabelText("Lugar de nacimiento")).toHaveValue("Último lugar guardado");
+  expect(screen.getByLabelText("Observaciones de identificación")).toHaveValue("Última observación guardada");
   expect(fetcher.mock.calls.some(([url, options]) =>
     url.endsWith("/fichas-iniciales/42") &&
     new Headers(options.headers).get("Authorization") === "Bearer nueva",

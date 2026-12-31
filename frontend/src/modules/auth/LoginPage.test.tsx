@@ -6,7 +6,6 @@ const auth = vi.hoisted(() => ({
   session: null as null | { mustChangePassword: boolean },
   sessionExpired: false,
   signIn: vi.fn(),
-  clearSessionNotice: vi.fn(),
 }));
 
 vi.mock("./AuthContext", () => ({ useAuth: () => auth }));
@@ -33,7 +32,6 @@ describe("LoginPage", () => {
     auth.session = null;
     auth.sessionExpired = false;
     auth.signIn.mockReset();
-    auth.clearSessionNotice.mockReset();
   });
 
   it("envía las credenciales y abre el sistema", async () => {

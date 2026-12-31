@@ -17,6 +17,8 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../api/albergue-api", () => apiMocks);
+const auth = vi.hoisted(() => ({ can: vi.fn() }));
+vi.mock("@/modules/auth/AuthContext", () => ({ useAuth: () => auth }));
 
 import { ShelterMovementsPage } from "./ShelterMovementsPage";
 
@@ -42,6 +44,7 @@ function renderPage() {
 describe("ShelterMovementsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    auth.can.mockReturnValue(true);
     apiMocks.listAllActiveStays.mockResolvedValue({
       datos: [
         {
@@ -70,6 +73,15 @@ describe("ShelterMovementsPage", () => {
   });
 
   afterEach(cleanup);
+
+  it("permite consultar retornos sin presentar operaciones de gestión", async () => {
+    auth.can.mockReturnValue(false);
+    renderPage();
+    expect(await screen.findByText("Beneficiaria sintética")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Registrar retorno" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Registrar salida temporal" })).not.toBeInTheDocument();
+    expect(apiMocks.listAllActiveStays).not.toHaveBeenCalled();
+  });
 
   it("incluye por defecto a las hijas e hijos en una salida temporal", async () => {
     renderPage();

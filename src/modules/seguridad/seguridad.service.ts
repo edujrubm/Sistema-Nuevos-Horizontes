@@ -29,9 +29,12 @@ import { CambiarContrasenaDto } from "./dto/cambiar-contrasena.dto";
 export class SeguridadService {
   /** Capacidades estáticas del rol actual; no sustituyen autorización por caso. */
   async capacidadesDelRol(rolId: string, usuarioId?: string) {
-    const capacidades = await this.dataSource.query<Array<{ accion: string; recurso: string }>>(
-      `SELECT DISTINCT p.tipo_permisos AS accion, r.tipo_recursos AS recurso
+    const filas = await this.dataSource.query<Array<{ accion: string; recurso: string; area: string | null }>>(
+      `SELECT DISTINCT p.tipo_permisos AS accion, r.tipo_recursos AS recurso,
+              CASE WHEN r.tipo_recursos='fichas_area' THEN area.nombre_area END AS area
        FROM new_horizons.rol_permisos_por_recurso rp
+       JOIN new_horizons.rol rol ON rol.id_rol=rp.id_rol
+       LEFT JOIN new_horizons.area area ON area.id_area=rol.id_area
        JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
        JOIN new_horizons.recursos r ON r.id_recursos=rp.id_recursos
        WHERE rp.id_rol=$1::bigint
@@ -42,8 +45,11 @@ export class SeguridadService {
               AND a.vigente_desde<=CURRENT_TIMESTAMP
               AND (a.vigente_hasta IS NULL OR a.vigente_hasta>CURRENT_TIMESTAMP)
               AND a.area_id IS NOT DISTINCT FROM adicional.id_area
-          ) ORDER BY accion,recurso`,
+          ) ORDER BY accion,recurso,area`,
       [rolId, usuarioId ?? null],
+    );
+    const capacidades = filas.map(({ accion, recurso, area }) =>
+      area ? { accion, recurso, area } : { accion, recurso },
     );
     return { capacidades, alcance: usuarioId ? "ASIGNACIONES_VIGENTES" as const : "ROL_PRINCIPAL" as const };
   }

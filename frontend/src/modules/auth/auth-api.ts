@@ -1,4 +1,5 @@
 import { apiRequest } from "@/shared/api/http-client";
+import type { Permission } from "./permissions";
 
 function securityApiBase() {
   const explicit = import.meta.env.VITE_SECURITY_API_BASE_URL;
@@ -55,7 +56,7 @@ export function getProfile(signal?: AbortSignal) {
 }
 
 export interface SessionCapabilities {
-  capacidades: Array<{ accion: string; recurso: string }>;
+  capacidades: Permission[];
   alcance: "ROL_PRINCIPAL" | "ASIGNACIONES_VIGENTES";
 }
 
@@ -63,10 +64,10 @@ export function getCapabilities(signal?: AbortSignal) {
   return apiRequest<SessionCapabilities>("/seguridad/capacidades", { signal }, requestOptions());
 }
 
-export function logout() {
+export function logout(accessToken: string) {
   return apiRequest<{ mensaje: string }>(
     "/seguridad/logout",
-    { method: "POST" },
+    { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, keepalive: true },
     requestOptions(),
   );
 }

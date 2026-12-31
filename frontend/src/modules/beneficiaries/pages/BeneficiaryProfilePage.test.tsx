@@ -185,21 +185,39 @@ describe("BeneficiaryProfilePage", () => {
     expect(apiMocks.listBeneficiaryChildren).not.toHaveBeenCalled();
   });
 
-  it("ofrece los historiales infantiles con consultar fichas de área sin consultar datos infantiles", async () => {
+  it.each([
+    ["Medicina", "Psicología", "medicina-infantil"],
+    ["Psicología", "Medicina", "psicologia-infantil"],
+  ])("ofrece el historial infantil de %s sin consultar el listado de hijas e hijos", async (area, otraArea, ruta) => {
     apiMocks.getBeneficiary.mockResolvedValue(profile(true));
     authMocks.useCan.mockImplementation(
-      (action, resource) => action === "consultar" &&
-        ["perfil_compartido", "fichas_area"].includes(resource),
+      (action, resource, scope) => action === "consultar" &&
+        (resource === "perfil_compartido" || (resource === "fichas_area" && scope === area)),
     );
     renderPage();
 
-    expect(await screen.findByRole("link", { name: "Abrir Medicina infantil" })).toHaveAttribute(
-      "href", "/beneficiarias/10/medicina-infantil",
+    expect(await screen.findByRole("link", { name: `Abrir ${area} infantil` })).toHaveAttribute(
+      "href", `/beneficiarias/10/${ruta}`,
     );
-    expect(screen.getByRole("link", { name: "Abrir Psicología infantil" })).toHaveAttribute(
-      "href", "/beneficiarias/10/psicologia-infantil",
-    );
+    expect(screen.queryByRole("link", { name: `Abrir ${otraArea} infantil` })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Hijas e hijos vinculados" })).not.toBeInTheDocument();
     expect(apiMocks.listBeneficiaryChildren).not.toHaveBeenCalled();
+  });
+
+  it("solo muestra Guardería entre las áreas y conserva el acceso a Ficha Inicial", async () => {
+    apiMocks.getBeneficiary.mockResolvedValue(profile(true));
+    getAdmissionSummary.mockResolvedValue({ data: { id: "23", estado: "BORRADOR" } });
+    authMocks.useCan.mockImplementation((action, resource, area) =>
+      (action === "consultar" && resource === "perfil_compartido") ||
+      (action === "crear" && resource === "ficha_inicial") ||
+      (action === "consultar" && resource === "fichas_area" && area === "Guardería"),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("link", { name: "Guardería" })).toHaveAttribute("href", "/beneficiarias/10/guarderia");
+    expect(await screen.findByRole("link", { name: "Continuar ficha inicial" })).toBeVisible();
+    for (const name of ["Trabajo Social", "Legal", "Referencias", "Abrir Medicina", "Abrir Medicina infantil", "Abrir Psicología", "Abrir Psicología infantil"]) {
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    }
   });
 });

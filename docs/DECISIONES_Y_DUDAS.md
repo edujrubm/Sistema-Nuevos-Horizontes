@@ -163,6 +163,8 @@ pendiente: deben elevar su pregunta al equipo responsable.
 - Pendiente: mecanismo autorizado para crear el primer administrador auditado, proveedor y entrega de segundo factor, modo de verificar el correo de recuperación y revisión de cobertura dinámica ruta por ruta.
 - Resolución parcial (2026-12-28; responsable: usuario responsable del proyecto). Debido a que el sistema no detecta inactividad, el token de acceso y la sesión persistida vencen a las 24 horas del inicio de sesión. La actividad no extiende ese límite; la renovación de token no puede exceder el vencimiento absoluto. Esto no implementa cierre por inactividad. Los tokens y sesiones existentes no se extienden retroactivamente. Implementado en `src/modules/seguridad/session-policy.ts`, `src/modules/seguridad/seguridad.module.ts` y `src/modules/seguridad/seguridad.service.ts`; documentación y QA actualizados en `src/modules/seguridad/README.md`, `docs/PLANES_TECNICOS.md` y `docs/VERIFICACION_CALIDAD.md`. Pendiente validar en QA desplegado.
 
+- Actualización D-02 (2026-12-31, usuario solicitante). Al cerrar sesión manualmente, el frontend oculta la pantalla protegida, limpia la credencial y los datos privados en memoria, y abre el inicio de sesión. Al volver a ingresar, dirige a la pantalla inicial autorizada. Si la sesión vence, conserva la ruta para que la cuenta autora pueda retomar la última versión guardada del borrador. Implementado en `AuthContext.tsx`, `RequireAuth.tsx`, `LoginPage.tsx`, `auth-api.ts` y `AppLayout.tsx`.
+
 #### Aclaraciones para B.1 — 2026-12-08
 
 El responsable confirmó durante la implementación de B.1:
@@ -505,9 +507,10 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 #### Estancias de Albergue — lectura de Coordinación confirmada
 
 - Fecha y responsable: 2026-12-09, usuario responsable del proyecto.
+- Ampliación confirmada el 2026-12-31 por el usuario responsable del proyecto: el trabajador de Albergue debe iniciar en el dashboard y consultar todas las estancias, el resumen y los movimientos como Coordinación. No se autoriza por ello el egreso ni otras operaciones de escritura. El usuario informa que aplicó la migración 064 en Neon; no se verificó independientemente. La lectura de movimientos se implementa localmente con `consultar:movimientos_albergue`, migración 065 y ajustes de API e interfaz; queda pendiente su ejecución y despliegue.
 - Resolución: Coordinación puede consultar todas las estancias de Albergue sin asignación individual. Listado, búsqueda, detalle e historial usan la capacidad existente `gestionar:estancias_albergue`.
 - Ampliación confirmada el 2026-12-09 por el usuario responsable: Coordinación consulta resumen general, movimientos y salidas pendientes de todas las estancias. Se aplican las capacidades vigentes de gestión de estancias y movimientos.
-- Pendiente: para el personal operativo, confirmar qué vínculo acredita la asignación y qué rutas y campos cubre `consultar:estancias_asignadas`.
+- Pendiente: para otras consultas limitadas a asignaciones personales, confirmar qué vínculo acredita la asignación y qué rutas y campos cubre `consultar:estancias_asignadas`. La consulta general de Albergue indicada arriba no depende de esa asignación.
 - Implementación: `src/modules/albergue/albergue.controller.ts`. El permiso de egreso conserva su política propia.
 
 ### D-26 — Salida de Albergue sin una persona asignada y catálogo de estados

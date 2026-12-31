@@ -4,9 +4,7 @@ import {
   Outlet,
   useLocation,
   useMatch,
-  useNavigate,
 } from "react-router-dom";
-import { useState } from "react";
 import { useAuth } from "@/modules/auth/AuthContext";
 
 import {
@@ -15,9 +13,7 @@ import {
 
 export function AppLayout() {
   const location = useLocation();
-  const navigate = useNavigate();
   const { session, signOut, can, permissionsLoading } = useAuth();
-  const [signingOut, setSigningOut] = useState(false);
   const documentos = useMatch("/beneficiarias/:id/documentos");
   const legal = useMatch("/beneficiarias/:id/legal/*");
   const references = useMatch("/beneficiarias/:id/referencias/*");
@@ -26,7 +22,8 @@ export function AppLayout() {
   const areaModule = social ?? guarderia;
   const areaPath = guarderia ? "guarderia" : "social";
   const legalCaseId = legal?.params.id ?? references?.params.id;
-  const albergue = location.pathname.startsWith("/albergue");
+  const albergue = location.pathname.startsWith("/albergue") &&
+    (permissionsLoading || shelterNavigation.some(({ section }) => canOpenSection(can, section)));
   const reportes = location.pathname.startsWith("/reportes");
   const links: readonly { to: string; label: string; section: Section }[] = albergue
     ? shelterNavigation
@@ -125,14 +122,9 @@ export function AppLayout() {
           <button
             className="header-link"
             type="button"
-            disabled={signingOut}
-            onClick={async () => {
-              setSigningOut(true);
-              await signOut();
-              navigate("/login", { replace: true });
-            }}
+            onClick={signOut}
           >
-            {signingOut ? "Saliendo…" : "Cerrar sesión"}
+            Cerrar sesión
           </button>
         </div>
       </header>

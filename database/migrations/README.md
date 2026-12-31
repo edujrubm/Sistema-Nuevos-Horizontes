@@ -2,7 +2,13 @@
 
 La API no aplica scripts al arrancar: synchronize y migrationsRun permanecen
 desactivados. El esquema base institucional aprobado se prepara por separado;
-las migraciones incrementales de este directorio van de 003 a 063.
+las migraciones incrementales de este directorio van de 003 a 065.
+
+La 065 concede consulta de movimientos a Coordinación y al personal de
+Albergue, y conserva la lectura de roles con gestión previa de movimientos.
+
+La 064 concede al trabajador de Albergue la capacidad vigente de consulta de
+estancias para el dashboard; la matriz inicial también incorpora esta asignación.
 
 La 063 incorpora «Madre» e «Hija/o» al catálogo general de parentesco sin duplicar opciones existentes. Persona enlace consume ese catálogo y conserva la casilla «Otro».
 

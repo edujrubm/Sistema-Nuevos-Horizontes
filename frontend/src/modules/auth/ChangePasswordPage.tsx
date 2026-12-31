@@ -108,7 +108,7 @@ export function ChangePasswordPage() {
           <button
             className="button text"
             type="button"
-            onClick={() => void signOut()}
+            onClick={signOut}
           >
             {session.mustChangePassword ? "Cerrar sesión" : "Cancelar"}
           </button>
