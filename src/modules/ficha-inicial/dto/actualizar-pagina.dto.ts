@@ -17,7 +17,7 @@ export class GuardarHijoPaginaDto {
   @IsOptional() @Matches(/^\d+$/) id?: string;
   @IsOptional() @IsInt() @Min(1) version?: number;
   @IsOptional() @IsString() @Length(2, 60) nombre?: string;
-  @IsOptional() @IsString() @Length(4, 20) cui?: string;
+  @IsOptional() @Matches(/^\d{13}$/) cui?: string;
   @IsOptional() @IsDateString({ strict: true }) fechaNacimiento?: string;
   @IsOptional() @IsBoolean() reconocido?: boolean;
   @IsOptional() @Matches(/^[FMO]$/) genero?: string;

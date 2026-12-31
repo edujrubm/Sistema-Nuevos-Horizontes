@@ -565,7 +565,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Económica",
               "Laboral",
               "Trata",
-              "Violación",
+              "Violación sexual",
               "Amenaza de muerte",
               "Misoginia",
               "Femicidio",
@@ -588,6 +588,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "seleccion",
             label: "Objeto o medio de agresión",
             type: "multipleChoice",
+            required: true,
             options: [
               "Manos",
               "Pies",
@@ -695,13 +696,13 @@ export const admissionPages: AdmissionPageDefinition[] = [
               "Tío",
               "Yerno",
               "Abuelo",
-              "Otros",
-            ].map((label) => ({ value: label, label })),
+              "Otra relación",
+            ].map((label) => ({ value: label, label: label === "Otra relación" ? "Otros" : label })),
           },
           {
             name: "otroVinculoAgresor",
             label: "Especificar otro vínculo",
-            showWhen: { field: "vinculosAgresores", includes: "Otros" },
+            showWhen: { field: "vinculosAgresores", includes: "Otra relación" },
           },
           {
             name: "agredeOtrosFamiliares",

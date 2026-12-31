@@ -1,4 +1,4 @@
-import { useCan } from "@/modules/auth/AuthContext";
+import { useAuth, useCan } from "@/modules/auth/AuthContext";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -250,6 +250,8 @@ function InstitutionalList({ tipo, year, month }: { tipo: "ANUAL" | "MINGOB"; ye
 }
 
 export function ReportsPage() {
+  const { session } = useAuth();
+  const puedeVerListados = Boolean(session && session.user.role !== "directora");
   const currentYear = currentGuatemalaYear();
   const [tab, setTab] = useState<Tab>("resumen");
   const [year, setYear] = useState(currentYear);
@@ -291,8 +293,8 @@ export function ReportsPage() {
         >
           Consolidado institucional
         </button>
-        <button className={tab === "anual" ? "active" : ""} type="button" role="tab" aria-selected={tab === "anual"} onClick={() => setTab("anual")}>Listado anual</button>
-        <button className={tab === "mingob" ? "active" : ""} type="button" role="tab" aria-selected={tab === "mingob"} onClick={() => setTab("mingob")}>Mingob</button>
+        {puedeVerListados && (<button className={tab === "anual" ? "active" : ""} type="button" role="tab" aria-selected={tab === "anual"} onClick={() => setTab("anual")}>Listado anual</button>)}
+        {puedeVerListados && (<button className={tab === "mingob" ? "active" : ""} type="button" role="tab" aria-selected={tab === "mingob"} onClick={() => setTab("mingob")}>Mingob</button>)}
       </div>
 
       {tab !== "resumen" ? (
@@ -339,8 +341,8 @@ export function ReportsPage() {
       {!activeQuery?.isLoading && !activeQuery?.error && tab === "consolidado" && report.data ? (
         <ConsolidatedReport report={report.data.data} />
       ) : null}
-      {tab === "anual" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="ANUAL" year={year} month={month} /> : null}
-      {tab === "mingob" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="MINGOB" year={year} month={month} /> : null}
+      {puedeVerListados && tab === "anual" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="ANUAL" year={year} month={month} /> : null}
+      {puedeVerListados && tab === "mingob" && /^\d{4}$/.test(year) ? <InstitutionalList tipo="MINGOB" year={year} month={month} /> : null}
     </section>
   );
 }

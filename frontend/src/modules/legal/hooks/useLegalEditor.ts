@@ -38,7 +38,16 @@ export function useLegalEditor(
   const query = consultaDesdeQuery(remoteQuery);
   const [record, setRecord] = useState<Ficha>();
   const [detail, setDetail] = useState<Record<string, unknown>>({});
-  const [attention, setAttention] = useState("");
+  const [attention, setAttention] = useState(() =>
+    id ? "" : new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "America/Guatemala",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date()).replace(" ", "T"),
+  );
   const [professional, setProfessional] = useState("");
   const [reason, setReason] = useState("");
   const [dirty, setDirty] = useState(false);

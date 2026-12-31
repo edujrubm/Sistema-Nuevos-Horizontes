@@ -9,7 +9,9 @@ import { legalApi } from "../api/legal-api";
 export function LegalListPage({ reference = false }: { reference?: boolean }) {
   const { beneficiariaId = "" } = useParams();
   const caps = useCapacidades();
-  const puedeGestionarFicha = useCan("gestionar", "fichas_legales");
+  const gestionarFichaEspecifica = useCan("gestionar", "fichas_legales");
+  const gestionarFichaArea = useCan("gestionar", "fichas_area", "Legal");
+  const puedeGestionarFicha = gestionarFichaEspecifica || gestionarFichaArea;
   const puedeDerivar = useCan("gestionar", "referencias");
   const base =
     "/beneficiarias/" +

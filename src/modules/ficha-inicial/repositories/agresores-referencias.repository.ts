@@ -22,6 +22,22 @@ export async function guardarAgresor(
   contenido: Record<string, unknown>,
 ) {
   if (!Object.keys(contenido).length) return;
+  const { edad, ingresoMensual } = contenido;
+  if (
+    edad != null &&
+    (!/^\d{1,3}$/.test(String(edad)) || Number(edad) > 100)
+  )
+    throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Revisa la edad.", [
+      { campo: "agresores.edad", mensaje: "Ingresa una edad entera entre 0 y 100." },
+    ]);
+  if (
+    ingresoMensual != null &&
+    (typeof ingresoMensual !== "string" && typeof ingresoMensual !== "number" ||
+      !/^0*\d{1,10}(?:\.\d{1,2})?$/.test(String(ingresoMensual)))
+  )
+    throw new ErrorPublicoException(400, "DATOS_INVALIDOS", "Revisa el ingreso mensual.", [
+      { campo: "agresores.ingresoMensual", mensaje: "Ingresa hasta 10 dígitos enteros y dos decimales, sin moneda ni separadores de miles." },
+    ]);
   const relaciones = manager.getRepository(AgresionFicha);
   const actuales = await relaciones.find({ where: { fichaId, activo: true } });
   if (actuales.length > 1)

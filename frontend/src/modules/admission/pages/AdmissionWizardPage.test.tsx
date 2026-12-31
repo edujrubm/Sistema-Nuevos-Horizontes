@@ -848,10 +848,10 @@ describe("AdmissionWizardPage", () => {
     renderWizard();
 
     expect(
-      await screen.findByText("Nombre de quien entrevista: Persona creadora"),
+      await screen.findByText("¿Quién realizó la entrevista? Persona creadora"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByLabelText("Nombre de quien entrevista"),
+      screen.queryByLabelText("¿Quién realizó la entrevista?"),
     ).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Observaciones finales"), {
       target: { value: "Observación actualizada" },

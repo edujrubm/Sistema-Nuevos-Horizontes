@@ -2,6 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const auth = vi.hoisted(() => ({ role: "administrador_general" }));
+vi.mock("@/modules/auth/AuthContext", () => ({
+  useAuth: () => ({ session: { user: { role: auth.role } } }),
+  useCan: () => true,
+}));
+
 const apiMocks = vi.hoisted(() => ({
   getAdministrationReport: vi.fn(),
   getInstitutionalList: vi.fn(),
@@ -49,6 +55,7 @@ function renderPage() {
 describe("ReportsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    auth.role = "administrador_general";
     apiMocks.getAdministrationReport.mockResolvedValue({
       periodo: { anio: 2026, mes: null, inicio: "2026-01-01", finExclusivo: "2027-01-01", zonaHoraria: "America/Guatemala" },
       data: report,
@@ -67,6 +74,15 @@ describe("ReportsPage", () => {
     expect(await screen.findByRole("columnheader", { name: /13 a 30 Años.*16 a 30/i })).toBeInTheDocument();
     const fila = await screen.findByRole("row", { name: /Caso ficticio/ });
     expect(fila.querySelectorAll("td")[4]).toHaveTextContent("✓");
+  });
+
+  it("Dirección ve agregados y no solicita listados nominales", async () => {
+    auth.role = "directora";
+    renderPage();
+    expect(await screen.findByText(/Mujeres atendidas en general en \d{4}/)).toBeVisible();
+    expect(screen.queryByRole("tab", { name: "Listado anual" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Mingob" })).not.toBeInTheDocument();
+    expect(apiMocks.getInstitutionalList).not.toHaveBeenCalled();
   });
 
   it("muestra el tablero del año vigente", async () => {

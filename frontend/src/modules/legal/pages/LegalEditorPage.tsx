@@ -12,6 +12,11 @@ import { MarcoFicha } from "@/modules/area-forms/components";
 import { legal, legalSections, referencia } from "../config/legal-form";
 import { useLegalEditor } from "../hooks/useLegalEditor";
 
+const requiredLegalFields = new Set([
+  "demandadoNombreDeclarado", "diagnosticoJuridico", "planTratamiento", "referencia",
+  "inicioProcesoDescripcion", "juzgado", "numeroJuicio", "juezOficial", "diligenciamiento",
+]);
+
 export function LegalEditorPage({
   reference = false,
 }: {
@@ -21,7 +26,9 @@ export function LegalEditorPage({
   const editor = useLegalEditor(beneficiariaId, fichaId, reference);
   const person = useBeneficiaria();
   const capabilities = useCapacidades();
-  const puedeGestionarFicha = useCan("gestionar", "fichas_legales");
+  const gestionarFichaEspecifica = useCan("gestionar", "fichas_legales");
+  const gestionarFichaArea = useCan("gestionar", "fichas_area", "Legal");
+  const puedeGestionarFicha = gestionarFichaEspecifica || gestionarFichaArea;
   const [page, setPage] = useState(0);
   const canCreate = reference
     ? capabilities.crearReferencia
@@ -215,6 +222,9 @@ export function LegalEditorPage({
                 className={short.has(field) ? undefined : "full"}
               >
                 {labels[field]}
+                {!reference && requiredLegalFields.has(field) && (
+                  <span className="required-marker"> *</span>
+                )}
                 {editable ? (
                   field.endsWith("Fecha") ? (
                     <input

@@ -479,6 +479,11 @@
       "archivo": "065_consulta_movimientos_albergue.sql",
       "sha256": "b811d446214ed94e556647b62c8b3d7f1741976f2b8d86a53d270d19fd284b08",
       "antecedentes": []
+    },
+    {
+      "archivo": "066_catalogo_tipos_violencia.sql",
+      "sha256": "f42ad4cd547d57c84130e4ffcebad979bec3370b543417240b56c734a16b2d41",
+      "antecedentes": []
     }
   ]
 }

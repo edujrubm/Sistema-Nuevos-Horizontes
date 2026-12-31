@@ -1,4 +1,5 @@
 import { RecordEditorShell } from "@/modules/area-forms/components/RecordEditorShell";
+import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/api-error";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -13,7 +14,13 @@ import { Cargando, ErrorVista } from "@/shared/components/feedback";
 import { FormErrorSummary } from "@/shared/components/forms";
 import { MarcoFicha } from "@/modules/area-forms/components";
 import { socialFields, socialSections } from "../social-form.config";
+import { socialApi } from "../api/social-api";
 import { useSocialEditor } from "../hooks/useSocialEditor";
+
+const requiredFields = new Set([
+  "historiaViolencia", "diagnosticoSocial", "riesgosIdentificados",
+  "planEliminacionRiesgos", "objetivoGeneral", "actividades", "evaluacion",
+]);
 
 const shortFields = new Set([
   "tipoVivienda",
@@ -35,13 +42,21 @@ export function SocialEditorPage() {
     return () => setArea("");
   }, [setArea]);
   const caps = useCapacidades();
-  const puedeGestionarFicha = useCan("gestionar", "fichas_sociales");
+  const gestionarFichaEspecifica = useCan("gestionar", "fichas_sociales");
+  const gestionarFichaArea = useCan("gestionar", "fichas_area", "Trabajo Social");
+  const puedeGestionarFicha = gestionarFichaEspecifica || gestionarFichaArea;
   const [page, setPage] = useState(0);
+  const [checkedThrough, setCheckedThrough] = useState(-1);
   const canEdit =
     editor.draft &&
     (puedeGestionarFicha || (editor.record ? caps.editarFicha : caps.crearFicha));
   const editable =
     canEdit && !editor.busy && !editor.conflict && !editor.uncertain;
+  const coordinationAreas = useQuery({
+    queryKey: ["social", "coordination-areas"],
+    queryFn: ({ signal }) => socialApi.coordinationAreas(signal),
+    enabled: editable && socialSections[page].campos.includes("areaCoordinacionId"),
+  });
   const errors =
     editor.error instanceof ApiError ? editor.error.body.errores : [];
   const grouped = new Map<string, string[]>();
@@ -60,7 +75,26 @@ export function SocialEditorPage() {
       ]),
     ),
   };
-  const fieldError = (field: string) => grouped.get(field)?.join(" ");
+  const missingField = (field: string) =>
+    requiredFields.has(field) && !String(editor.detail[field] ?? "").trim();
+  const fieldError = (field: string) =>
+    grouped.get(field)?.join(" ") ||
+    (checkedThrough >= page && field.startsWith("detalle.") && missingField(field.slice(8))
+      ? "Completa este campo para continuar."
+      : undefined);
+  function changePage(nextPage: number) {
+    if (editable && nextPage > page) {
+      setCheckedThrough(nextPage - 1);
+      const firstIncomplete = socialSections.findIndex((section, index) =>
+        index < nextPage && section.campos.some(missingField),
+      );
+      if (firstIncomplete >= 0) {
+        setPage(firstIncomplete);
+        return;
+      }
+    }
+    setPage(nextPage);
+  }
   function change(field: string, value: string) {
     editor.change(field, value);
   }
@@ -125,7 +159,7 @@ export function SocialEditorPage() {
           </Link>
         </div>
       )}
-      <MarcoFicha paginas={socialSections} pagina={page} cambiar={setPage}>
+      <MarcoFicha paginas={socialSections} pagina={page} cambiar={changePage}>
         <form
           id="social-record-form"
           className="ficha-form"
@@ -193,6 +227,7 @@ export function SocialEditorPage() {
                   className={shortFields.has(field) ? undefined : "full"}
                 >
                   {socialFields[field]}
+                  {requiredFields.has(field) && <span className="required-marker"> *</span>}
                   {!editable ? (
                     <span className="readonly">
                       {editor.detail[field] === true
@@ -201,6 +236,20 @@ export function SocialEditorPage() {
                           ? "No"
                           : String(editor.detail[field] ?? "Sin registrar")}
                     </span>
+                  ) : field === "areaCoordinacionId" ? (
+                    <select
+                      {...accessibility(`detalle.${field}`)}
+                      value={String(editor.detail[field] ?? "")}
+                      onChange={(event) => change(field, event.target.value)}
+                      disabled={coordinationAreas.isPending || coordinationAreas.isError}
+                    >
+                      <option value="">{coordinationAreas.isError
+                        ? "No se pudieron cargar las áreas"
+                        : coordinationAreas.isPending ? "Cargando áreas…" : "Sin registrar"}</option>
+                      {coordinationAreas.data?.data?.map((area) => (
+                        <option key={area.id} value={area.id}>{area.nombre}</option>
+                      ))}
+                    </select>
                   ) : field === "dependenciaEconomica" ||
                     field === "tipoVivienda" ? (
                     <select
@@ -254,7 +303,7 @@ export function SocialEditorPage() {
             Anterior
           </button>
           {page < socialSections.length - 1 && (
-            <button onClick={() => setPage((current) => current + 1)}>
+            <button onClick={() => changePage(page + 1)}>
               Siguiente página
             </button>
           )}
