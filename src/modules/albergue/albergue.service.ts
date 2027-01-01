@@ -32,12 +32,12 @@ export class AlbergueService {
     return this.repository.crearEstancia(dto);
   }
 
-  registrarSalidaTemporal(estanciaId: string, dto: CrearSalidaTemporalDto) {
-    return this.repository.registrarSalidaTemporal(estanciaId, dto);
+  registrarSalidaTemporal(estanciaId: string, dto: CrearSalidaTemporalDto, actorId: string) {
+    return this.repository.registrarSalidaTemporal(estanciaId, dto, actorId);
   }
 
-  registrarRetorno(estanciaId: string) {
-    return this.repository.registrarRetorno(estanciaId);
+  registrarRetorno(estanciaId: string, actorId: string) {
+    return this.repository.registrarRetorno(estanciaId, actorId);
   }
 
   registrarEgreso(estanciaId: string, motivo: string, actorId: string) {

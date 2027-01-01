@@ -1,6 +1,44 @@
-import { validarDetalleParaConfirmar } from "./validar-detalle-para-confirmar";
+import { validarDetalleMedicina, validarDetalleParaConfirmar } from "./validar-detalle-para-confirmar";
 
 describe("Campos aprobados para confirmar", () => {
+  it("confirma Medicina Mujer sin responsable y conserva el control de niñez", () => {
+    const detalle = {
+      motivoConsulta: "Consulta sintética",
+      historiaEnfermedadActual: "Sin novedades",
+      frecuenciaCardiacaLpm: 76,
+      frecuenciaRespiratoriaRpm: 16,
+      temperaturaC: 36.7,
+      pesoKg: 61,
+      cabeza: "Sin hallazgos",
+      torax: "Sin hallazgos",
+      abdomen: "Sin hallazgos",
+      extremidades: "Sin hallazgos",
+      impresionClinica: "Simulación",
+      tratamiento: "Simulación",
+      laboratoriosExamenes: "Ninguno",
+      referencia: "Ninguna",
+      proximaCitaIndicaciones: "Seguimiento simulado",
+      antecedentesImportancia: "Sin antecedentes referidos",
+      antecedentesGinecologicos: "Sin antecedentes referidos",
+      ginecologico: "No realizado",
+      presionSistolicaMmhg: 116,
+      presionDiastolicaMmhg: 74,
+    };
+    expect(() => validarDetalleMedicina("MEDICINA_MUJER", detalle, "1994-04-16")).not.toThrow();
+    expect(() => validarDetalleMedicina("MEDICINA_NINEZ", {
+      ...detalle,
+      esquemaVacunacion: "Revisado",
+      condicionesNacer: "Sin hallazgos referidos",
+      antecedentesPatologicos: "Sin antecedentes referidos",
+      examenFisicoGeneral: "Sin hallazgos",
+      tallaCm: 115,
+      genitales: "No evaluados",
+    }, "2018-04-16")).toThrow(expect.objectContaining({
+      codigo: "DATOS_INVALIDOS",
+      errores: [expect.objectContaining({ campo: "detalle.nombreResponsableDeclarado" })],
+    }));
+  });
+
   it("exige el detalle jurídico sin imponer campos adicionales", () => {
     const detalle = {
       demandadoNombreDeclarado: "Registro sintético",

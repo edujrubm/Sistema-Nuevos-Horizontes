@@ -191,13 +191,17 @@ describe("ShelterMovementsPage", () => {
     expect(apiMocks.createTemporaryExit).not.toHaveBeenCalled();
   });
 
-  it("pide confirmación antes de registrar un retorno", async () => {
+  it("permite al trabajador confirmar un retorno con su capacidad de registro", async () => {
+    auth.can.mockImplementation((action, resource) =>
+      action === "registrar" && resource === "movimientos_albergue",
+    );
     renderPage();
 
     fireEvent.click(
       await screen.findByRole("button", { name: "Registrar retorno" }),
     );
     expect(screen.getByText(/confirmarás el retorno/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Registrar salida temporal" })).not.toBeInTheDocument();
     expect(apiMocks.registerShelterReturn).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirmar retorno" }));
 

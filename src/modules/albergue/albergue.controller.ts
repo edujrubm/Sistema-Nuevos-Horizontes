@@ -74,17 +74,23 @@ export class AlbergueController {
   }
 
   @Post("estancias/:id/salidas-temporales")
+  @RequierePermiso("gestionar", "movimientos_albergue")
   async registrarSalidaTemporal(
     @Param("id", BigintIdPipe) id: string,
     @Body(new ValidationPipe({ whitelist: true, transform: true }))
     dto: CrearSalidaTemporalDto,
+    @Req() request: RequestAutenticado,
   ) {
-    return this.albergueService.registrarSalidaTemporal(id, dto);
+    return this.albergueService.registrarSalidaTemporal(id, dto, request.usuario!.id_usuario);
   }
 
   @Post("estancias/:id/retornos")
-  async registrarRetorno(@Param("id", BigintIdPipe) id: string) {
-    return this.albergueService.registrarRetorno(id);
+  @RequierePermiso("gestionar", "movimientos_albergue", "registrar")
+  async registrarRetorno(
+    @Param("id", BigintIdPipe) id: string,
+    @Req() request: RequestAutenticado,
+  ) {
+    return this.albergueService.registrarRetorno(id, request.usuario!.id_usuario);
   }
   @Post("estancias/:id/egreso")
   @RequierePermiso("confirmar_egreso", "estancias_albergue")

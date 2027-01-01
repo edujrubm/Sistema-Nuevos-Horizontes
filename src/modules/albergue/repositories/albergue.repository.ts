@@ -66,10 +66,9 @@ export class AlbergueRepository {
     id: string,
     tipo: string,
     motivo: string,
-    movimiento?: string,
-    nino?: string,
+    datos?: { movimientoId?: string; ninoId?: string; actorId?: string },
   ) {
-    const actor = await this.actor(m, motivo);
+    const actor = datos?.actorId ?? await this.actor(m, motivo);
     await m
       .getRepository(EventoAlbergue)
       .insert({
@@ -77,8 +76,8 @@ export class AlbergueRepository {
         tipo,
         registradoPor: actor,
         motivo,
-        movimientoId: movimiento || null,
-        ninoId: nino || null,
+        movimientoId: datos?.movimientoId ?? null,
+        ninoId: datos?.ninoId ?? null,
       });
   }
 
@@ -213,6 +212,7 @@ export class AlbergueRepository {
   async registrarSalidaTemporal(
     estanciaId: string,
     dto: CrearSalidaTemporalDto,
+    actorId: string,
   ) {
     if (!/^[1-9]\d*$/.test(estanciaId)) {
       throw new BadRequestException("El ID de la estancia no es válido");
@@ -260,7 +260,7 @@ export class AlbergueRepository {
       );
       if (!trabajadorAsignado)
         throw new BadRequestException("La cuenta asignada no existe o no está activa");
-      await this.actor(manager);
+      await establecerActorAutenticado(manager, actorId, dto.destino);
 
       // 4. Registrar la salida con fecha y hora del servidor
       const insercion = await manager
@@ -311,7 +311,7 @@ export class AlbergueRepository {
             tipo: "SALIDA_TEMPORAL",
             destino: dto.destino,
             responsable: trabajadorAsignado,
-            registradoPor: await this.actor(manager),
+            registradoPor: actorId,
           });
       }
 
@@ -320,13 +320,13 @@ export class AlbergueRepository {
         estanciaId,
         "SALIDA_TEMPORAL",
         dto.destino,
-        resultado[0].id,
+        { movimientoId: resultado[0].id, actorId },
       );
       return resultado[0];
     });
   }
 
-  async registrarRetorno(estanciaId: string) {
+  async registrarRetorno(estanciaId: string, actorId: string) {
     if (!/^[1-9]\d*$/.test(estanciaId)) {
       throw new BadRequestException("El ID de la estancia no es válido");
     }
@@ -370,7 +370,8 @@ export class AlbergueRepository {
         salidaPendiente.personaExternaNombre,
         false,
       );
-      await this.actor(manager);
+      const motivo = "Retorno de beneficiaria";
+      await establecerActorAutenticado(manager, actorId, motivo);
       // 4. Registrar el retorno con la fecha y hora de PostgreSQL
       const actualizacion = await manager
         .getRepository(MovimientoAlbergue)
@@ -396,22 +397,21 @@ export class AlbergueRepository {
         throw new ConflictException("El retorno ya fue registrado");
       }
 
-      const actor = await this.actor(manager);
       await manager.query(
         `INSERT INTO new_horizons.movimiento_nino(estancia_nino_id,tipo,registrado_por)
          SELECT en.id,'RETORNO',$2
          FROM new_horizons.estancia_nino en
          WHERE en.activo_albergue_id=$1 AND en.fecha_egreso IS NULL
            AND (SELECT mn.tipo FROM new_horizons.movimiento_nino mn WHERE mn.estancia_nino_id=en.id ORDER BY mn.fecha DESC,mn.id DESC LIMIT 1)='SALIDA_TEMPORAL'`,
-        [estanciaId, actor],
+        [estanciaId, actorId],
       );
 
       await this.evento(
         manager,
         estanciaId,
         "RETORNO",
-        "Retorno de beneficiaria",
-        filas[0].id,
+        motivo,
+        { movimientoId: filas[0].id, actorId },
       );
       return filas[0];
     });
@@ -586,8 +586,7 @@ export class AlbergueRepository {
         estanciaId,
         "NACIMIENTO",
         "Nacimiento y vinculación a estancia",
-        undefined,
-        resultado[0].id,
+        { ninoId: resultado[0].id },
       );
       return resultado[0];
     });

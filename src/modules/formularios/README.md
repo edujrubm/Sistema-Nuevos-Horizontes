@@ -8,7 +8,9 @@ de Psicología, Medicina, Trabajo Social, Legal y Guardería.
 - `GET /api/v1/beneficiarias/:id/formularios-area`: lista paginada; acepta
   `areaId`, `tipo`, `cursor` y `limite`.
 - `POST /api/v1/beneficiarias/:id/formularios-area`: crea cabecera y detalle en
-  una transacción.
+  una transacción. Requiere un expediente activo y la capacidad de creación o
+  gestión del área de la variante. El alta no depende de una referencia ni de
+  una asignación personal al expediente.
 - `GET /api/v1/formularios-area/:id`: consulta cabecera, detalle y examen mental.
 - `PATCH /api/v1/formularios-area/:id`: actualiza únicamente un borrador y
   exige `version` y `motivo`.

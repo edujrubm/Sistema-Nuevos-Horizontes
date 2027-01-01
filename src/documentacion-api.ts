@@ -34,7 +34,7 @@ function consultarAccesos(app: INestApplication) {
           SOLO_SESION_KEY, destinos,
         );
         const descripcion = permiso
-          ? `Requiere sesión y la capacidad \`${permiso.permiso}:${permiso.recurso}\`. Pueden aplicar controles del servicio.`
+          ? `Requiere sesión y la capacidad \`${permiso.permiso}:${permiso.recurso}\`${permiso.permisoAlternativo ? ` o \`${permiso.permisoAlternativo}:${permiso.recurso}\`` : ""}. Pueden aplicar controles del servicio.`
           : publico
             ? "Ruta pública. La operación puede exigir su propia credencial."
             : soloSesion

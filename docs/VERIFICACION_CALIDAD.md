@@ -1,5 +1,104 @@
 # Verificación y calidad
 
+## Alta médica por permiso del área — 2026-12-31
+
+En el frontend de QA, `qa.medico` creó y confirmó la Ficha Inicial ficticia 37 de Persona Sintética Jacaranda QA. El primer intento de crear Medicina Mujer se denegó: la cuenta tenía gestión de fichas médicas pero carecía de asignación vigente al expediente 37. Tras aplicar la regla de D-25 al alta común, se repitió la operación en `http://localhost:5173/beneficiarias/44/medicina`. El editor abrió la variante `MEDICINA_MUJER`, formulario 29, versión 2, en estado Borrador.
+
+El caso acredita el alta sin asignación personal. Jacaranda ya tenía referencia a Medicina, por lo que el recorrido no prueba un expediente sin referencia. El código del alta no consulta referencias. Pasaron 13 pruebas dirigidas del repositorio y servicio compartidos, la compilación de la API y `git diff --check`.
+
+## ÁR-05 · Consultas de Albergue por rol — 2026-12-31
+
+Newman probó la API local compilada desde `2d33df9`, conectada a `nuevos_horizontes_qa` en Neon. Las dos cuentas sintéticas iniciaron sesión, recuperaron su perfil y recibieron sus capacidades con HTTP 200. Las sesiones del ensayo se revirtieron y se comprobó su ausencia.
+
+| Operación | Trabajador de Albergue | Coordinación de Albergue |
+| --- | --- | --- |
+| Resumen | 200 · `SOL-9e00f06e-9926-463f-ba84-647ef08562f5` | 200 · `SOL-5b375ac1-6b8b-4552-a96b-a3fbf39cbae1` |
+| Listado de estancias | 200 · `SOL-8cc7a36d-4797-4bb2-a394-629fd822bf6e` | 200 · `SOL-b107304c-983a-4988-aba9-c6a904ac47c5` |
+| Historial | 200 · `SOL-3feca0c0-5b6b-43a8-9d94-f835a3b20f30` | 200 · `SOL-bc4ea58e-6567-4dc5-885d-86a976442fa7` |
+| Movimientos | 200 · `SOL-9fb7052d-4906-4fb7-9d92-45f661b34068` | 200 · `SOL-d8c34f6b-5606-4847-a7e0-e06b152409de` |
+| Salidas temporales pendientes | 200 · `SOL-d5758c7c-bbbe-40fe-93f3-9ae3950565ec` | 200 · `SOL-54f1b1df-b4a2-4820-8d31-880c60da3483` |
+| Detalle de una misma estancia sintética | 200 · `SOL-7c4b9815-10a0-42cc-a77e-52a77f08e8e7` | 200 · `SOL-5964027a-afb3-4658-81dc-8cabfa1f56a5` |
+| Egreso, control de autorización | 403 `ACCESO_DENEGADO` · `SOL-2e53c840-3fc1-4180-84a3-d4652222fa89` | Capacidad confirmada en sesión. El ensayo no ejecutó un egreso. |
+
+El control de consulta de movimientos sin credenciales devolvió HTTP 401 `AUTENTICACION_REQUERIDA` (`SOL-73b4c573-a939-42a5-97b7-d653c13a8550`).
+
+La consulta de solo lectura en Neon verificó el efecto de la 065: ambos roles tienen `consultar:movimientos_albergue`. Coordinación conserva la gestión y el egreso. El trabajador conserva `registrar:movimientos_albergue` y carece de gestión y de confirmación de egreso. También se confirmó la capacidad de estancias del trabajador prevista por la 064. Pasaron el inventario y los hashes de las migraciones. Se comprobó el efecto en la base, sin acreditar un registro histórico de ejecución ni reaplicar la 065.
+
+Pasaron 11 pruebas de interfaz en cuatro archivos, con cobertura de redirección al panel para ambos roles y consulta de retornos sin controles de gestión.
+
+Recorrido en navegador en `http://localhost:5173`. El usuario inició sesión con cada cuenta y devolvió el control una vez abierto el panel.
+
+| Control de interfaz | Trabajador de Albergue | Coordinación de Albergue |
+| --- | --- | --- |
+| Inicio y Concurrencia | Se observó `/albergue` con 2 personas activas y 1 estancia activa, «Persona Sintética Aurora». | Se observó `/albergue` con el mismo resumen y la misma estancia. |
+| Historial | Mostró ingreso, salida temporal y retorno de la estancia sintética. | Mostró los mismos tres eventos. |
+| Salidas y retornos | Abrió la consulta de pendientes sin formulario de registro. | Mostró el formulario «Registrar salida temporal» y la estancia sintética en el selector. |
+| Egresos | El menú no ofreció «Egresos». | El menú abrió «Egreso definitivo» y el selector mostró la estancia sintética. |
+
+La consulta devolvió cero retornos pendientes en ambas vistas, por lo que quedó sin comprobar en navegador el botón de retorno de una fila pendiente. La prueba de Coordinación llegó a los formularios de salida y egreso. No se enviaron operaciones de escritura. Los HTTP e identificadores de solicitud de la tabla anterior corresponden a Newman. Hoja evolutiva conserva su verificación independiente dentro de ÁR-05.
+
+### ÁR-05 · Intento de salida y retorno con la estancia sintética
+
+En `http://localhost:5173/albergue/movimientos`, Coordinación seleccionó la estancia sintética 1 y envió una salida con destino «Prueba sintética QA ÁR-05» y una persona externa ficticia. La pantalla mostró «No fue posible registrar la salida» y «No tienes permiso para realizar esta acción». La lista siguió vacía.
+
+| Control reproducido con Newman, API local conectada a Neon QA | Resultado |
+| --- | --- |
+| Coordinación registra salida temporal | 403 `ACCESO_DENEGADO` · `SOL-a4c87183-7783-4cc4-be08-4884bcbd26f9` |
+| Coordinación solicita retorno | 403 `ACCESO_DENEGADO` · `SOL-12adfe71-1a38-4b65-812a-d2b831cf538a` |
+| Trabajador solicita retorno | 403 `ACCESO_DENEGADO` · `SOL-b0a54ac6-7bcc-4657-a35d-ae7b819a0173` |
+| Ambos consultan salidas pendientes | 200, cero filas · trabajador `SOL-3b827646-ef42-47a3-bc66-303525c8f11a`, Coordinación `SOL-18d6f0d8-8f51-465e-ac0c-a9abeee23fbd` |
+
+Se verificó la reversión de ambas sesiones del ensayo inicial. Las rutas POST de salida temporal y retorno carecían de una política de permiso explícita en el controlador, por lo que el guard las denegaba antes de llegar al servicio, incluso con la capacidad de gestión de Coordinación.
+
+### ÁR-05 · Reprueba tras corregir los permisos de movimientos
+
+Con el backend compilado desde `2d33df9` más la corrección local, Newman repitió el flujo en una API local conectada a Neon QA. Ambas cuentas sintéticas operaron sobre la misma estancia activa (ID 1) usando una transacción reversible. Las rutas de registro exigen `gestionar:movimientos_albergue`. El listado de pendientes usa `consultar:movimientos_albergue`. La matriz instalada ya tiene ambas capacidades para los roles correspondientes.
+
+| Operación | Resultado y `X-Id-Solicitud` |
+| --- | --- |
+| Trabajador intenta registrar la salida | 403 `ACCESO_DENEGADO` · `SOL-298f1429-bba7-4ee0-8af5-d40278c54bec` |
+| Coordinación registra la salida | 201 · `SOL-80ccd99b-d965-4b85-a6fc-a119af08bd15` |
+| Trabajador consulta pendientes y encuentra la salida nueva | 200 · `SOL-3bf9a014-6ea2-474d-858f-45560245d58c` |
+| Trabajador intenta confirmar el retorno de esa salida | 403 `ACCESO_DENEGADO` · `SOL-79ad5b02-fd46-464d-a9d0-dd52286029cb` |
+| Coordinación relee la salida pendiente y confirma el retorno | Consulta 200 · `SOL-32c8915b-f682-41cc-bf9f-ce594f4ca360`. Retorno 201 · `SOL-8bd40ebd-c062-4a11-9c16-3f4daa97320a` |
+| Trabajador vuelve a consultar y la salida ya no está pendiente | 200 · `SOL-a3d5fdf8-4c62-45be-8f87-cca4867604a7` |
+| Coordinación consulta el historial | 200 · `SOL-38151650-c258-4534-9997-0d4522c728c4`. PostgreSQL confirmó los eventos `SALIDA_TEMPORAL` y `RETORNO` para el mismo movimiento. |
+
+Pasaron cinco pruebas de permisos de backend, cinco del formulario de movimientos y la compilación de la API. La prueba de interfaz con una fila pendiente confirma que el trabajador la ve sin botón para registrar el retorno y que Coordinación puede abrir la confirmación. El ciclo completo con datos de QA se verificó mediante Newman. Al revertir, se comprobó la ausencia de las dos sesiones, el movimiento y sus eventos del ensayo.
+
+En el frontend de QA, a las 17:53 de Guatemala, la sesión de Coordinación obtuvo «Salida temporal registrada» tras reintentar. «Retornos pendientes» mostró «Persona Sintética Aurora», destino «Prueba sintética QA ÁR-05» y el botón «Registrar retorno». Al iniciar sesión con `qa.trabajador_albergue`, el resumen indicó un retorno pendiente y «Salidas y retornos» mostró esa misma fila sin «Registrar retorno» ni «Confirmar retorno». Falta confirmarla con Coordinación en el navegador.
+
+Durante la consulta con el trabajador, «Movimientos recientes» mostró `qa.administrador_general` como responsable de la salida que se envió desde la sesión de Coordinación. La atribución del evento queda pendiente de verificación.
+
+### ÁR-05 · Confirmación de retornos por el trabajador
+
+La instrucción posterior del usuario habilitó el retorno para el trabajador con `registrar:movimientos_albergue`. Coordinación conserva el acceso por `gestionar:movimientos_albergue`. La salida temporal sigue exigiendo gestión. La comprobación anterior del botón ausente corresponde a la regla sustituida.
+
+En una API local conectada a Neon QA, Newman usó la salida sintética pendiente de la estancia 1 (movimiento 3). El trabajador vio la fila (200, `SOL-bd0a41e0-bcfe-477f-9f4c-7588d89c52df`), confirmó el retorno (201, `SOL-8751ca3d-a445-48dc-95c2-bf343318259e`) y comprobó que la fila salió de pendientes (200, `SOL-7fff7c80-8fd0-43cf-bab6-1ca4d34efdf1`). Su intento de registrar una salida recibió 403 (`SOL-b4b1ceda-5745-475a-9100-bca3cc696f66`). Después de revertir el primer retorno, Coordinación confirmó la misma salida (201, `SOL-6595df9a-4a3f-4390-8006-8d77d055ddc2`) y comprobó que salió de pendientes (200, `SOL-5ecb6666-3f8d-40ee-97db-33321974cb85`).
+
+Se revirtieron las dos sesiones y ambas confirmaciones de prueba. La salida original y su evento se conservaron. Pasaron 22 pruebas dirigidas de backend, cinco de la pantalla de movimientos y ambas compilaciones.
+
+**Verificación en navegador, 2026-12-31, 18:00 de Guatemala.** En `http://localhost:5173/albergue/movimientos`, con la sesión de `qa.trabajador_albergue`, se abrió «Registrar retorno» en la fila de Persona Sintética Aurora (destino «Prueba sintética QA ÁR-05», salida a las 17:53) y se pulsó «Confirmar retorno». La fila desapareció y la pantalla mostró «No hay retornos pendientes». En Historial apareció el evento «Retorno» de la misma persona a las 18:00, con motivo «Retorno de beneficiaria», junto a la salida ya registrada. El retorno quedó confirmado en QA. Los identificadores HTTP consignados arriba corresponden a Newman.
+
+**Hallazgo de auditoría.** Historial atribuyó el retorno a `qa.administrador_general`, aunque se ejecutó con la sesión del trabajador. Se repitió la discrepancia observada en la salida. La evidencia anterior se conserva para documentar el incidente.
+
+### ÁR-05 · Auditoría del usuario que ejecuta cada movimiento
+
+La API corregida toma el usuario de la sesión autenticada y lo usa en la transacción de salida o retorno para registrar el evento, los movimientos de acompañantes y las revisiones de PostgreSQL. No requiere migración.
+
+Newman ejecutó el recorrido con la API local corregida conectada a Neon QA, sobre la estancia sintética 1 y con un acompañante sintético. Coordinación registró la salida (201, `SOL-cdf0dfe5-48d7-456f-a765-68dd2079d2b5`) y el trabajador confirmó el retorno (201, `SOL-d540b7cc-12a4-4024-b3a0-c8b2e3c6dde2`). La fila desapareció de pendientes (200, `SOL-a9b0948b-ad5f-4103-a5d8-877b639521dc`).
+
+El historial (200, `SOL-780241ae-73ac-4452-a811-b48a51a63a6d`), los eventos, los movimientos del acompañante y las revisiones de ambas operaciones atribuyeron la salida a `qa.coordinador_albergue` y el retorno a `qa.trabajador_albergue`. Pasaron 11 pruebas dirigidas y la compilación de la API. Se verificó la reversión de las sesiones, el movimiento, los eventos y las revisiones de prueba. Los eventos históricos conservan la atribución original. La comprobación de esta corrección se hizo por API y PostgreSQL.
+
+**Verificación en navegador, 2026-12-31.** En `http://localhost:5173`, la sesión de Coordinación registró la salida de Persona Sintética Aurora con destino «Prueba de auditoría QA ÁR-05». La fila apareció en «Retornos pendientes». Tras cambiar a `qa.trabajador_albergue`, se abrió esa misma fila, se pulsó «Registrar retorno» y luego «Confirmar retorno». La lista mostró «No hay retornos pendientes». En Historial se cotejaron los dos eventos de la misma persona:
+
+| Evento | Hora de Guatemala | Responsable que mostró Historial |
+| --- | --- | --- |
+| Salida temporal, motivo «Prueba de auditoría QA ÁR-05» | 18:08 | `qa.coordinador_albergue` |
+| Retorno, motivo «Retorno de beneficiaria» | 18:09 | `qa.trabajador_albergue` |
+
+La corrección de atribución quedó verificada en el frontend de QA. La salida y el retorno de esta prueba quedaron registrados en el ambiente.
+
 ## Q1 · Cierre manual y recuperación por vencimiento — 2026-12-31
 
 Se ejecutó el frontend local con la API Nest conectada a `nuevos_horizontes_qa` y solicitudes registradas por Newman. Las sesiones de prueba se revirtieron. El borrador ficticio existente se consultó en lectura.
@@ -533,7 +632,7 @@ El [plan de trabajo vigente](PLANES_TECNICOS.md#5-plan-de-trabajo-para-comprobar
 | ÁR-02 · Historial confirmado, captura y acceso cruzado | Coordinaciones de Medicina, Psicología, Legal y Trabajo Social (`qa.coordinador_medicina`, `qa.coordinador_psicologia`, `qa.coordinador_legal`, `qa.coordinador_trabajo_social`). Para el enlace cruzado, repetir con Trabajo Social (`qa.trabajador_social`) y Médico (`qa.medico`). | Abrir el historial del área y consultar una ficha confirmada de otra autoría sin asignación personal, según D-24. Separar ese control de intentar Nueva ficha en un expediente activo con referencia y asignación vigentes. Repetir el acceso en otra área y observar si el enlace o botón aparece y cómo se comunica el resultado. En Medicina y Psicología, abrir también el historial infantil. | Área y tipo persistido, autoría, estado, derivación y asignación por operación; captura del enlace o botón y del texto de lista vacía; IDs separados de catálogo, listado, detalle y alta. |
 | ÁR-03 · Alta infantil durante Admisión | Médico (`qa.medico`). | Secretaría ya guardó y reabrió el hijo desde Familia. La consulta general de Médico y Psicólogo ya se verificó con referencia y asignación. Repetir ahora el alta con Médico en un borrador propio y registrar si reaparece la acción de alta directa desde el perfil. | Capturar por separado el `PATCH .../paginas/familia`, la relectura y, si reaparece, la solicitud del flujo directo. El historial infantil de Coordinación se sigue en ÁR-02. |
 | ÁR-04 · Guardería: búsqueda, ficha, responsables y Evolución | Personal y Coordinación de Guardería (`qa.trabajador_guarderia`, `qa.coordinador_guarderia`), con un caso derivado y asignado cuando el flujo lo exija. | Buscar a la madre y abrir Ficha Inicial. En un borrador propio, comprobar si cargan países y se puede iniciar la admisión. En el módulo Guardería, abrir una ficha confirmada y recorrer sus secciones; revisar Nueva ficha, responsables y Hoja evolutiva en sus pantallas. Comparar el caso habilitado y un expediente fuera del alcance. Separar consulta, captura y confirmación conforme a D-31. | IDs de madre, niñez y ficha ficticias, tipo de asignación, ficha BORRADOR o CONFIRMADA, botón exacto y solicitudes por pantalla. Si el bloqueo es visual, registrar qué botón y qué estado lo deshabilitaron. |
-| ÁR-05 · Albergue y Hoja evolutiva | Personal y Coordinación de Albergue (`qa.trabajador_albergue`, `qa.coordinador_albergue`). Para Hoja evolutiva, Médico y Coordinación de Guardería. | En Albergue, abrir Concurrencia y la estancia sintética asignada; abrir Movimientos en una segunda prueba con Coordinación y comparar con el caso fuera de alcance. En el expediente de cada área, abrir Hoja evolutiva, consultar una entrada y comprobar si se ofrece la captura en el caso autorizado. | ID y estado de estancia, relación con la cuenta, área y asignación del expediente, filtro de Evolución, operación concreta, HTTP e ID de cada solicitud. |
+| ÁR-05 · Albergue y Hoja evolutiva | Personal y Coordinación de Albergue (`qa.trabajador_albergue`, `qa.coordinador_albergue`). Para Hoja evolutiva, Médico y Coordinación de Guardería. | Ambos roles deben iniciar en `/albergue` y consultar el resumen, las estancias, el historial, los movimientos y las salidas pendientes. Abrir una estancia sintética sin asignación individual y comprobar que el trabajador ve los retornos pendientes sin controles de gestión ni egreso. Los permisos y las cinco consultas ya se verificaron por API conectada a QA. En Hoja evolutiva, abrir el expediente de cada área, consultar una entrada y comprobar si se ofrece la captura en el caso autorizado. | Versión desplegada, destino al iniciar sesión, ID y estado de la estancia ficticia, controles visibles, HTTP y `X-Id-Solicitud`. Para Evolución, registrar área, asignación, filtro y operación. |
 | ÁR-06 · Menú y rutas de Digitalización | `qa.digitalizador_ficha_inicial` primero. Comparar después con los digitalizadores de Medicina, Psicología, Legal, Trabajo Social, Guardería y Albergue. | Iniciar sesión, revisar destino y menú, buscar «Capturas propias» o el flujo de migración habilitado. Probar en el navegador rutas directas de Beneficiarias y Nueva ficha ordinaria. Con asignación adicional vigente, repetir solo si QA ya dispone de una cuenta preparada. | Captura de inicio y menú, capacidades efectivas de la sesión, ruta abierta y si la vista o la API bloqueó. Distinguir un flujo autorizado sin entrada de una ruta ordinaria denegada. |
 | ÁR-07 · Dirección y Administración general | `qa.directora` y `qa.administrador_general`. | Con Dirección, abrir Reportes y MINGOB; anotar el formato y día de una fecha conocida. Registrar por separado si puede consultar fichas clínicas sintéticas y pedir confirmación de la regla aplicable si hay duda sobre contenido sensible. Con Administración, comprobar página de inicio, visibilidad de Beneficiarias y rutas directas de consulta y alta. | Captura de inicio y menú, ruta, operación y estado. Para MINGOB, fecha de referencia y valor renderizado. Para Dirección, distinguir visibilidad de detalle y acceso al perfil compartido. |
 

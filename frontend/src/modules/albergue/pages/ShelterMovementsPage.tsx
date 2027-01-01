@@ -32,6 +32,7 @@ function displayDateTime(value: string) {
 export function ShelterMovementsPage() {
   const { can } = useAuth();
   const canManageMovements = can("gestionar", "movimientos_albergue");
+  const canRegisterReturn = canManageMovements || can("registrar", "movimientos_albergue");
   const queryClient = useQueryClient();
   const [stayId, setStayId] = useState("");
   const [destination, setDestination] = useState("");
@@ -101,7 +102,7 @@ export function ShelterMovementsPage() {
     <section>
       <PageHeader
         title="Salidas y retornos"
-        description={canManageMovements ? "Registra movimientos temporales de beneficiarias con estancia activa." : "Consulta las salidas temporales pendientes."}
+        description={canManageMovements ? "Registra movimientos temporales de beneficiarias con estancia activa." : canRegisterReturn ? "Consulta y registra los retornos de salidas temporales." : "Consulta las salidas temporales pendientes."}
         action={
           <Link className="button secondary" to="/albergue">
             Volver a Albergue
@@ -273,7 +274,7 @@ export function ShelterMovementsPage() {
         >
           <div className="panel-section-header">
             <h2 id="pending-returns-title">Retornos pendientes</h2>
-            {canManageMovements && <p>
+            {canRegisterReturn && <p>
               Confirma el retorno solamente cuando la beneficiaria ya esté de
               vuelta.
             </p>}
@@ -297,7 +298,7 @@ export function ShelterMovementsPage() {
                     {exit.destino} · Salida: {displayDateTime(exit.fechaSalida)}
                   </span>
                 </div>
-                {canManageMovements && <button
+                {canRegisterReturn && <button
                   className="button secondary"
                   type="button"
                   onClick={() => setReturnCandidate(exit)}
@@ -307,7 +308,7 @@ export function ShelterMovementsPage() {
               </article>
             ))}
           </div>
-          {returnCandidate ? (
+          {canRegisterReturn && returnCandidate ? (
             <div className="alert warning">
               <strong>Confirmación requerida</strong>
               <span>

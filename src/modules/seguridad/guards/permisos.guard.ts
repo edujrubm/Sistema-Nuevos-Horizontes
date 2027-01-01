@@ -51,6 +51,20 @@ export class PermisosGuard implements CanActivate {
       );
     }
 
+    const ambito = this.reflector.getAllAndOverride<AmbitoRequerido | undefined>(REQUIERE_AMBITO_KEY, destinos);
+    const areaRequerida = ambito?.areaId == null ? null : String(ambito.areaId);
+    const { permiso, recurso, permisoAlternativo } = permisoRequerido;
+    if (await this.tieneCapacidad(usuario, permiso, recurso, areaRequerida)) return true;
+    if (permisoAlternativo && await this.tieneCapacidad(usuario, permisoAlternativo, recurso, areaRequerida)) return true;
+    throw new ForbiddenException("No tiene permiso para realizar esta operación");
+  }
+
+  private async tieneCapacidad(
+    usuario: NonNullable<RequestAutenticado["usuario"]>,
+    permiso: string,
+    recurso: string,
+    areaRequerida: string | null,
+  ): Promise<boolean> {
     // Obtener la identidad validada por JwtAuthGuard.
     // Consultar la autorización actual en PostgreSQL.
     const resultado: Array<{ autorizado: boolean }> =
@@ -68,11 +82,9 @@ export class PermisosGuard implements CanActivate {
             AND rec.tipo_recursos = $3
         ) AS autorizado
         `,
-        [usuario.id_rol, permisoRequerido.permiso, permisoRequerido.recurso],
+        [usuario.id_rol, permiso, recurso],
       );
 
-    const ambito = this.reflector.getAllAndOverride<AmbitoRequerido | undefined>(REQUIERE_AMBITO_KEY, destinos);
-    const areaRequerida = ambito?.areaId == null ? null : String(ambito.areaId);
     if (resultado[0]?.autorizado !== true || (areaRequerida !== null && usuario.id_area !== areaRequerida)) {
       const adicionales: Array<{ autorizado: boolean }> = await this.dataSource.query(
         `SELECT EXISTS (
@@ -88,12 +100,9 @@ export class PermisosGuard implements CanActivate {
             AND a.area_id IS NOT DISTINCT FROM r.id_area
             AND ($4::bigint IS NULL OR a.area_id=$4::bigint)
         ) AS autorizado`,
-        [usuario.id_usuario, permisoRequerido.permiso, permisoRequerido.recurso, areaRequerida],
+        [usuario.id_usuario, permiso, recurso, areaRequerida],
       );
-      if (adicionales[0]?.autorizado === true) return true;
-      throw new ForbiddenException(
-        "No tiene permiso para realizar esta operación",
-      );
+      return adicionales[0]?.autorizado === true;
     }
 
     return true;
