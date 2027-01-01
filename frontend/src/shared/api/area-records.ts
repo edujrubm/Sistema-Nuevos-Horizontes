@@ -1,7 +1,32 @@
 import { apiRequest, areaRequestOptions } from "./http-client";
 
 import type { Ficha, Hijo, Entrada, Revision, Pagina } from "../types/api";
+export interface EstadoCorreccionArea {
+  puedeSolicitar: boolean;
+  pendiente: boolean;
+  puedeActualizar: boolean;
+  solicitudes: { id: string; motivo: string; solicitante: string }[];
+}
+
+export interface BorradorArea {
+  id: string;
+  tipo: "LEGAL" | "SOCIAL";
+  beneficiariaId: string;
+  nombre: string;
+  fechaAtencion: string;
+}
+
 export const api = {
+  borradoresPropios: (pagina: number, signal?: AbortSignal) =>
+    apiRequest<Pagina<BorradorArea>>(`/formularios-area/borradores?pagina=${pagina}`, { signal }, areaRequestOptions),
+  estadoCorreccion: (id: string, signal?: AbortSignal) =>
+    apiRequest<EstadoCorreccionArea>(`/formularios-area/${id}/solicitudes-correccion`, { signal }, areaRequestOptions),
+  solicitarCorreccion: (id: string, motivo: string) =>
+    apiRequest(`/formularios-area/${id}/solicitudes-correccion`,
+      { method: "POST", body: JSON.stringify({ motivo }) }, areaRequestOptions),
+  aprobarCorreccion: (id: string, motivo: string) =>
+    apiRequest(`/correcciones/${id}/aprobar`,
+      { method: "POST", body: JSON.stringify({ motivo }) }, areaRequestOptions),
   beneficiarias: (nombre: string, cursor: string, signal?: AbortSignal) =>
     apiRequest<{
       data: { id: string; nombre: string; cuiEnmascarado: string | null }[];

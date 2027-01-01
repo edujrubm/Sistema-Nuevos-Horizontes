@@ -484,6 +484,26 @@
       "archivo": "066_catalogo_tipos_violencia.sql",
       "sha256": "f42ad4cd547d57c84130e4ffcebad979bec3370b543417240b56c734a16b2d41",
       "antecedentes": []
+    },
+    {
+      "archivo": "067_crear_ficha_inicial_trabajador_guarderia.sql",
+      "sha256": "74213ede2be23da5e303a9928d9f3f3ab03859fa392be4814b1cc377a799a52b",
+      "antecedentes": []
+    },
+    {
+      "archivo": "068_documentos_y_vinculos_guarderia.sql",
+      "sha256": "e055432ad879f3b8511bcbdc78de6e099d0ffd0a6bc3e7a7fd7a999c3e3cfbc0",
+      "antecedentes": []
+    },
+    {
+      "archivo": "069_operacion_fichas_guarderia.sql",
+      "sha256": "fb578f4d397c024c01ae4cc00e37abc3895859d20ac616ce6482eb6815850274",
+      "antecedentes": []
+    },
+    {
+      "archivo": "070_guarderia_gestion_por_hijo.sql",
+      "sha256": "8679c16e923ed4185a6429eb1c9324783998a4bf639927c7e78ff840403ce594",
+      "antecedentes": []
     }
   ]
 }

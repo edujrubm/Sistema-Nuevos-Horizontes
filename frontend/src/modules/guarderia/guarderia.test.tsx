@@ -1,6 +1,7 @@
 import { renderWithQueryClient as render } from "@/test-utils/render-query";
 import { ApiError } from "@/shared/api/api-error";
-import { padresApi } from "./api/padres-api";
+import { BusquedaGuarderia } from "./components/BusquedaGuarderia";
+import { responsablesApi } from "./api/responsables-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -52,6 +53,8 @@ function mount(
   path = "/beneficiarias/100/guarderia/fichas/20",
   capabilities = caps,
 ) {
+  vi.spyOn(auth, "useCan").mockImplementation(() => capabilities === caps);
+  vi.spyOn(auth, "useEmployeeId").mockReturnValue("67");
   const router = createMemoryRouter(
     [
       {
@@ -94,8 +97,10 @@ function mount(
   return router;
 }
 beforeEach(() => {
+  vi.spyOn(responsablesApi, "listar").mockResolvedValue({ datos: [], total: 0, pagina: 1, limite: 20, version: 3 });
   vi.spyOn(guarderiaApi, "children").mockResolvedValue({
     datos: children,
+    puedeRegistrarHijo: true,
     total: 2,
     pagina: 1,
     limite: 25,
@@ -135,7 +140,7 @@ describe("Guardería: vistas propias", () => {
       </AuthProvider>,
     );
     expect(
-      screen.getByRole("link", { name: "Fichas de Guardería" }),
+      screen.getByRole("link", { name: "Guardería" }),
     ).toHaveAttribute("href", "/beneficiarias/100/guarderia");
     expect(
       screen.queryByRole("link", { name: "Nueva ficha inicial" }),
@@ -177,33 +182,85 @@ describe("Guardería: vistas propias", () => {
       expect(discard).toHaveBeenCalledWith("20", 3, "Duplicado sintético"),
     );
   });
-  it("permite seleccionar todos y abrir fichas solo de inscritos", async () => {
+  it("ofrece las tres acciones del niño y abre el panel de responsables sin crear ficha", async () => {
+    vi.mocked(guarderiaApi.children).mockResolvedValueOnce({
+      datos: [{ ...children[0], puedeDesvincular: true }],
+      total: 1, pagina: 1, limite: 25, puedeRegistrarHijo: true, admisionConfirmada: false,
+    });
+    const responsables = vi.spyOn(guarderiaApi, "responsablesDelNino").mockResolvedValue({ datos: [] });
     mount("/beneficiarias/100/guarderia");
-    expect(await screen.findByText("Sofía sintética")).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "Ver fichas" })).toHaveLength(1);
-    expect(screen.getAllByRole("link", { name: "Crear ficha" })).toHaveLength(
-      2,
-    );
-    expect(screen.getByRole("link", { name: "Ver fichas" })).toHaveAttribute(
-      "href",
-      "/beneficiarias/100/guarderia/100?paginaHijos=1",
-    );
+    expect(await screen.findByRole("button", { name: "Agregar hija o hijo" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Editar información" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Quitar" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /ficha/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Administrar responsables" }));
+    expect(await screen.findByText("No hay personas autorizadas registradas.")).toBeVisible();
+    expect(responsables).toHaveBeenCalledWith("100", "100", expect.any(AbortSignal));
   });
-  it("no muestra creación sin la capacidad correspondiente", async () => {
-    mount("/beneficiarias/100/guarderia", soloLectura);
-    await screen.findByText("Sofía sintética");
-    expect(
-      screen.queryByRole("link", { name: "Crear ficha" }),
-    ).not.toBeInTheDocument();
+
+  it("permite especificar Otro en el parentesco de un responsable", async () => {
+    vi.mocked(guarderiaApi.children).mockResolvedValueOnce({
+      datos: [{ ...children[0], puedeDesvincular: true }],
+      total: 1, pagina: 1, limite: 20,
+    });
+    vi.spyOn(guarderiaApi, "responsablesDelNino").mockResolvedValue({ datos: [] });
+    const guardar = vi.spyOn(guarderiaApi, "guardarResponsableDelNino").mockResolvedValue({ guardado: true });
+    mount("/beneficiarias/100/guarderia");
+    await userEvent.click(await screen.findByRole("button", { name: "Administrar responsables" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar responsable" }));
+    expect(screen.getByRole("option", { name: "Tutora/or legal" })).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText(/Parentesco/), "Otro");
+    for (const [campo, value] of [
+      [/Nombre completo/, "Beatriz Morales"], [/Número de documento/, "0000000713333"],
+      [/Especifica el vínculo/, "Madrina"], [/Teléfono/, "55550234"],
+    ] as const) {
+      fireEvent.change(screen.getByLabelText(campo), { target: { value } });
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Guardar responsable" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith("100", "100", expect.objectContaining({ relacion: "Madrina" }), undefined));
+  });
+
+  it("muestra las tres acciones únicamente en coincidencias de hijos", async () => {
+    vi.spyOn(guarderiaApi, "buscar").mockResolvedValue({
+      datos: [
+        { tipo: "beneficiaria", id: "9", beneficiariaId: "9", nombre: "María García", ninoId: null, nombreNino: null, nombreBeneficiaria: null },
+        { tipo: "hijo", id: "37", beneficiariaId: "9", nombre: "Carlos García", ninoId: "37", nombreNino: "Carlos García", nombreBeneficiaria: "María García" },
+        { tipo: "responsable", id: "4", beneficiariaId: "9", nombre: "Luisa García", ninoId: "37", nombreNino: "Carlos García", nombreBeneficiaria: "María García" },
+      ],
+      total: 3, pagina: 1, limite: 20,
+    });
+    const router = createMemoryRouter([{ path: "/", element: <BusquedaGuarderia /> }]);
+    render(<RouterProvider router={router} />);
+    fireEvent.change(screen.getByLabelText("Nombre o documento de identificación"), { target: { value: "García" } });
+    expect(screen.queryByRole("button", { name: "Buscar en Guardería" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Editar información" })).toHaveAttribute("href", "/beneficiarias/9/guarderia?nino=37&accion=editar");
+    expect(screen.getAllByRole("link", { name: "Administrar responsables" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Quitar" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Ver responsable" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver hijos en Guardería" })).toBeVisible();
+  });
+
+  it("permite al trabajador enviar una edición con motivo", async () => {
+    vi.mocked(guarderiaApi.children).mockResolvedValueOnce({
+      datos: [{ ...children[0], puedeDesvincular: true }],
+      total: 1, pagina: 1, limite: 25, puedeAprobarDesvinculacion: false,
+    });
+    const editar = vi.spyOn(guarderiaApi, "editarHijo").mockResolvedValue({ estado: "PENDIENTE" });
+    mount("/beneficiarias/100/guarderia");
+    await userEvent.click(await screen.findByRole("button", { name: "Editar información" }));
+    fireEvent.change(screen.getByLabelText(/Nombre completo/), { target: { value: "Mateo Morales" } });
+    fireEvent.change(screen.getByLabelText(/Motivo del cambio/), { target: { value: "Confirmación del apellido" } });
+    await userEvent.click(screen.getByRole("button", { name: "Solicitar edición" }));
+    expect(await screen.findByText("La edición se envió a coordinación.")).toBeVisible();
+    expect(editar).toHaveBeenCalledWith("100", "100", {
+      nombre: "Mateo Morales", cui: null, fechaNacimiento: "2019-03-10", motivo: "Confirmación del apellido",
+    });
   });
   it("crea para el niño elegido y normaliza el profesional sin cambiar la zona horaria", async () => {
     const create = vi.spyOn(guarderiaApi, "create").mockResolvedValue(draft);
     mount("/beneficiarias/100/guarderia/nueva?ninoId=101");
     const date = await screen.findByLabelText("Fecha de atención");
-    fireEvent.change(date, { target: { value: "2026-11-13T10:00" } });
-    fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
-      target: { value: "0067" },
-    });
+    fireEvent.change(date, { target: { value: "2026-11-13" } });
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Guardar borrador" }),
@@ -218,86 +275,38 @@ describe("Guardería: vistas propias", () => {
         expect.objectContaining({
           ninoId: "101",
           profesionalId: "67",
-          fechaAtencion: "2026-11-13T16:00:00.000Z",
+          fechaAtencion: "2026-11-13T06:00:00.000Z",
         }),
       ),
     );
   });
-  it("reutiliza la fecha del niño y las opciones reales del catálogo", async () => {
+  it("muestra los datos básicos y permite capturar responsables en un borrador existente", async () => {
     mount();
     expect(await screen.findByText("2020-09-22")).toBeVisible();
-    expect(
-      await screen.findByRole("option", { name: "Etnia del catálogo" }),
-    ).toHaveValue("1");
-    await userEvent.click(
-      screen.getByRole("button", { name: "5 Escolaridad y salud" }),
-    );
-    expect(
-      await screen.findByRole("option", { name: "Escolaridad del catálogo" }),
-    ).toHaveValue("2");
-    expect(screen.getByLabelText("Padece enfermedad")).toHaveValue("false");
+    expect(screen.getByLabelText("Fecha de atención")).toHaveValue("2026-11-13");
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente página" }));
+    expect(screen.getByRole("group", { name: "Agregar responsable" })).toBeVisible();
+    expect(screen.queryByLabelText("Fecha de atención")).not.toBeInTheDocument();
+    expect(screen.queryByText("Escolaridad y salud")).not.toBeInTheDocument();
+    expect(screen.queryByText("Madre y padre")).not.toBeInTheDocument();
+    expect(screen.queryByText("Situación familiar")).not.toBeInTheDocument();
   });
-  it("mantiene texto ante errores y abre la sección del campo señalado", async () => {
-    vi.spyOn(guarderiaApi, "save").mockRejectedValue(
-      new ApiError({
-        estado: 400,
-        codigo: "DATOS_INVALIDOS",
-        mensaje: "Revisa los datos",
-        errores: [
-          { campo: "detalle.observaciones", mensaje: "Revisa este campo." },
-        ],
-        idSolicitud: "no-disponible",
-      }),
-    );
-    mount();
-    fireEvent.change(await screen.findByLabelText("Número de ficha"), {
-      target: { value: "Conservar" },
-    });
-    await userEvent.click(
-      screen.getByRole("button", { name: "Guardar borrador" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("link", {
-        name: "Observaciones: Revisa este campo.",
-      }),
-    );
-    expect(screen.getByLabelText("Observaciones")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "1 Ingreso" }));
-    expect(screen.getByLabelText("Número de ficha")).toHaveValue("Conservar");
-  });
-  it("conserva false al guardar datos de salud", async () => {
+
+  it("guarda solo la cabecera del borrador y conserva por omisión el detalle histórico", async () => {
     const save = vi.spyOn(guarderiaApi, "save").mockResolvedValue(draft);
     mount();
-    fireEvent.change(await screen.findByLabelText("Número de ficha"), {
-      target: { value: "SYN-20" },
-    });
-    await userEvent.click(
-      screen.getByRole("button", { name: "5 Escolaridad y salud" }),
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Guardar borrador" }),
-    );
-    await waitFor(() =>
-      expect(save).toHaveBeenCalledWith(
-        "20",
-        3,
-        expect.objectContaining({ padeceEnfermedad: false }),
-        expect.any(String),
-        "67",
-      ),
-    );
+    fireEvent.change(await screen.findByLabelText("Fecha de atención"), { target: { value: "2026-11-14" } });
+    await userEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("20", 3, {}, "2026-11-14T06:00:00.000Z", "67"));
   });
   it("exige revisión explícita para confirmar y deja la ficha en consulta", async () => {
     const confirm = vi
       .spyOn(guarderiaApi, "confirm")
       .mockResolvedValue({ ...draft, estado: "CONFIRMADO", version: 4 });
     mount();
-    await screen.findByLabelText("Número de ficha");
+    await screen.findByLabelText("Fecha de atención");
     await userEvent.click(
-      screen.getByRole("button", { name: "5 Escolaridad y salud" }),
+      screen.getByRole("button", { name: "Siguiente página" }),
     );
     expect(confirm).not.toHaveBeenCalled();
     await userEvent.click(
@@ -327,7 +336,7 @@ describe("Guardería: vistas propias", () => {
         detalle: { numeroFicha: "Ficha sintética de consulta" },
       });
       mount();
-      await screen.findByText("Ficha sintética de consulta");
+      await screen.findByLabelText("Fecha de atención");
 
       expect(screen.queryByRole("button", { name: "Guardar borrador" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Revisar y confirmar" })).not.toBeInTheDocument();
@@ -346,8 +355,8 @@ describe("Guardería: vistas propias", () => {
       }),
     );
     mount();
-    fireEvent.change(await screen.findByLabelText("Número de ficha"), {
-      target: { value: "Sin perder" },
+    fireEvent.change(await screen.findByLabelText("Fecha de atención"), {
+      target: { value: "2026-11-15" },
     });
     await userEvent.click(
       screen.getByRole("button", { name: "Guardar borrador" }),
@@ -357,7 +366,7 @@ describe("Guardería: vistas propias", () => {
         screen.getByRole("button", { name: "Guardar borrador" }),
       ).toBeDisabled(),
     );
-    expect(screen.getByText("Sin perder")).toBeVisible();
+    expect(screen.getByLabelText("Fecha de atención")).toHaveValue("2026-11-15");
 
     const get = vi.mocked(guarderiaApi.get);
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -366,17 +375,17 @@ describe("Guardería: vistas propias", () => {
       get.mockRejectedValueOnce(new Error("Sin conexión"));
       await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
       await waitFor(() => expect(get).toHaveBeenCalledTimes(consultas + 1));
-      expect(await screen.findByText("Sin perder")).toBeVisible();
+      expect(await screen.findByLabelText("Fecha de atención")).toHaveValue("2026-11-15");
       expect(screen.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
 
       get.mockResolvedValueOnce({
         ...draft,
         expedienteId: "10",
         version: draft.version + 1,
-        detalle: { ...draft.detalle, numeroFicha: "Versión vigente" },
+        fechaAtencion: "2026-11-16T06:00:00Z",
       });
       await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
-      await waitFor(() => expect(screen.getByLabelText("Número de ficha")).toHaveValue("Versión vigente"));
+      await waitFor(() => expect(screen.getByLabelText("Fecha de atención")).toHaveValue("2026-11-16"));
       expect(screen.queryByRole("button", { name: "Volver a intentar" })).not.toBeInTheDocument();
       expect(save).toHaveBeenCalledTimes(1);
     } finally {
@@ -385,91 +394,10 @@ describe("Guardería: vistas propias", () => {
   });
 });
 
-it("Ingreso utiliza la dirección real del contrato de beneficiarias", async () => {
+it("detiene el avance y señala la fecha obligatoria", async () => {
   mount();
-  expect(
-    await screen.findByText("Dirección ficticia del expediente"),
-  ).toBeVisible();
-});
-it("marca los campos de cabecera inválidos y conserva el texto sin enviar la petición", async () => {
-  const save = vi.spyOn(guarderiaApi, "save");
-  mount();
-  fireEvent.change(await screen.findByLabelText("Número de ficha"), {
-    target: { value: "Mantener texto" },
-  });
-  fireEvent.change(screen.getByLabelText("Fecha de atención"), {
-    target: { value: "" },
-  });
-  fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
-    target: { value: "0" },
-  });
-  await userEvent.click(
-    screen.getByRole("button", { name: "Guardar borrador" }),
-  );
-  await waitFor(() =>
-    expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    ),
-  );
-  expect(
-    screen.getByLabelText("Identificador del profesional"),
-  ).toHaveAttribute("aria-invalid", "true");
-  expect(screen.getByLabelText("Número de ficha")).toHaveValue(
-    "Mantener texto",
-  );
-  expect(save).not.toHaveBeenCalled();
-});
-
-it("Escolaridad y salud conserva las tarjetas separadas del mockup", async () => {
-  mount();
-  await screen.findByLabelText("Número de ficha");
-  await userEvent.click(
-    screen.getByRole("button", { name: "5 Escolaridad y salud" }),
-  );
-  expect(screen.getByRole("heading", { name: "Escolaridad" })).toBeVisible();
-  expect(screen.getByRole("heading", { name: "Salud" })).toBeVisible();
-});
-
-it("avisa de captura paterna pendiente al cambiar de sección y permite volver sin perderla", async () => {
-  vi.spyOn(padresApi, "listar").mockResolvedValue({
-    datos: [],
-    total: 0,
-    pagina: 1,
-    limite: 20,
-  });
-  mount();
-  await screen.findByLabelText("Número de ficha");
-  await userEvent.click(
-    screen.getByRole("button", { name: "4 Madre y padre" }),
-  );
-  await userEvent.type(
-    screen.getByRole("textbox", { name: "Nombre del padre" }),
-    "Conservar padre ficticio",
-  );
-  await userEvent.click(screen.getByRole("button", { name: "1 Ingreso" }));
-  expect(
-    await screen.findByText(/Hay una captura pendiente en Madre y padre/),
-  ).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Guardar borrador" }),
-  ).toBeDisabled();
-  await userEvent.click(
-    screen.getByRole("button", { name: "Volver a la captura pendiente" }),
-  );
-  expect(screen.getByRole("textbox", { name: "Nombre del padre" })).toHaveValue(
-    "Conservar padre ficticio",
-  );
-});
-
-it("Situación familiar solicita la ficha inicial materna y no un proceso legal", async () => {
-  mount();
-  await screen.findByLabelText("Número de ficha");
-  await userEvent.click(
-    screen.getByRole("button", { name: "3 Situación familiar" }),
-  );
-  expect(screen.getByText("Número de ficha inicial de la madre")).toBeVisible();
-  expect(
-    screen.queryByText("Número de proceso de la madre"),
-  ).not.toBeInTheDocument();
+  fireEvent.change(await screen.findByLabelText("Fecha de atención"), { target: { value: "" } });
+  await userEvent.click(screen.getByRole("button", { name: "Siguiente página" }));
+  expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByText("Ingresa una fecha de atención válida.")).toBeVisible();
 });

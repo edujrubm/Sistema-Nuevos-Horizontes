@@ -85,6 +85,7 @@ export function RecordEditorShell({
         allowReadOnlyNavigation
         showFeedback={false}
         showSave={canSave}
+        saveLabel={correction && (type === "LEGAL" || type === "SOCIAL") ? "Guardar corrección" : undefined}
         saveDisabled={!editable || auxiliaryDirty || saveDisabled}
         showConfirm={Boolean(editor.record && editor.draft && canConfirm)}
         canConfirm={canConfirm && !auxiliaryDirty && !editor.uncertain}

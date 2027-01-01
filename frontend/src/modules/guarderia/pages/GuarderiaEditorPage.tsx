@@ -1,45 +1,28 @@
+import { validarCabeceraGuarderia } from "../validation/validar-cabecera";
 import { RecordEditorShell } from "@/modules/area-forms/components/RecordEditorShell";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/api-error";
-import { NumeroFichaInicialMadre } from "../components/NumeroFichaInicialMadre";
-import { ContextoMaternoGuarderia } from "../components/ContextoMaternoGuarderia";
-import { PadresGuarderia } from "../components/PadresGuarderia";
 import { ResponsablesGuarderia } from "../components/ResponsablesGuarderia";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { useCapacidades } from "@/app/capacidades";
-import {
-  useAreaFicha,
-  useBeneficiaria,
-} from "@/shared/context/area-record-context";
+import { useCan, useEmployeeId } from "@/modules/auth/AuthContext";
+import { useAreaFicha } from "@/shared/context/area-record-context";
 import { Cargando, ErrorVista } from "@/shared/components/feedback";
 import { FormErrorSummary } from "@/shared/components/forms";
 import { MarcoFicha } from "@/modules/area-forms/components";
-import {
-  guarderiaFields,
-  guarderiaSections,
-  tarjetasGuarderia,
-} from "../guarderia-form.config";
 import { consultaDesdeQuery } from "@/shared/api/query-result";
 import { Paginacion } from "@/shared/components/feedback";
 import { guarderiaApi, childrenPage } from "../api/guarderia-api";
 import { useGuarderiaEditor } from "../hooks/useGuarderiaEditor";
 
-import { DatosMadreGuarderia } from "../components/DatosMadreGuarderia";
-
-const shortFields = new Set([
-  "numeroFicha",
-  "fechaIngreso",
-  "etniaId",
-  "escolaridadId",
-  "lugarEstudio",
-  "telefonoEscuela",
-  "padeceEnfermedad",
-]);
+const guarderiaSections = [
+  { titulo: "Datos del niño", tarjeta: "Datos del niño", campos: [] },
+  { titulo: "Personas autorizadas", tarjeta: "Personas autorizadas", campos: [] },
+];
 const fieldId = (field: string) => `guarderia-${field.replaceAll(".", "-")}`;
 
-export function GuarderiaEditorPage() {
+export function GuarderiaEditorPage({ soloHistorial = false }: { soloHistorial?: boolean }) {
   const { beneficiariaId = "", fichaId = "" } = useParams();
   const [search, setSearch] = useSearchParams();
   const childPage = childrenPage(search.get("paginaHijos"));
@@ -62,56 +45,58 @@ export function GuarderiaEditorPage() {
       refetchOnReconnect: false,
     }),
   );
-  const catalogs = consultaDesdeQuery(
-    useQuery({
-      queryKey: ["guarderia", "catalogos", "ficha"],
-      queryFn: ({ signal }) => guarderiaApi.catalogs(signal),
-      enabled: Boolean(true),
-      retry: false,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    }),
-  );
-  const editor = useGuarderiaEditor(beneficiariaId, fichaId);
+  const employeeId = useEmployeeId();
+  const editor = useGuarderiaEditor(beneficiariaId, fichaId, employeeId);
   const child = children.datos?.datos.find((n) => n.ninoId === editor.ninoId);
-  const nacimiento = child?.fechaNac;
-  const ingreso = editor.detail.fechaIngreso;
-  const edad = nacimiento && typeof ingreso === "string" && ingreso >= nacimiento
-    ? Number(ingreso.slice(0, 4)) - Number(nacimiento.slice(0, 4))
-      - Number(ingreso.slice(5) < nacimiento.slice(5))
-    : undefined;
-  const options = (field: string) =>
-    field === "etniaId"
-      ? (catalogs.datos?.etnias ?? [])
-      : (catalogs.datos?.escolaridades ?? []);
-
-  const person = useBeneficiaria();
   const { setArea } = useAreaFicha();
   useEffect(() => {
     setArea("Guardería");
     return () => setArea("");
   }, [setArea]);
-  const caps = useCapacidades();
+  const puedeCrear = useCan("crear", "fichas_guarderia");
+  const puedeEditar = useCan("editar", "fichas_guarderia");
+  const puedeConfirmar = useCan("confirmar", "fichas_guarderia");
   const [page, setPage] = useState(0);
+  const [stepChecked, setStepChecked] = useState(false);
+  const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
   const [responsablesDirty, setResponsablesDirty] = useState(false);
-  const [padresDirty, setPadresDirty] = useState(false);
   useEffect(
-    () => editor.setAuxiliaryDirty(responsablesDirty || padresDirty),
-    [responsablesDirty, padresDirty, editor.setAuxiliaryDirty],
+    () => editor.setAuxiliaryDirty(responsablesDirty),
+    [responsablesDirty, editor.setAuxiliaryDirty],
   );
   const canEdit =
-    editor.draft &&
+    !soloHistorial && editor.draft &&
     (editor.record
-      ? caps.editarFicha
-      : caps.crearFicha && child?.puedeInscribir !== false);
+      ? puedeEditar
+      : puedeCrear && children.datos?.admisionConfirmada !== false && child?.puedeInscribir !== false);
   const editable =
     canEdit &&
     !editor.busy &&
     !editor.conflict &&
     !editor.uncertain &&
     (!!editor.record || !!child);
+  function validateStep(nextPage: number) {
+    setStepChecked(false);
+    setStepErrors({});
+    if (editable && nextPage > page) {
+      const issues: Record<string, string> = {};
+      try {
+        validarCabeceraGuarderia(editor.attention, editor.professional);
+        if (child?.fechaNac && editor.attention < child.fechaNac)
+          issues.fechaAtencion = "La fecha de atención no puede ser anterior al nacimiento.";
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        for (const issue of error.body.errores) issues[issue.campo] = issue.mensaje;
+      }
+      if (Object.keys(issues).length) {
+        setStepErrors(issues);
+        return;
+      }
+      setStepChecked(true);
+    }
+    setPage(nextPage);
+  }
+
   const errors =
     editor.error instanceof ApiError ? editor.error.body.errores : [];
   const grouped = new Map<string, string[]>();
@@ -123,17 +108,10 @@ export function GuarderiaEditorPage() {
   const labels: Record<string, string> = {
     fechaAtencion: "Fecha de atención",
     profesionalId: "Identificador del profesional",
-    ...Object.fromEntries(
-      Object.entries(guarderiaFields).map(([key, label]) => [
-        `detalle.${key}`,
-        label,
-      ]),
-    ),
+    ninoId: "Niña o niño",
+    responsables: "Personas autorizadas",
   };
-  const fieldError = (field: string) => grouped.get(field)?.join(" ");
-  function change(field: string, value: string) {
-    editor.change(field, value);
-  }
+  const fieldError = (field: string) => stepErrors[field] || grouped.get(field)?.join(" ");
   const accessibility = (field: string) => ({
     id: fieldId(field),
     "aria-label": labels[field],
@@ -149,10 +127,7 @@ export function GuarderiaEditorPage() {
       </span>
     ) : null;
   function focusField(id: string) {
-    const section = guarderiaSections.findIndex((section) =>
-      section.campos.some((field) => fieldId(`detalle.${field}`) === id),
-    );
-    if (section >= 0) setPage(section);
+    setPage(id === fieldId("responsables") ? 1 : 0);
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
   if (editor.cargando && !editor.record) return <Cargando />;
@@ -165,19 +140,20 @@ export function GuarderiaEditorPage() {
       title="Ficha de Guardería"
       area="Guardería"
       type="GUARDERIA"
-      subject={person?.nombre}
+      subject={child?.nombre ?? undefined}
       back={`/beneficiarias/${beneficiariaId}/guarderia`}
       editable={editable}
       canSave={canEdit}
-      canConfirm={caps.confirmarFicha}
+      canConfirm={canEdit && puedeConfirmar}
       auxiliaryDirty={editor.auxiliaryDirty}
     >
+      {soloHistorial && (
+        <p>Registro histórico. Para actualizar la información del niño o sus responsables, vuelve al listado de Guardería.</p>
+      )}
       {editor.auxiliaryDirty && (
         <div className="alert" role="status">
-          Hay una captura pendiente en{" "}
-          {padresDirty ? "Madre y padre" : "Traslado"}. Guárdala o cancélala
-          antes de guardar la ficha.
-          <button type="button" onClick={() => setPage(padresDirty ? 3 : 1)}>
+          Guarda o cancela la captura pendiente antes de guardar la ficha.
+          <button type="button" onClick={() => setPage(1)}>
             Volver a la captura pendiente
           </button>
         </div>
@@ -197,23 +173,22 @@ export function GuarderiaEditorPage() {
       />
       {!blocked && <ErrorVista error={errors.length ? undefined : editor.error} />}
       {(editor.record?.estadoCodigo ?? editor.record?.estado) === "CONFIRMADO" && (
-        <div className="actions">
-          <Link
-            className="button secondary"
-            to={`/beneficiarias/${beneficiariaId}/documentos?tipo=GUARDERIA&formularioId=${editor.record!.id}`}
-          >
-            Adjuntar PDF
-          </Link>
-        </div>
+        <Link className="button secondary"
+          to={`/beneficiarias/${beneficiariaId}/documentos?tipo=GUARDERIA&formularioId=${editor.record!.id}`}>
+          Adjuntar PDF
+        </Link>
       )}
       <ErrorVista error={children.error} reintentar={children.recargar} />
-      <ErrorVista error={catalogs.error} reintentar={catalogs.recargar} />
+      {!editor.record && children.datos?.admisionConfirmada === false && (
+        <p>Confirma primero la ficha inicial del expediente.</p>
+      )}
       {!editor.record && (
         <section className="card">
           <h2>Seleccionar niña o niño</h2>
           <label>
-            Niña o niño vinculado
+            Niña o niño vinculado *
             <select
+              required
               value={editor.ninoId}
               disabled={children.cargando || !!children.error}
               onChange={(event) => editor.setNinoId(event.target.value)}
@@ -244,7 +219,18 @@ export function GuarderiaEditorPage() {
           )}
         </section>
       )}
-      <MarcoFicha paginas={guarderiaSections} pagina={page} cambiar={setPage}>
+      <MarcoFicha paginas={guarderiaSections} pagina={page} cambiar={validateStep}>
+        {stepChecked && (
+          <div className="alert success" role="status">
+            La página anterior pasó la validación. Usa Guardar borrador para conservar tus cambios.
+          </div>
+        )}
+        {Object.keys(stepErrors).length > 0 && (
+          <div className="alert error" role="alert">Corrige los campos indicados para continuar.</div>
+        )}
+        {!editor.record && editable && (
+          <p>Esta ficha aparecerá en el listado del área después de guardar el borrador.</p>
+        )}
         <form
           id="guarderia-record-form"
           className="ficha-form"
@@ -262,178 +248,42 @@ export function GuarderiaEditorPage() {
             </p>
             {page === 0 && (
               <div className="grid card registro">
+                <div id={fieldId("ninoId")} tabIndex={-1}>
+                  <strong>Nombre completo</strong>
+                  <p>{child?.nombre ?? "Sin seleccionar"}</p>
+                </div>
+                <div>
+                  <strong>CUI</strong>
+                  <p>{child?.cui ?? "Sin registrar"}</p>
+                </div>
+                <div>
+                  <strong>Fecha de nacimiento</strong>
+                  <p>{child?.fechaNac ?? "Sin registrar"}</p>
+                </div>
                 <label>
-                  Niña o niño vinculado
-                  <span className="readonly">
-                    {child?.nombre ?? editor.ninoId ?? "Sin seleccionar"}
-                  </span>
-                </label>
-                <NumeroFichaInicialMadre
-                  persona={person}
-                  etiqueta="Número de ficha inicial"
-                />
-                <label>
-                  Fecha de nacimiento
-                  <span className="readonly">
-                    {child?.fechaNac ?? "Información no disponible"}
-                  </span>
-                </label>
-                <label>
-                  Edad al ingreso
-                  <span className="readonly">
-                    {edad === undefined ? "Sin registrar" : `${edad} años`}
-                  </span>
-                </label>
-                <label>
-                  Dirección
-                  <span className="readonly">
-                    {String(
-                      person?.residencia?.direccionActual ?? "Sin registrar",
-                    )}
-                  </span>
+                  <span>Fecha de atención <span className="required-marker">*</span></span>
+                  <input
+                    required
+                    type="date"
+                    {...accessibility("fechaAtencion")}
+                    value={editor.attention}
+                    onChange={(event) => {
+                      editor.setAttention(event.target.value);
+                      setStepErrors({});
+                      setStepChecked(false);
+                    }}
+                  />
+                  {errorText("fechaAtencion")}
                 </label>
               </div>
             )}
             {page === 1 && !editor.record && (
-              <p className="empty">
-                Guarda primero el borrador de la ficha para registrar
-                responsables autorizados.
-              </p>
+              <p>Selecciona Guardar borrador para poder agregar personas autorizadas.</p>
             )}
-            {page === 2 && (
-              <div className="grid card">
-                <NumeroFichaInicialMadre persona={person} />
-                <ContextoMaternoGuarderia persona={person} />
-              </div>
-            )}
-            {page === 3 && (
-              <div className="grid card">
-                <DatosMadreGuarderia persona={person} />
-              </div>
-            )}
-            <div className="grid">
-              <label>
-                Fecha de atención
-                <input
-                  required
-                  type="datetime-local"
-                  {...accessibility("fechaAtencion")}
-                  value={editor.attention}
-                  onChange={(event) => {
-                    editor.setAttention(event.target.value);
-                  }}
-                />
-                {errorText("fechaAtencion")}
-              </label>
-              <label>
-                Identificador del profesional
-                <input
-                  required
-                  pattern="[0-9]+"
-                  {...accessibility("profesionalId")}
-                  value={editor.professional}
-                  onChange={(event) => {
-                    editor.setProfessional(event.target.value);
-                  }}
-                />
-                {errorText("profesionalId")}
-              </label>
-            </div>
-            {tarjetasGuarderia(page).map((tarjeta) => (
-              <div key={tarjeta.tarjeta} className="grid card">
-                <h3 className="full">{tarjeta.tarjeta}</h3>
-                {tarjeta.campos.map((field) => (
-                  <label
-                    key={field}
-                    className={shortFields.has(field) ? undefined : "full"}
-                  >
-                    {guarderiaFields[field]}
-                    {!editable ? (
-                      <span className="readonly">
-                        {editor.detail[field] === true
-                          ? "Sí"
-                          : editor.detail[field] === false
-                            ? "No"
-                            : field === "etniaId" || field === "escolaridadId"
-                              ? (options(field).find(
-                                  (o) => o.id === editor.detail[field],
-                                )?.nombre ?? "Sin registrar")
-                              : String(editor.detail[field] ?? "Sin registrar")}
-                      </span>
-                    ) : field.startsWith("excepcion") ? (
-                      <select
-                        {...accessibility(`detalle.${field}`)}
-                        value={String(editor.detail[field] ?? "")}
-                        onChange={(event) => change(field, event.target.value)}
-                      >
-                        <option value="">Datos completos</option>
-                        <option value="No aplica">No aplica</option>
-                        <option value="No disponible">No disponible</option>
-                      </select>
-                    ) : field === "padeceEnfermedad" ? (
-                      <select
-                        {...accessibility(`detalle.${field}`)}
-                        value={String(editor.detail[field] ?? "")}
-                        onChange={(event) => change(field, event.target.value)}
-                      >
-                        <option value="">Sin registrar</option>
-                        {["true", "false"].map((value) => (
-                          <option key={value} value={value}>
-                            {value === "true"
-                              ? "Sí"
-                              : value === "false"
-                                ? "No"
-                                : value}
-                          </option>
-                        ))}
-                      </select>
-                    ) : field === "etniaId" || field === "escolaridadId" ? (
-                      <select
-                        {...accessibility(`detalle.${field}`)}
-                        value={String(editor.detail[field] ?? "")}
-                        disabled={catalogs.cargando || !!catalogs.error}
-                        onChange={(event) => change(field, event.target.value)}
-                      >
-                        <option value="">Sin registrar</option>
-                        {editor.detail[field] &&
-                        !options(field).some(
-                          (o) => o.id === editor.detail[field],
-                        ) ? (
-                          <option value={String(editor.detail[field])}>
-                            Opción registrada no disponible
-                          </option>
-                        ) : null}
-                        {options(field).map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.nombre ?? option.id}
-                          </option>
-                        ))}
-                      </select>
-                    ) : shortFields.has(field) ? (
-                      <input
-                        type={field.startsWith("fecha") ? "date" : "text"}
-                        maxLength={20000}
-                        {...accessibility(`detalle.${field}`)}
-                        value={String(editor.detail[field] ?? "")}
-                        onChange={(event) => change(field, event.target.value)}
-                      />
-                    ) : (
-                      <textarea
-                        rows={3}
-                        maxLength={20000}
-                        {...accessibility(`detalle.${field}`)}
-                        value={String(editor.detail[field] ?? "")}
-                        onChange={(event) => change(field, event.target.value)}
-                      />
-                    )}
-                    {errorText(`detalle.${field}`)}
-                  </label>
-                ))}
-              </div>
-            ))}
           </fieldset>
         </form>
         {editor.record && (
+          <div id={fieldId("responsables")} tabIndex={-1}>
           <ResponsablesGuarderia
             key={editor.record.id}
             beneficiariaId={beneficiariaId}
@@ -445,39 +295,17 @@ export function GuarderiaEditorPage() {
             onReload={editor.reload}
             onDirty={setResponsablesDirty}
           />
+          </div>
         )}
-        {editor.record?.ninoId && (
-          <PadresGuarderia
-            key={editor.record.ninoId}
-            beneficiariaId={beneficiariaId}
-            ninoId={editor.record.ninoId}
-            visible={page === 3}
-            editable={
-              (caps.crearFicha || caps.editarFicha) &&
-              !editor.dirty &&
-              !editor.busy &&
-              !editor.conflict &&
-              !editor.uncertain
-            }
-            onDirty={setPadresDirty}
-          />
-        )}
-        {page === 3 && !editor.record && (
-          <p>
-            Guarda primero el borrador de Guardería para registrar los datos del
-            padre.
-          </p>
-        )}
-
         <div className="actions">
           <button
             disabled={page === 0}
-            onClick={() => setPage((current) => current - 1)}
+            onClick={() => validateStep(page - 1)}
           >
             Anterior
           </button>
           {page < guarderiaSections.length - 1 && (
-            <button onClick={() => setPage((current) => current + 1)}>
+            <button onClick={() => validateStep(page + 1)}>
               Siguiente página
             </button>
           )}

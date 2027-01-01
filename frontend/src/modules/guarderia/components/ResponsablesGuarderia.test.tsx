@@ -1,4 +1,5 @@
 import { renderWithQueryClient as render } from "@/test-utils/render-query";
+import * as catalogs from "@/shared/api/catalogs-api";
 import { ApiError } from "@/shared/api/api-error";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
@@ -27,6 +28,7 @@ const props = () => ({
   onDirty: vi.fn(),
 });
 beforeEach(() => {
+  vi.spyOn(catalogs, "getCatalog").mockResolvedValue({ data: [{ id: "1", nombre: registro.relacion }] });
   vi.spyOn(responsablesApi, "listar").mockResolvedValue({
     datos: [],
     total: 0,
@@ -43,10 +45,11 @@ async function llenar() {
   for (const [label, value] of [
     ["Nombre completo", registro.nombre],
     ["DPI/CUI", registro.cui],
-    ["Relación o parentesco", registro.relacion],
     ["Teléfono", registro.telefono],
   ])
-    await userEvent.type(screen.getByRole("textbox", { name: label }), value);
+    await userEvent.type(screen.getByRole("textbox", { name: new RegExp(label) }), value);
+  await screen.findByRole("option", { name: registro.relacion });
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /Relación o parentesco/ }), registro.relacion);
 }
 describe("Responsables autorizados de Guardería", () => {
   it("guarda en la ficha correcta, conserva CUI con ceros y comunica la nueva versión", async () => {
@@ -71,7 +74,7 @@ describe("Responsables autorizados de Guardería", () => {
       undefined,
     );
     expect(
-      screen.getByRole("textbox", { name: "Nombre completo" }),
+      screen.getByRole("textbox", { name: /Nombre completo/ }),
     ).toHaveValue("");
   });
   it("mantiene datos y muestra el campo rechazado sin reintentar automáticamente", async () => {
@@ -90,7 +93,7 @@ describe("Responsables autorizados de Guardería", () => {
       screen.getByRole("button", { name: "Guardar responsable" }),
     );
     await screen.findByText("telefono: Revisa el teléfono.");
-    expect(screen.getByRole("textbox", { name: "Teléfono" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: /Teléfono/ })).toHaveValue(
       registro.telefono,
     );
     expect(responsablesApi.guardar).toHaveBeenCalledTimes(1);
@@ -116,7 +119,7 @@ describe("Responsables autorizados de Guardería", () => {
       ).toBeDisabled(),
     );
     expect(
-      screen.getByRole("textbox", { name: "Nombre completo" }),
+      screen.getByRole("textbox", { name: /Nombre completo/ }),
     ).toHaveValue(registro.nombre);
   });
   it("conserva un alta incierta hasta consultar responsables y recargar la ficha", async () => {
@@ -138,7 +141,7 @@ describe("Responsables autorizados de Guardería", () => {
     await userEvent.click(consultar);
     await waitFor(() => expect(consultar).toBeEnabled());
     expect(p.onReload).not.toHaveBeenCalled();
-    expect(screen.getByRole("textbox", { name: "Nombre completo" })).toHaveValue(registro.nombre);
+    expect(screen.getByRole("textbox", { name: /Nombre completo/ })).toHaveValue(registro.nombre);
     expect(screen.getByRole("button", { name: "Guardar responsable" })).toBeDisabled();
 
     vi.mocked(responsablesApi.listar).mockResolvedValueOnce({
@@ -173,7 +176,7 @@ describe("Responsables autorizados de Guardería", () => {
     view.rerender(<ResponsablesGuarderia {...p} visible={false} />);
     view.rerender(<ResponsablesGuarderia {...p} />);
     expect(
-      screen.getByRole("textbox", { name: "Nombre completo" }),
+      screen.getByRole("textbox", { name: /Nombre completo/ }),
     ).toHaveValue(registro.nombre);
   });
   it("una corrección exige motivo y usa la versión de la ficha", async () => {
@@ -193,7 +196,7 @@ describe("Responsables autorizados de Guardería", () => {
       "Corrección de contacto",
     );
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Teléfono" }),
+      screen.getByRole("textbox", { name: /Teléfono/ }),
       "1",
     );
     await userEvent.click(

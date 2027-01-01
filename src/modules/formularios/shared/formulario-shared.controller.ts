@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 
+import { ListaDto } from "../../../common/dto/pagina.dto";
 import { ParseBigIntIdPipe } from "../../../common/pipes/parse-bigint-id.pipe";
 import { ActualizarFormularioDto } from "./dto/actualizar-formulario.dto";
 import { ConfirmarFormularioDto, MotivoCorreccionDto } from "./dto/confirmar-formulario.dto";
@@ -48,6 +49,18 @@ export class FormularioSharedController {
     @Req() request: RequestAutenticado,
   ) {
     return this.service.crear(beneficiariaId, entrada, request.usuario!.id_usuario);
+  }
+
+  @Get("formularios-area/borradores")
+  @SoloSesion()
+  borradores(@Query() filtro: ListaDto, @Req() request: RequestAutenticado) {
+    return this.service.listarBorradoresPropios(request.usuario!.id_usuario, filtro.pagina, filtro.limite);
+  }
+
+  @Get("formularios-area/:id/solicitudes-correccion")
+  @SoloSesion()
+  consultarCorreccion(@Param("id", ParseBigIntIdPipe) id: string, @Req() request: RequestAutenticado) {
+    return this.service.consultarCorreccion(id, request.usuario!.id_usuario);
   }
 
   @Get("formularios-area/:id")

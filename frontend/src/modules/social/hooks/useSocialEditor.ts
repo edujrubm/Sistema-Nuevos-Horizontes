@@ -1,3 +1,4 @@
+import { useEmployeeId } from "@/modules/auth/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/api-error";
 import { validarCabeceraSocial } from "../validation/validar-cabecera";
@@ -18,6 +19,7 @@ function localDate(value: string) {
 
 export function useSocialEditor(beneficiaryId: string, id: string) {
   const navigate = useNavigate();
+  const employeeId = useEmployeeId();
   const remoteQuery = useQuery({
     queryKey: ["social", "beneficiaria", beneficiaryId, "ficha", id],
     queryFn: ({ signal }) =>
@@ -32,8 +34,10 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
   const query = consultaDesdeQuery(remoteQuery);
   const [record, setRecord] = useState<Ficha>();
   const [detail, setDetail] = useState<Record<string, unknown>>({});
-  const [attention, setAttention] = useState("");
+  const [attention, setAttention] = useState(() => id ? "" : localDate(new Date().toISOString()).slice(0, 10));
   const [professional, setProfessional] = useState("");
+  const [correction, setCorrection] = useState(false);
+  const [reason, setReason] = useState("");
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -44,10 +48,10 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
   useLayoutEffect(() => {
     setRecord(query.datos);
     setDetail(query.datos?.detalle ?? {});
-    setAttention(query.datos ? localDate(query.datos.fechaAtencion) : "");
+    setAttention(query.datos ? localDate(query.datos.fechaAtencion) : id ? "" : localDate(new Date().toISOString()).slice(0, 10));
     setProfessional(query.datos?.profesionalId ?? "");
     setDirty(false);
-  }, [query.datos]);
+  }, [query.datos, id]);
   const state = record?.estadoCodigo ?? record?.estado ?? "";
   const draft = !record || state === "BORRADOR";
   const conflict =
@@ -101,10 +105,10 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
   async function executeSubmit(confirm = false) {
     if (
       lock.current ||
-      !draft ||
+      (!draft && !correction) ||
       conflict ||
       uncertain ||
-      (confirm && (!record || dirty))
+      (confirm && (!record || dirty || !draft))
     )
       return;
     lock.current = true;
@@ -128,7 +132,7 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
       else {
         // La entrada de fecha representa Guatemala, independiente de la zona del dispositivo.
         const { fechaAtencion: date, profesionalId: actor } =
-          validarCabeceraSocial(attention, professional);
+          validarCabeceraSocial(attention, record ? professional : employeeId ?? professional);
         next = record
           ? await socialApi.save(
               record.id,
@@ -136,6 +140,7 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
               normalized,
               date,
               actor,
+              ...(correction ? [reason.trim()] : []),
             )
           : await socialApi.create(beneficiaryId, {
               fechaAtencion: date,
@@ -144,6 +149,8 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
             });
       }
       setRecord(next);
+      setCorrection(false);
+      setReason("");
       setDetail(next.detalle);
       setDirty(false);
       setMessage(confirm ? "Ficha confirmada." : "Cambios guardados.");
@@ -172,6 +179,8 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
     const result = await remoteQuery.refetch();
     if (!result.isSuccess || !result.data) return;
     setRecord(result.data);
+    setCorrection(false);
+    setReason("");
     setDetail(result.data.detalle);
     setAttention(localDate(result.data.fechaAtencion));
     setProfessional(result.data.profesionalId);
@@ -189,6 +198,10 @@ export function useSocialEditor(beneficiaryId: string, id: string) {
     error: error ?? query.error,
     message,
     draft,
+    correction,
+    setCorrection,
+    reason,
+    setReason,
     conflict,
     uncertain,
     change,

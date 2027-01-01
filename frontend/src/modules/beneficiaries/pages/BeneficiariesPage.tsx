@@ -9,10 +9,14 @@ import {
 } from "../api/beneficiaries-api";
 import { useCan } from "@/modules/auth/AuthContext";
 import { ApiError } from "@/shared/api/api-error";
+import { BusquedaGuarderia } from "@/modules/guarderia/components/BusquedaGuarderia";
 import { PageHeader } from "@/shared/components/PageHeader";
 
 export function BeneficiariesPage() {
+  const puedeBuscarGuarderia = useCan("inscribir", "datos_infantiles");
   const canStartAdmission = useCan("crear", "ficha_inicial");
+  const [busquedaGuarderiaActiva, setBusquedaGuarderiaActiva] = useState(false);
+  const mostrarBeneficiarias = !puedeBuscarGuarderia || !busquedaGuarderiaActiva;
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const cui = search.replace(/\D/g, "");
@@ -35,6 +39,7 @@ export function BeneficiariesPage() {
       }
       return listBeneficiaries(search, pageParam, signal);
     },
+    enabled: mostrarBeneficiarias,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.page.nextCursor ?? undefined,
   });
@@ -50,7 +55,7 @@ export function BeneficiariesPage() {
         action={canStartAdmission && <Link className="button primary" to="/fichas/nueva">Iniciar ficha inicial</Link>}
       />
 
-      <div className="panel search-panel">
+      {puedeBuscarGuarderia ? <BusquedaGuarderia alBuscar={setBusquedaGuarderiaActiva} /> : <div className="panel search-panel">
         <label htmlFor="beneficiary-search">Buscar por nombre o DPI/CUI</label>
         <input
           id="beneficiary-search"
@@ -64,8 +69,10 @@ export function BeneficiariesPage() {
           escribe sus 13 dígitos; el documento se envía en el cuerpo de la
           solicitud y no se expone en la dirección del navegador.
         </small>
-      </div>
+      </div>}
 
+      {mostrarBeneficiarias && (
+      <>
       {query.isLoading && <p className="status-message" role="status">Cargando beneficiarias…</p>}
       {error && (
         <div className="alert error" role="alert">
@@ -103,6 +110,8 @@ export function BeneficiariesPage() {
             </div>
           )}
         </div>
+      )}
+      </>
       )}
     </section>
   );

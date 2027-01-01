@@ -249,6 +249,9 @@ describe("AdmissionWizardPage", () => {
       screen.getByLabelText(/^Nivel de escolaridad alcanzado/),
       { target: { value: "4" } },
     );
+    fireEvent.change(screen.getByLabelText(/Sabe leer y escribir/), {
+      target: { value: "false" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Actualizar" }));
 
     await waitFor(() =>
@@ -264,6 +267,7 @@ describe("AdmissionWizardPage", () => {
               etniaId: "4",
               ocupacionDeclarada: "Estudiante",
               ocupacionId: "9",
+              alfabetismo: false,
               nivelEscolaridadDeclarado: "Secundaria completa",
               nivelEstudioId: "4",
             }),

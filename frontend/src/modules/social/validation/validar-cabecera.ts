@@ -3,6 +3,7 @@ import { ApiError } from "@/shared/api/api-error";
 /** Valida formatos existentes antes de convertir la fecha; no impone fechas futuras/pasadas. */
 export function validarCabeceraSocial(atencion: string, profesional: string) {
   const errores: { campo: string; mensaje: string }[] = [];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(atencion)) atencion += "T00:00";
   const fecha = new Date(atencion + "-06:00");
   const fechaValida =
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(atencion) &&
@@ -13,7 +14,7 @@ export function validarCabeceraSocial(atencion: string, profesional: string) {
   if (!fechaValida)
     errores.push({
       campo: "fechaAtencion",
-      mensaje: "Ingresa una fecha y hora de atención válidas.",
+      mensaje: "Ingresa una fecha de atención válida.",
     });
   const numerico = /^\d+$/.test(profesional);
   const id = numerico ? BigInt(profesional) : 0n;

@@ -1,10 +1,12 @@
+import { validarCabeceraSocial } from "../validation/validar-cabecera";
+import { CorreccionConfirmada } from "@/modules/area-forms/components/CorreccionConfirmada";
 import { RecordEditorShell } from "@/modules/area-forms/components/RecordEditorShell";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/api-error";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
-import { useCan } from "@/modules/auth/AuthContext";
+import { useEmployeeId, useCan } from "@/modules/auth/AuthContext";
 import { useCapacidades } from "@/app/capacidades";
 import {
   useAreaFicha,
@@ -35,6 +37,10 @@ const fieldId = (field: string) => `social-${field.replaceAll(".", "-")}`;
 export function SocialEditorPage() {
   const { beneficiariaId = "", fichaId = "" } = useParams();
   const editor = useSocialEditor(beneficiariaId, fichaId);
+  const employeeId = useEmployeeId();
+  const professional = editor.record
+    ? editor.professional
+    : employeeId ?? editor.professional;
   const person = useBeneficiaria();
   const { setArea } = useAreaFicha();
   useEffect(() => {
@@ -46,12 +52,51 @@ export function SocialEditorPage() {
   const gestionarFichaArea = useCan("gestionar", "fichas_area", "Trabajo Social");
   const puedeGestionarFicha = gestionarFichaEspecifica || gestionarFichaArea;
   const [page, setPage] = useState(0);
+  const [stepChecked, setStepChecked] = useState(false);
+  const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
   const [checkedThrough, setCheckedThrough] = useState(-1);
   const canEdit =
-    editor.draft &&
+    (editor.draft || editor.correction) &&
     (puedeGestionarFicha || (editor.record ? caps.editarFicha : caps.crearFicha));
   const editable =
     canEdit && !editor.busy && !editor.conflict && !editor.uncertain;
+  function validateStep(nextPage: number) {
+    setStepChecked(false);
+    setStepErrors({});
+    if (editable && nextPage > page) {
+      const issues: Record<string, string> = {};
+      try {
+        validarCabeceraSocial(editor.attention, professional);
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        for (const issue of error.body.errores) issues[issue.campo] = issue.mensaje;
+      }
+      for (const field of socialSections[page].campos) {
+        const value = String(editor.detail[field] ?? "");
+        if (field.startsWith("fecha") && value) {
+          const date = new Date(value + "T00:00:00Z");
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+              !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value)
+            issues[`detalle.${field}`] = "Selecciona una fecha válida.";
+        }
+        if (field === "areaCoordinacionId" && value && !/^[1-9]\d*$/.test(value))
+          issues[`detalle.${field}`] = "Selecciona un área de la lista.";
+      }
+      if (Object.keys(issues).length) {
+        setStepErrors(issues);
+        return;
+      }
+      if (socialSections.some((section, index) =>
+        index < nextPage && section.campos.some(missingField)
+      )) {
+        changePage(nextPage);
+        return;
+      }
+      setStepChecked(true);
+    }
+    changePage(nextPage);
+  }
+
   const coordinationAreas = useQuery({
     queryKey: ["social", "coordination-areas"],
     queryFn: ({ signal }) => socialApi.coordinationAreas(signal),
@@ -78,7 +123,7 @@ export function SocialEditorPage() {
   const missingField = (field: string) =>
     requiredFields.has(field) && !String(editor.detail[field] ?? "").trim();
   const fieldError = (field: string) =>
-    grouped.get(field)?.join(" ") ||
+    stepErrors[field] || grouped.get(field)?.join(" ") ||
     (checkedThrough >= page && field.startsWith("detalle.") && missingField(field.slice(8))
       ? "Completa este campo para continuar."
       : undefined);
@@ -89,6 +134,9 @@ export function SocialEditorPage() {
         index < nextPage && section.campos.some(missingField),
       );
       if (firstIncomplete >= 0) {
+        setStepErrors(Object.fromEntries(socialSections[firstIncomplete].campos
+          .filter(missingField)
+          .map(field => [`detalle.${field}`, "Completa este campo para continuar."])));
         setPage(firstIncomplete);
         return;
       }
@@ -133,7 +181,9 @@ export function SocialEditorPage() {
       back={`/beneficiarias/${beneficiariaId}/social`}
       editable={editable}
       canSave={canEdit}
-      canConfirm={caps.confirmarFicha || puedeGestionarFicha}
+      canConfirm={editor.draft && (caps.confirmarFicha || puedeGestionarFicha)}
+      correction={editor.correction}
+      saveDisabled={editor.correction && editor.reason.trim().length < 3}
     >
       <FormErrorSummary
         errors={[...grouped].map(([field, messages]) => ({
@@ -159,13 +209,33 @@ export function SocialEditorPage() {
           </Link>
         </div>
       )}
-      <MarcoFicha paginas={socialSections} pagina={page} cambiar={changePage}>
+      {!editor.draft && editor.record && (editor.record.estadoCodigo ?? editor.record.estado) === "CONFIRMADO" && !editor.correction && (
+        <CorreccionConfirmada id={editor.record.id} actualizar={() => editor.setCorrection(true)} />
+      )}
+      {editor.correction && (
+        <label className="field">Motivo de la corrección *
+          <textarea value={editor.reason} required minLength={3} maxLength={500}
+            onChange={(event) => editor.setReason(event.target.value)} />
+        </label>
+      )}
+      <MarcoFicha paginas={socialSections} pagina={page} cambiar={validateStep}>
+        {stepChecked && (
+          <div className="alert success" role="status">
+            La página anterior pasó la validación. Usa Guardar borrador para conservar tus cambios.
+          </div>
+        )}
+        {Object.keys(stepErrors).length > 0 && (
+          <div className="alert error" role="alert">Corrige los campos indicados para continuar.</div>
+        )}
+        {!editor.record && editable && (
+          <p>Esta ficha aparecerá en el listado del área después de guardar el borrador.</p>
+        )}
         <form
           id="social-record-form"
           className="ficha-form"
           onSubmit={(event) => {
             event.preventDefault();
-            if (editable) {
+            if (editable && (!editor.correction || editor.reason.trim().length >= 3)) {
               void editor.submit();
             }
           }}
@@ -193,25 +263,26 @@ export function SocialEditorPage() {
             )}
             <div className="grid">
               <label>
-                Fecha de atención
+                <span>Fecha de atención <span className="required-marker">*</span></span>
                 <input
                   required
-                  type="datetime-local"
+                  type="date"
                   {...accessibility("fechaAtencion")}
-                  value={editor.attention}
+                  value={editor.attention.slice(0, 10)}
                   onChange={(event) => {
-                    editor.setAttention(event.target.value);
+                    editor.setAttention(event.target.value ? event.target.value + "T00:00" : "");
                   }}
                 />
                 {errorText("fechaAtencion")}
               </label>
               <label>
-                Identificador del profesional
+                <span>Identificador del profesional <span className="required-marker">*</span></span>
                 <input
                   required
                   pattern="[0-9]+"
+                  readOnly={Boolean(employeeId)}
                   {...accessibility("profesionalId")}
-                  value={editor.professional}
+                  value={professional}
                   onChange={(event) => {
                     editor.setProfessional(event.target.value);
                   }}
@@ -226,8 +297,10 @@ export function SocialEditorPage() {
                   key={field}
                   className={shortFields.has(field) ? undefined : "full"}
                 >
-                  {socialFields[field]}
-                  {requiredFields.has(field) && <span className="required-marker"> *</span>}
+                  <span>
+                    {socialFields[field]}
+                    {requiredFields.has(field) && <span className="required-marker"> *</span>}
+                  </span>
                   {!editable ? (
                     <span className="readonly">
                       {editor.detail[field] === true
@@ -298,12 +371,12 @@ export function SocialEditorPage() {
         <div className="actions">
           <button
             disabled={page === 0}
-            onClick={() => setPage((current) => current - 1)}
+            onClick={() => validateStep(page - 1)}
           >
             Anterior
           </button>
           {page < socialSections.length - 1 && (
-            <button onClick={() => changePage(page + 1)}>
+            <button onClick={() => validateStep(page + 1)}>
               Siguiente página
             </button>
           )}

@@ -17,6 +17,7 @@
   "VERSION_DESACTUALIZADA": "Otra persona modificó este registro. Vuelve a consultarlo antes de guardar.",
   "RELACION_INCOMPATIBLE": "Los registros seleccionados no corresponden entre sí. Revisa tu selección.",
   "ESTADO_NO_PERMITIDO": "El estado actual del registro no permite realizar esta acción.",
+  "FICHA_INICIAL_NO_CONFIRMADA": "Confirma primero la ficha inicial del expediente para guardar este borrador.",
   "FORMULARIO_NO_CONFIRMADO": "Confirma el formulario antes de registrar un seguimiento.",
   "FORMULARIO_YA_CONFIRMADO": "El formulario ya está confirmado.",
   "REGISTRO_INACTIVO": "Este registro está inactivo. Debe reactivarse antes de realizar esta acción.",

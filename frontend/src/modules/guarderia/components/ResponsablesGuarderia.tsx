@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getCatalog } from "@/shared/api/catalogs-api";
 import { ApiError } from "@/shared/api/api-error";
 import { useEffect, useRef, useState } from "react";
 import { consultaDesdeQuery } from "@/shared/api/query-result";
@@ -12,13 +13,13 @@ import {
 const vacio: DatosResponsable = {
   nombre: "",
   cui: "",
+  tipoDocumento: "DPI_CUI",
+  numeroDocumento: "",
   relacion: "",
   telefono: "",
 };
 const campos = [
   ["nombre", "Nombre completo", 200],
-  ["cui", "DPI/CUI", 20],
-  ["relacion", "Relación o parentesco", 200],
   ["telefono", "Teléfono", 25],
 ] as const;
 /** Conserva la captura al cambiar de sección y comparte la versión de la ficha. */
@@ -63,6 +64,11 @@ export function ResponsablesGuarderia({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const parentescos = useQuery({
+    queryKey: ["catalogs", "parentescos"],
+    queryFn: ({ signal }) => getCatalog("parentescos", signal),
+    enabled: editable && visible,
+  });
   const consulta = consultaDesdeQuery(remoteQuery);
   const [datos, setDatos] = useState<DatosResponsable>({ ...vacio });
   const [id, setId] = useState<string>();
@@ -102,7 +108,9 @@ export function ResponsablesGuarderia({
   function editar(r: ResponsableGuarderia) {
     setDatos({
       nombre: r.nombre,
-      cui: r.cui,
+      cui: r.cui ?? "",
+      tipoDocumento: r.tipoDocumento ?? "DPI_CUI",
+      numeroDocumento: r.numeroDocumento ?? "",
       relacion: r.relacion,
       telefono: r.telefono,
     });
@@ -161,6 +169,8 @@ export function ResponsablesGuarderia({
         fichaId,
         {
           ...datos,
+          cui: datos.tipoDocumento === "DPI_CUI" ? datos.cui : undefined,
+          numeroDocumento: datos.tipoDocumento !== "DPI_CUI" ? datos.numeroDocumento : undefined,
           version,
           motivo: id
             ? motivo
@@ -171,7 +181,7 @@ export function ResponsablesGuarderia({
       onSaved(response.version);
       cancelar();
       setMessage(
-        "Responsable guardado. Está autorizado para recoger y trasladar al niño.",
+        "Responsable guardado. Está autorizado para dejar y recoger al niño.",
       );
       consulta.recargar();
     } catch (failure) {
@@ -189,7 +199,7 @@ export function ResponsablesGuarderia({
       aria-label="Responsables autorizados"
     >
       <h3>Personas adicionales autorizadas</h3>
-      <p>Registrar a una persona la autoriza a recoger y trasladar al niño.</p>
+      <p>Registrar a una persona la autoriza a dejar y recoger al niño.</p>
       <ErrorVista error={consulta.error} reintentar={consulta.recargar} />
       {consulta.cargando ? (
         <Cargando />
@@ -205,7 +215,7 @@ export function ResponsablesGuarderia({
                   <strong>{r.nombre}</strong> · {r.relacion}
                 </span>
                 <span>
-                  DPI/CUI: {r.cui} · Teléfono: {r.telefono}
+                  {r.tipoDocumento === "PASAPORTE" ? "Pasaporte" : r.tipoDocumento === "OTRO" ? "Otro documento" : "DPI/CUI"}: {r.numeroDocumento ?? r.cui ?? "Sin registrar"} · Teléfono: {r.telefono}
                 </span>
                 {editable && (
                   <button
@@ -242,13 +252,56 @@ export function ResponsablesGuarderia({
       {message && <p role="status">{message}</p>}
       {editable && (
         <form onSubmit={(event) => void guardar(event)}>
+          <ErrorVista error={parentescos.error} reintentar={() => void parentescos.refetch()} />
           <fieldset disabled={busy || blocked} className="grid">
             <legend>
               {id ? "Corregir responsable" : "Agregar responsable"}
             </legend>
+            <label>
+              <span>Tipo de documento <span className="required-marker">*</span></span>
+              <select required value={datos.tipoDocumento} onChange={(e) => {
+                const tipo = e.target.value;
+                if (tipo !== "DPI_CUI" && tipo !== "PASAPORTE" && tipo !== "OTRO") return;
+                setDatos((actual) => ({ ...actual, tipoDocumento: tipo, cui: "", numeroDocumento: "" }));
+                setDirty(true);
+              }}>
+                <option value="DPI_CUI">DPI/CUI</option>
+                <option value="PASAPORTE">Pasaporte</option>
+                <option value="OTRO">Otro documento</option>
+              </select>
+            </label>
+            <label>
+              <span>{datos.tipoDocumento === "DPI_CUI" ? "DPI/CUI" : "Número de documento"} <span className="required-marker">*</span></span>
+              <input required value={datos.tipoDocumento === "DPI_CUI" ? datos.cui : datos.numeroDocumento}
+                inputMode={datos.tipoDocumento === "DPI_CUI" ? "numeric" : "text"}
+                maxLength={datos.tipoDocumento === "DPI_CUI" ? 13 : 40}
+                pattern={datos.tipoDocumento === "DPI_CUI" ? "[0-9]{13}" : undefined}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setDatos((actual) => ({ ...actual, [actual.tipoDocumento === "DPI_CUI" ? "cui" : "numeroDocumento"]: value }));
+                  setDirty(true);
+                }}
+              />
+              {datos.tipoDocumento === "DPI_CUI" && <small>Escribe los 13 dígitos.</small>}
+            </label>
+            <label>
+              <span>Relación o parentesco <span className="required-marker">*</span></span>
+              <select required value={datos.relacion} disabled={!parentescos.data} onChange={(e) => {
+                const relacion = e.target.value;
+                setDatos((actual) => ({ ...actual, relacion }));
+                setDirty(true);
+              }}>
+                <option value="">Seleccionar parentesco</option>
+                {datos.relacion && !parentescos.data?.data.some((opcion) => opcion.nombre === datos.relacion) &&
+                  <option value={datos.relacion}>{datos.relacion}</option>}
+                {parentescos.data?.data.map((opcion) => (
+                  <option key={opcion.id} value={opcion.nombre ?? ""}>{opcion.nombre}</option>
+                ))}
+              </select>
+            </label>
             {campos.map(([campo, label, max]) => (
               <label key={campo}>
-                {label}
+                <span>{label} <span className="required-marker">*</span></span>
                 <input
                   required
                   maxLength={max}

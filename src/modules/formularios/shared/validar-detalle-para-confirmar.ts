@@ -2,10 +2,7 @@ import { ErrorApi } from "../../../common/errors/error-api";
 
 /** Campos de contenido de las fichas aprobadas. La cabecera y la firma tienen su propio flujo. */
 const CAMPOS_REQUERIDOS = {
-  LEGAL: [
-    "demandadoNombreDeclarado", "diagnosticoJuridico", "planTratamiento", "referencia",
-    "inicioProcesoDescripcion", "juzgado", "numeroJuicio", "juezOficial", "diligenciamiento",
-  ],
+  LEGAL: ["diagnosticoJuridico", "objetivoLegal", "planTratamiento"],
   SOCIAL: [
     "historiaViolencia", "diagnosticoSocial", "riesgosIdentificados", "planEliminacionRiesgos",
     "objetivoGeneral", "actividades", "evaluacion",
@@ -21,6 +18,13 @@ export function validarDetalleParaConfirmar(
     if (typeof valor === "string" && valor.trim()) return [];
     return [{ campo: `detalle.${campo}`, mensaje: "Completa este campo antes de confirmar." }];
   });
+  if (tipo === "LEGAL" && ![detalle.diligenciamiento, detalle.acuerdosProximosPasos]
+    .some((valor) => typeof valor === "string" && Boolean(valor.trim()))) {
+    errores.push({
+      campo: "detalle.diligenciamiento",
+      mensaje: "Indica el resultado de diligenciamiento o los acuerdos y próximos pasos.",
+    });
+  }
   if (errores.length) throw new ErrorApi("DATOS_INVALIDOS", errores);
 }
 

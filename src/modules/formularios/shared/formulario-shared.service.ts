@@ -351,6 +351,15 @@ export class FormularioSharedService {
     return { data: presentar(resultado.formulario) };
   }
 
+  listarBorradoresPropios(actorId: string, pagina: number, limite: number) {
+    return this.repository.listarBorradoresPropios(actorId, pagina, limite);
+  }
+
+  async consultarCorreccion(id: string, actorId: string) {
+    await this.consultar(id, actorId);
+    return this.repository.consultarCorreccion(id, actorId);
+  }
+
   async solicitarCorreccion(id: string, motivo: string, actorId: string) {
     return { data: await this.repository.solicitarCorreccion(id, motivo.trim(), actorId) };
   }

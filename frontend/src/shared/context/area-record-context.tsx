@@ -7,7 +7,9 @@ export const BeneficiariaContext = createContext<
 export const useBeneficiaria = () => useContext(BeneficiariaContext);
 
 import { Link, useParams } from "react-router-dom";
-export function BarraBeneficiaria() {
+export function BarraBeneficiaria({
+  destino = "/", etiqueta = "Seleccionar beneficiaria",
+}: { destino?: string; etiqueta?: string } = {}) {
   const b = useBeneficiaria();
   const { beneficiariaId = "" } = useParams();
   const iniciales =
@@ -29,8 +31,8 @@ export function BarraBeneficiaria() {
             : "DPI/CUI protegido"}
         </small>
       </div>
-      <Link className="button secondary" to="/">
-        Seleccionar beneficiaria
+      <Link className="button secondary" to={destino}>
+        {etiqueta}
       </Link>
     </section>
   );

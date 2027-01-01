@@ -38,7 +38,7 @@ export function AppLayout() {
           { to: `/beneficiarias/${areaModule.params.id}`, label: "Expediente", section: "beneficiarias" },
           {
             to: `/beneficiarias/${areaModule.params.id}/${areaPath}`,
-            label: guarderia ? "Fichas de Guardería" : "Ficha social",
+            label: guarderia ? "Guardería" : "Ficha social",
             section: guarderia ? "guarderia" : "social",
           },
           {

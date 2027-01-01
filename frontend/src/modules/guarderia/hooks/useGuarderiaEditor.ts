@@ -12,11 +12,10 @@ import { guarderiaApi } from "../api/guarderia-api";
 function localDate(value: string) {
   return new Date(value)
     .toLocaleString("sv-SE", { timeZone: "America/Guatemala" })
-    .slice(0, 16)
-    .replace(" ", "T");
+    .slice(0, 10);
 }
 
-export function useGuarderiaEditor(beneficiaryId: string, id: string) {
+export function useGuarderiaEditor(beneficiaryId: string, id: string, employeeId?: string) {
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const [ninoId, setNinoId] = useState(search.get("ninoId") ?? "");
@@ -35,7 +34,6 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
   });
   const query = consultaDesdeQuery(remoteQuery);
   const [record, setRecord] = useState<Ficha>();
-  const [detail, setDetail] = useState<Record<string, unknown>>({});
   const [attention, setAttention] = useState("");
   const [professional, setProfessional] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -49,11 +47,10 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
   useLayoutEffect(() => {
     setRecord(query.datos);
     if (query.datos?.ninoId) setNinoId(query.datos.ninoId);
-    setDetail(query.datos?.detalle ?? {});
-    setAttention(query.datos ? localDate(query.datos.fechaAtencion) : "");
-    setProfessional(query.datos?.profesionalId ?? "");
+    setAttention(localDate(query.datos?.fechaAtencion ?? new Date().toISOString()));
+    setProfessional(query.datos?.profesionalId ?? employeeId ?? "");
     setDirty(false);
-  }, [query.datos]);
+  }, [query.datos, employeeId]);
   const state = record?.estadoCodigo ?? record?.estado ?? "";
   const draft = !record || state === "BORRADOR";
   const conflict =
@@ -63,11 +60,6 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     ["RESPUESTA_NO_RECIBIDA", "RESULTADO_OPERACION_INCIERTO"].includes(
       error.body.codigo,
     );
-  function change(field: string, value: string) {
-    setDetail((current) => ({ ...current, [field]: value }));
-    setDirty(true);
-    setMessage("");
-  }
   const mutationClient = useQueryClient();
   const operation = useMutation({
     mutationKey: [
@@ -120,16 +112,6 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     setError(undefined);
     setMessage("");
     try {
-      const normalized = Object.fromEntries(
-        Object.entries(detail).map(([key, value]) => [
-          key,
-          value === "" || value === null
-            ? null
-            : key === "padeceEnfermedad"
-              ? value === true || value === "true"
-              : value,
-        ]),
-      );
       let next: Ficha;
       if (confirm && record)
         next = await guarderiaApi.confirm(record.id, record.version);
@@ -141,7 +123,7 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
           ? await guarderiaApi.save(
               record.id,
               record.version,
-              normalized,
+              {},
               date,
               actor,
             )
@@ -149,11 +131,10 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
               ninoId,
               fechaAtencion: date,
               profesionalId: actor,
-              detalle: normalized,
+              detalle: {},
             });
       }
       setRecord(next);
-      setDetail(next.detalle);
       setDirty(false);
       setMessage(confirm ? "Ficha confirmada." : "Cambios guardados.");
       allowNavigation();
@@ -186,7 +167,6 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     const vigente = result.data;
     setRecord(vigente);
     if (vigente.ninoId) setNinoId(vigente.ninoId);
-    setDetail(vigente.detalle);
     setAttention(localDate(vigente.fechaAtencion));
     setProfessional(vigente.profesionalId);
     setDirty(false);
@@ -207,7 +187,6 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     acceptVersion: (version: number) =>
       setRecord((current) => (current ? { ...current, version } : current)),
     record,
-    detail,
     attention,
     professional,
     dirty,
@@ -217,7 +196,6 @@ export function useGuarderiaEditor(beneficiaryId: string, id: string) {
     draft,
     conflict,
     uncertain,
-    change,
     submit,
     reload,
     setAttention: (value: string) => {

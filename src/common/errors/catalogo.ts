@@ -76,6 +76,10 @@ export const CATALOGO = {
     estado: 409,
     mensaje: "El estado actual del registro no permite realizar esta acción.",
   },
+  FICHA_INICIAL_NO_CONFIRMADA: {
+    estado: 409,
+    mensaje: "Confirma primero la ficha inicial del expediente para guardar este borrador.",
+  },
   FORMULARIO_NO_CONFIRMADO: {
     estado: 409,
     mensaje: "Confirma el formulario antes de registrar un seguimiento.",

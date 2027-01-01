@@ -1,3 +1,4 @@
+import { useEmployeeId } from "@/modules/auth/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/api-error";
 import { validarCabeceraLegal } from "../validation/validar-cabecera";
@@ -15,6 +16,7 @@ export function useLegalEditor(
   reference: boolean,
 ) {
   const navigate = useNavigate();
+  const employeeId = useEmployeeId();
   const remoteQuery = useQuery({
     queryKey: [
       "legal",
@@ -44,9 +46,7 @@ export function useLegalEditor(
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date()).replace(" ", "T"),
+    }).format(new Date()) + (reference ? "T00:00" : ""),
   );
   const [professional, setProfessional] = useState("");
   const [reason, setReason] = useState("");
@@ -122,7 +122,7 @@ export function useLegalEditor(
       conflict ||
       uncertain ||
       (confirm && (!record || !draft || dirty)) ||
-      (!confirm && !draft && !(reference && confirmed && correction))
+      (!confirm && !draft && !(confirmed && correction))
     )
       return;
     locked.current = true;
@@ -148,7 +148,7 @@ export function useLegalEditor(
           normalized,
         );
       else {
-        const cabecera = validarCabeceraLegal(attention, professional);
+        const cabecera = validarCabeceraLegal(attention, record ? professional : employeeId ?? professional);
         next = await legalApi.create(beneficiaryId, reference, {
           // datetime-local representa la fecha institucional de Guatemala, no la zona del dispositivo.
           fechaAtencion: cabecera.fechaAtencion,

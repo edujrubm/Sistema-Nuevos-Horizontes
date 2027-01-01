@@ -46,7 +46,8 @@ const sections = {
     canReadArea(can, "fichas_legales", "Legal") || can("gestionar", "referencias"),
   guarderia: (can: Can) =>
     canReadArea(can, "fichas_guarderia", "Guardería") ||
-    can("inscribir", "datos_infantiles"),
+    can("inscribir", "datos_infantiles") ||
+    can("consultar", "responsables_guarderia", "Guardería"),
 } satisfies Record<string, (can: Can) => boolean>;
 
 function canReadArea(can: Can, resource: string, area: string) {
