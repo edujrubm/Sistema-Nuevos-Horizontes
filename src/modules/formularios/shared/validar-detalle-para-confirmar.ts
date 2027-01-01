@@ -25,14 +25,14 @@ export function validarDetalleParaConfirmar(
 }
 
 const CAMPOS_MEDICINA_COMUNES = [
-  "nombreResponsableDeclarado", "motivoConsulta", "historiaEnfermedadActual",
+  "motivoConsulta", "historiaEnfermedadActual",
   "frecuenciaCardiacaLpm", "frecuenciaRespiratoriaRpm", "temperaturaC", "pesoKg",
   "cabeza", "torax", "abdomen", "extremidades", "impresionClinica", "tratamiento",
   "laboratoriosExamenes", "referencia",
 ] as const;
 
 const CAMPOS_MEDICINA_MENORES = [
-  "esquemaVacunacion", "condicionesNacer", "antecedentesPatologicos",
+  "nombreResponsableDeclarado", "esquemaVacunacion", "condicionesNacer", "antecedentesPatologicos",
   "examenFisicoGeneral", "tallaCm", "genitales",
 ] as const;
 

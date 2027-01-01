@@ -231,7 +231,7 @@ test(
         });
         assert(listado.datos.some((fila) => fila.id === estancia.id));
         await assert.rejects(
-          repo.registrarSalidaTemporal(estancia.id, { destino: "Prueba" }),
+          repo.registrarSalidaTemporal(estancia.id, { destino: "Prueba" }, actor.id),
           {
             status: 400,
           },
@@ -241,14 +241,14 @@ test(
             destino: "Prueba",
             usuarioAsignadoId: actor.id,
             personaExternaNombre: "Persona externa sintética",
-          }),
+          }, actor.id),
           { status: 400 },
         );
         const salida = await repo.registrarSalidaTemporal(estancia.id, {
           destino: "Destino sintético",
           personaExternaNombre: "Persona externa sintética",
           ninoIds: [nacido.id],
-        });
+        }, actor.id);
         assert.equal(salida.trabajadorAsignado, "Persona externa sintética");
         assert(
           (await consultas.listarSalidasPendientes()).some(
@@ -263,17 +263,17 @@ test(
             codigo: "SALIDA_TEMPORAL_EXISTENTE",
           },
         );
-        assert((await repo.registrarRetorno(estancia.id)).entrada);
+        assert((await repo.registrarRetorno(estancia.id, actor.id)).entrada);
         await repo.registrarSalidaTemporal(estancia.id, {
           destino: "Destino sintético",
           usuarioAsignadoId: actor.id,
-        });
-        assert((await repo.registrarRetorno(estancia.id)).entrada);
+        }, actor.id);
+        assert((await repo.registrarRetorno(estancia.id, actor.id)).entrada);
         assert(
           (await repo.registrarEgreso(estancia.id, "Egreso sintético", actor.id))
             .fechaEgreso,
         );
-        await assert.rejects(repo.registrarRetorno(estancia.id), {
+        await assert.rejects(repo.registrarRetorno(estancia.id, actor.id), {
           codigo: "ESTANCIA_FINALIZADA",
         });
 

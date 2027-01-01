@@ -497,6 +497,12 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Evidencia: inventario del Frente C en `INTEGRACION_MODULOS.md` y pruebas registradas en `VERIFICACION_CALIDAD.md`.
 - Resolución: pendiente.
 
+#### Creación de fichas específicas de área y uso de la referencia
+
+- Resolución parcial confirmada el 2026-12-31 por el usuario responsable del proyecto. La referencia interna no es un requisito para crear la ficha específica del área. La referencia se conserva para auditoría y para los flujos autorizados de intercambio de información. La instrucción no define qué información nueva puede compartirse ni concede acceso a otras áreas.
+- Evidencia: el alta común de fichas de área en `src/modules/formularios/shared/formulario-shared.repository.ts` comprueba la capacidad del área y la asignación personal vigente, sin consultar la referencia interna. En QA, el expediente ficticio 37 tenía referencia a Medicina. La cuenta `qa.medico` tenía capacidad de gestión y carecía de asignación vigente. El alta fue denegada y no creó una ficha.
+- Resolución confirmada el 2026-12-31 por el usuario responsable del proyecto. Para crear una ficha específica basta la capacidad de creación o gestión que corresponda al área y un expediente activo. El alta no exige referencia interna ni asignación personal vigente. Se retira la comprobación de asignación en `src/modules/formularios/shared/formulario-shared.repository.ts`. La referencia se conserva para auditoría e intercambio autorizado. Los requisitos de consulta, edición, confirmación y de vinculación con el sujeto de la ficha se rigen por sus reglas vigentes.
+
 #### Contrato público de Hoja Evolutiva
 
 - Fecha de registro: 2026-12-09. Responsables: A, B y C.
@@ -505,6 +511,8 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Impacto: lectura, creación y corrección públicas; el código puede fallar con 42703 antes de completar esos recorridos. No se debe interpretar `origen_id` como identificador de formulario sin un contrato que lo garantice. La corrección depende del contrato A/B/C y de los permisos de Seguridad.
 
 #### Estancias de Albergue — lectura de Coordinación confirmada
+
+- Permisos confirmados el 2026-12-31 por el usuario responsable del proyecto. Coordinación registra salidas temporales y confirma retornos con `gestionar:movimientos_albergue`. El trabajador consulta los pendientes con `consultar:movimientos_albergue`. La instrucción posterior del mismo día amplía su acceso para registrar y confirmar retornos con `registrar:movimientos_albergue`. La salida temporal sigue exigiendo gestión. La API, su documentación y la pantalla «Salidas y retornos» reutilizan las capacidades existentes, incluida la capacidad de consulta de la migración 065.
 
 - Fecha y responsable: 2026-12-09, usuario responsable del proyecto.
 - Ampliación confirmada el 2026-12-31 por el usuario responsable del proyecto: el trabajador de Albergue debe iniciar en el dashboard y consultar todas las estancias, el resumen y los movimientos como Coordinación. No se autoriza por ello el egreso ni otras operaciones de escritura. El usuario informa que aplicó la migración 064 en Neon; no se verificó independientemente. La lectura de movimientos se implementa localmente con `consultar:movimientos_albergue`, migración 065 y ajustes de API e interfaz; queda pendiente su ejecución y despliegue.

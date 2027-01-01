@@ -248,7 +248,7 @@ export class FormularioSharedRepository {
     return rows[0] ?? null;
   }
 
-  /** Captura un borrador del caso asignado y conserva la identidad declarada para esa atención. */
+  /** El alta exige permiso del área y expediente activo. Conserva la identidad declarada para esa atención. */
   async crear(beneficiariaId: string, entrada: CrearFormularioDto, actorId: string) {
     if (!admiteCaptura(entrada.tipo)) {
       throw new ForbiddenException("Esta variante todavía no admite creación en este flujo.");
@@ -280,15 +280,6 @@ export class FormularioSharedRepository {
       );
       if (!caso) return { estado: "SIN_EXPEDIENTE" as const };
       await this.exigirGestionEnArea(manager, actorId, caso.areaId, caso.area, false, "crear");
-      const [asignacion] = await manager.query<Array<{ vigente: boolean }>>(
-        `SELECT EXISTS (
-           SELECT 1 FROM new_horizons.asignacion_expediente ae
-           WHERE ae.expediente_id=$1::bigint AND ae.area_id=$2::bigint AND ae.empleado_id=$3::bigint
-             AND ae.fecha_inicio<=CURRENT_TIMESTAMP AND (ae.fecha_fin IS NULL OR ae.fecha_fin>CURRENT_TIMESTAMP)
-         ) AS vigente`,
-        [caso.id, caso.areaId, caso.empleadoId],
-      );
-      if (!asignacion?.vigente) throw new ForbiddenException("Se requiere una asignación vigente al expediente.");
       if (entrada.profesionalId !== caso.empleadoId)
         return { estado: "PROFESIONAL_NO_ENCONTRADO" as const };
       if (!(await this.estadoExiste(manager, this.estadoBorrador)))
