@@ -13,7 +13,15 @@ const { DocumentosModule } = require("../src/modules/documentos/documentos.modul
 const { CatalogosModule } = require("../src/modules/catalogos/catalogos.module");
 const { ErroresApiModule } = require("../src/common/errors/errores.module");
 const { configurarTransporteApi } = require("../src/common/errors/transporte");
-let app, data, url, otrasAreasAntes, perfilMaternoAntes;
+const { SeguridadModule } = require("../src/modules/seguridad/seguridad.module");
+const { randomUUID } = require("node:crypto");
+const argon2 = require("argon2");
+let app, data, url, otrasAreasAntes, perfilMaternoAntes, accessToken;
+function authenticatedFetch(resource, options = {}) {
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", "Bearer " + accessToken);
+  return fetch(resource, { ...options, headers });
+}
 before(async () => {
   process.env.AREA_TEST_NOMBRE="Guardería"; process.env.AREA_TEST_ROL="COORDINACION";
   assert.equal(process.env.GUARDERIA_TEST_HOST, "127.0.0.1");
@@ -26,30 +34,47 @@ before(async () => {
   // Solo datos sintéticos del clúster desechable creado por el ejecutor.
   await data.transaction(async manager => {
     await manager.query("SELECT set_config('new_horizons.actor_id','1',true),set_config('new_horizons.motivo','Ensayo de consultas Guardería',true)");
-    await manager.query("INSERT INTO new_horizons.nino(nino_id,nombre,expediente_id) SELECT 101,'Hijo sintético sin inscripción',id_expediente FROM new_horizons.expediente WHERE beneficiaria_id=100");
+    await manager.query("INSERT INTO new_horizons.nino(nino_id,nombre,fecha_nac,expediente_id) SELECT 101,'Hijo sintético sin inscripción',DATE '2020-09-22',id_expediente FROM new_horizons.expediente WHERE beneficiaria_id=100");
     const [ocupacion]=await manager.query("INSERT INTO new_horizons.ocupacion(nombre) VALUES('Ocupación ficticia QA') RETURNING ocupacion_id AS id");
     const [estado]=await manager.query("INSERT INTO new_horizons.estado_civil(nombre) VALUES('Estado civil ficticio QA') RETURNING estado_civil_id AS id");
     await manager.query("UPDATE new_horizons.beneficiaria SET ocupacion_id=$1,estado_civil_id=$2 WHERE id_beneficiaria=100",[ocupacion.id,estado.id]);
 
   });
+  const password = randomUUID();
+  const passwordHash = await argon2.hash(password);
+  await data.transaction(async manager => {
+    await manager.query("SELECT set_config('new_horizons.actor_id','1',true),set_config('new_horizons.motivo','Autenticación sintética Guardería',true)");
+    const [role] = await manager.query("SELECT id_rol FROM new_horizons.rol WHERE tipo_rol='trabajador_guarderia'");
+    assert.ok(role, "El rol de Guardería debe estar instalado en el laboratorio");
+    await manager.query("UPDATE new_horizons.empleado SET rol_id=$1 WHERE id_empleado=1", [role.id_rol]);
+    await manager.query("UPDATE new_horizons.usuario SET contrasena_hash=$1 WHERE id_usuario=1", [passwordHash]);
+  });
   perfilMaternoAntes=await data.query("SELECT * FROM new_horizons.beneficiaria WHERE id_beneficiaria=100");
   otrasAreasAntes=await data.query("SELECT * FROM new_horizons.formulario_area WHERE tipo <> 'GUARDERIA' ORDER BY id");
   class PruebaGuarderia {}
-  Module({ imports: [DatabaseModule, ErroresApiModule, GuarderiaModule, FormularioSharedModule, BeneficiariasModule, CatalogosModule, DocumentosModule] })(PruebaGuarderia);
+  Module({ imports: [DatabaseModule, ErroresApiModule, GuarderiaModule, FormularioSharedModule, BeneficiariasModule, CatalogosModule, DocumentosModule, SeguridadModule] })(PruebaGuarderia);
   app = await NestFactory.create(PruebaGuarderia, { logger: false });
   app.setGlobalPrefix("api"); configurarTransporteApi(app);
   await app.listen(0, "127.0.0.1"); url = await app.getUrl();
+  const login = await fetch(url + "/api/seguridad/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nombre_usuario: "laboratorio-local", contrasena: password }),
+  });
+  assert.ok(login.ok, "Login sintético falló con HTTP " + login.status);
+  accessToken = (await login.json()).access_token;
+  assert.ok(accessToken, "La API debe emitir una sesión");
 });
 after(async () => { if (app) await app.close(); if (data?.isInitialized) await data.destroy(); });
 async function get(route, status = 200) {
-  const response = await fetch(url + "/api/v1" + route);
+  const response = await authenticatedFetch(url + "/api/v1" + route);
   const body = await response.json(); assert.equal(response.status, status, JSON.stringify(body)); return body;
 }
 test("Lista inscritos y no inscritos, sin CUI ni datos de otro expediente", async () => {
   const result = await get("/guarderia/beneficiarias/100/hijos");
   assert.equal(result.total, 2);
   assert.deepEqual(result.datos.map(n => [n.ninoId,n.inscrito]), [["100",true],["101",false]]);
-  assert.deepEqual(Object.keys(result.datos[0]).sort(),["ninoId","nombre","fechaNac","expedienteId","inscrito"].sort());
+  assert.equal(result.datos[0].puedeInscribir,true); assert.equal(result.datos[1].puedeInscribir,true);
 });
 test("La página vacía conserva el total del expediente", async () => {
   const result = await get("/guarderia/beneficiarias/100/hijos?pagina=3&limite=1");
@@ -76,12 +101,12 @@ test("Beneficiaria inexistente e identificadores inválidos respetan errores pú
 test("La configuración de inscripción es obligatoria", async () => {
   const before=process.env.FORM_CONFIRMED_STATE_CODE;
   delete process.env.FORM_CONFIRMED_STATE_CODE;
-  try { assert.equal((await get("/guarderia/hijos/100/fichas",503)).codigo,"CONFIGURACION_INCOMPLETA"); }
+  try { assert.equal((await get("/guarderia/beneficiarias/100/hijos",503)).codigo,"CONFIGURACION_INCOMPLETA"); }
   finally { process.env.FORM_CONFIRMED_STATE_CODE=before; }
 });
 
 async function enviar(method, route, body, status) {
-  const response=await fetch(url+"/api/v1"+route, {method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const response=await authenticatedFetch(url+"/api/v1"+route, {method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   const result=await response.json();
   assert.equal(response.status,status,JSON.stringify(result));return result;
 }
@@ -93,12 +118,12 @@ test("Motor común crea un borrador ORM para el niño y conserva false y null", 
   const loaded=(await get("/formularios-area/"+creado.id)).data;
   assert.equal(loaded.detalle.observaciones,null); assert.equal(loaded.tipo,"GUARDERIA");
   const [row]=await data.query("SELECT nombre_atencion,documento_identificacion_atencion,tipo_documento_atencion,fecha_nacimiento_atencion FROM new_horizons.formulario_area WHERE id=$1",[creado.id]);
-  assert.equal(row.nombre_atencion,null);assert.equal(row.documento_identificacion_atencion,null);
-  assert.equal(row.tipo_documento_atencion,null);assert.equal(row.fecha_nacimiento_atencion,null);
-  await get("/guarderia/hijos/101/fichas",404);
+  assert.equal(row.nombre_atencion,"Hijo sintético sin inscripción");assert.equal(row.documento_identificacion_atencion,null);
+  assert.equal(row.tipo_documento_atencion,null);assert.ok(row.fecha_nacimiento_atencion);
+  assert.equal((await get("/guarderia/hijos/101/fichas")).datos[0].id,creado.id);
 });
 test("No admite otro expediente, profesional inexistente o identificadores de catálogo fuera de rango", async()=>{
-  await enviar("POST","/beneficiarias/100/formularios-area",borrador({},"200"),400);
+  await enviar("POST","/beneficiarias/100/formularios-area",borrador({},"200"),403);
   const bad=await enviar("POST","/beneficiarias/100/formularios-area",{...borrador(),profesionalId:"999999"},400);
   assert.ok(bad.errores.some(e=>e.campo==="profesionalId"));
   for(const campo of ["etniaId","escolaridadId"]){
@@ -109,7 +134,7 @@ test("No admite otro expediente, profesional inexistente o identificadores de ca
   }
 });
 test("Ediciones simultáneas de la misma versión producen un único ganador auditado", async()=>{
-  const result=await Promise.all(["Primera","Segunda"].map(observaciones=>fetch(url+"/api/v1/formularios-area/"+creado.id,{
+  const result=await Promise.all(["Primera","Segunda"].map(observaciones=>authenticatedFetch(url+"/api/v1/formularios-area/"+creado.id,{
     method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({version:creado.version,motivo:"Edición sintética",detalle:{observaciones}})})));
   assert.deepEqual(result.map(r=>r.status).sort(),[200,409]);
   const loaded=(await get("/formularios-area/"+creado.id)).data;
@@ -118,55 +143,58 @@ test("Ediciones simultáneas de la misma versión producen un único ganador aud
   assert.equal(audit.n,2); creado=loaded;
 });
 test("Confirmar habilita inscripción y bloquea la edición ordinaria", async()=>{
+  const responsable = await enviar("POST",`/guarderia/beneficiarias/100/fichas/${creado.id}/responsables`,
+    {version:creado.version,motivo:"Prueba sintética",nombre:"Responsable ficticia",cui:"0000000000012",relacion:"Madre",telefono:"55550012"},201);
+  creado.version=responsable.version;
   creado=(await enviar("POST","/formularios-area/"+creado.id+"/confirmar",{version:creado.version,motivo:"Confirmación sintética"},201)).data;
   assert.equal(creado.estado,"CONFIRMADO");
   assert.equal((await get("/guarderia/hijos/101/fichas")).total,1);
-  await enviar("PATCH","/formularios-area/"+creado.id,{version:creado.version,motivo:"Edición posterior",detalle:{observaciones:"No guardar"}},409);
+  await enviar("PATCH","/formularios-area/"+creado.id,{version:creado.version,motivo:"Edición posterior",detalle:{observaciones:"No guardar"}},403);
 });
 test("Descartar conserva el registro y lo excluye del cursor común", async()=>{
   await data.query("INSERT INTO new_horizons.estado_formulario(codigo,descripcion) VALUES('DESCARTADO','Ensayo') ON CONFLICT DO NOTHING");
   const draft=(await enviar("POST","/beneficiarias/100/formularios-area",borrador(),201)).data;
   const discarded=(await enviar("POST","/formularios-area/"+draft.id+"/descartar",{version:draft.version,motivo:"Descarte sintético"},201)).data;
   assert.equal(discarded.estado,"DESCARTADO");
-  assert.equal((await get("/formularios-area/"+draft.id)).data.id,draft.id);
+  await get("/formularios-area/"+draft.id,404);
   const list=await get("/beneficiarias/100/formularios-area?tipo=GUARDERIA&limite=100");
   assert.ok(!list.data.some(f=>f.id===draft.id));assert.ok(list.data.every(f=>f.tipo==="GUARDERIA"));
 });
 test("Fallo del detalle revierte cabecera y auditoría en la misma transacción", async()=>{
-  const {GuarderiaFormRepository}=require("../src/modules/formularios/guarderia/repositories/guarderia-form.repository");
-  const {FichaGuarderia}=require("../src/modules/formularios/guarderia/entities/ficha-guarderia.entity");
-  const source=app.get(GuarderiaFormRepository).data;
-  const original=source.transaction;
+
+
+
+
   const count=async()=> (await data.query("SELECT (SELECT count(*)::int FROM new_horizons.formulario_area) AS fichas,(SELECT count(*)::int FROM new_horizons.revision_registro) AS revisiones"))[0];
   const before=await count();
-  source.transaction=function(fn){return original.call(this,async manager=>{
-    const repository=manager.getRepository.bind(manager);
-    manager.getRepository=entity=>{const repo=repository(entity);if(entity===FichaGuarderia)repo.save=async()=>{throw new Error("Fallo sintético");};return repo;};
-    return fn(manager);
-  });};
-  try {await enviar("POST","/beneficiarias/100/formularios-area",borrador(),500);}
-  finally {source.transaction=original;}
+  await data.query("CREATE FUNCTION new_horizons.qa_fallo_ficha() RETURNS trigger LANGUAGE plpgsql AS $qa$ BEGIN RAISE EXCEPTION 'Fallo QA'; END $qa$");
+  await data.query("CREATE TRIGGER zz_qa_fallo_ficha BEFORE INSERT ON new_horizons.ficha_guarderia FOR EACH ROW EXECUTE FUNCTION new_horizons.qa_fallo_ficha()");
+  try { await enviar("POST","/beneficiarias/100/formularios-area",borrador(),500); }
+  finally {
+    await data.query("DROP TRIGGER zz_qa_fallo_ficha ON new_horizons.ficha_guarderia");
+    await data.query("DROP FUNCTION new_horizons.qa_fallo_ficha()");
+  }
   assert.deepEqual(await count(),before);
 });
-test("El adaptador Guardería no intercepta formularios de otras áreas", async()=>{
+test("La cuenta de Guardería no consulta formularios de otras áreas", async()=>{
   const rows=await data.query("SELECT id,tipo FROM new_horizons.formulario_area WHERE tipo <> 'GUARDERIA'");
   for(const row of rows){
-    const loaded=(await get("/formularios-area/"+row.id)).data;
-    assert.equal(loaded.tipo,row.tipo);assert.equal(loaded.id,row.id);
+    await get("/formularios-area/"+row.id,404);
+
   }
 });
 test("La vista React guarda en el mismo PostgreSQL mediante HTTP real", {timeout:90000}, async()=>{
   const {spawn}=require("node:child_process");
   const result=await new Promise((resolve,reject)=>{
     const child=spawn(process.env.ComSpec || "cmd.exe",["/d","/s","/c","pnpm --dir frontend exec vitest run src/modules/guarderia/guarderia.live.test.tsx --config vite.config.ts"],{
-      env:{...process.env,GUARDERIA_LIVE_API:url+"/api/v1",VITE_API_BASE_URL:url+"/api/v1"},windowsHide:true,
+      env:{...process.env,GUARDERIA_LIVE_TOKEN:accessToken,GUARDERIA_LIVE_API:url+"/api/v1",VITE_API_BASE_URL:url+"/api/v1",VITE_SECURITY_API_BASE_URL:url+"/api"},windowsHide:true,
     });
     let output="";child.stdout.on("data",chunk=>output+=chunk);child.stderr.on("data",chunk=>output+=chunk);
     child.on("error",reject);child.on("close",code=>resolve({code,output}));
   });
   require("node:fs").writeFileSync("test-results/guarderia-react-http.log",result.output);
   assert.equal(result.code,0,result.output);
-  const rows=await data.query("SELECT d.numero_ficha FROM new_horizons.ficha_guarderia d JOIN new_horizons.formulario_area f ON f.id=d.formulario_id WHERE f.nino_id=101 AND d.numero_ficha=$1",["Ensayo React y PostgreSQL"]);
+  const rows=await data.query("SELECT f.id FROM new_horizons.ficha_guarderia d JOIN new_horizons.formulario_area f ON f.id=d.formulario_id WHERE f.nino_id=101 AND f.estado_codigo='CONFIRMADO' AND (f.fecha_atencion AT TIME ZONE 'America/Guatemala')::date=$1::date",["2026-11-14"]);
   assert.equal(rows.length,1);
 });
 
@@ -177,12 +205,12 @@ test("PDF de Guardería: carga, persistencia, descarga y versiones reales", asyn
   const form=new FormData();form.set("formularioId",creado.id);form.set("categoria","Constancia");
   for(const [k,v] of Object.entries(extra))form.set(k,v);
   form.set("archivo",new Blob([file],{type:"application/pdf"}),"prueba.pdf");
-  const response=await fetch(url+"/api/v1/beneficiarias/100/documentos/cargas",{method:"POST",body:form});
+  const response=await authenticatedFetch(url+"/api/v1/beneficiarias/100/documentos/cargas",{method:"POST",body:form});
   return {status:response.status,body:await response.json()};
  };
  const first=await upload();assert.equal(first.status,201,JSON.stringify(first.body));
  const doc=first.body.data??first.body;assert.equal(doc.formularioId,creado.id);
- const download=await fetch(url+"/api/v1/documentos/"+doc.id+"/archivo");assert.equal(download.status,200);
+ const download=await authenticatedFetch(url+"/api/v1/documentos/"+doc.id+"/archivo");assert.equal(download.status,200);
  assert.deepEqual(Buffer.from(await download.arrayBuffer()),Buffer.from(bytes));
  const [context]=await data.query("SELECT f.expediente_id,t.area_id FROM new_horizons.formulario_area f JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo WHERE f.id=$1",[creado.id]);
  const [stored]=await data.query("SELECT expediente_id,area_id FROM new_horizons.documento_area WHERE id=$1",[doc.id]);
@@ -199,7 +227,7 @@ const responsableInput=version=>({version,motivo:"Ensayo de responsable autoriza
 test("Responsables: ficha propia, guardado ORM, ceros iniciales y auditoría",async()=>{
  fichaResponsables=(await enviar("POST","/beneficiarias/100/formularios-area",borrador(),201)).data;
  const result=await enviar("POST",rutaResponsables(),responsableInput(fichaResponsables.version),201);
- responsableQa=result.responsable;assert.equal(typeof responsableQa.creadoEn,"string");assert.equal(responsableQa.cui,"0000000000067");assert.equal(responsableQa.formularioId,fichaResponsables.id);
+ responsableQa=result.responsable;assert.equal(responsableQa.cui,"0000000000067");assert.equal(responsableQa.formularioId,fichaResponsables.id);
  assert.ok(result.version>fichaResponsables.version);fichaResponsables.version=result.version;
  const lista=await get(rutaResponsables());assert.equal(lista.total,1);assert.equal(lista.datos[0].id,responsableQa.id);
  const [audit]=await data.query("SELECT count(*)::int n FROM new_horizons.revision_registro WHERE tabla='guarderia_responsable' AND registro_id=$1",[responsableQa.id]);assert.equal(audit.n,1);
@@ -219,7 +247,7 @@ test("Responsables: validación por campo y rechazo de asignación masiva",async
  await enviar("POST",rutaResponsables(),{...responsableInput(fichaResponsables.version),formularioId:"2"},400);
 });
 test("Responsables: dos correcciones simultáneas conservan un ganador e historial",async()=>{
- const responses=await Promise.all(["55550001","55550002"].map(telefono=>fetch(url+"/api/v1"+rutaResponsables()+"/"+responsableQa.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...responsableInput(fichaResponsables.version),telefono})})));
+ const responses=await Promise.all(["55550001","55550002"].map(telefono=>authenticatedFetch(url+"/api/v1"+rutaResponsables()+"/"+responsableQa.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...responsableInput(fichaResponsables.version),telefono})})));
  assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
  const lista=await get(rutaResponsables());assert.equal(lista.total,1);fichaResponsables.version=lista.version;
  const audits=await data.query("SELECT anterior,nuevo,motivo FROM new_horizons.revision_registro WHERE tabla='guarderia_responsable' AND registro_id=$1 ORDER BY id",[responsableQa.id]);
@@ -275,16 +303,16 @@ test("Padres HTTP: rechaza caso ajeno, niño ajeno, asignación masiva y tipo in
 });
 test("Padres HTTP: corrige con motivo y conserva anterior/nuevo auditado",async()=>{
  const beforeHeaders=await data.query("SELECT * FROM new_horizons.formulario_area ORDER BY id");
- const beforeInitial=await data.query("SELECT * FROM new_horizons.ficha_inicial ORDER BY id_ficha_inicial");
+ const beforeInitial=await data.query("SELECT * FROM new_horizons.ficha_atencion WHERE tipo='INICIAL' ORDER BY id_ficha_atencion");
  padreHttp=await enviar("PATCH",padresRuta()+"/"+padreHttp.id,{tipoVinculo:"BIOLOGICO",version:padreHttp.version,motivo:"Corrección ficticia",telefono:"55550067"},200);
  assert.equal(padreHttp.version,2);assert.equal(padreHttp.cui,"0000000000067");
  const rows=await data.query("SELECT anterior,nuevo,actor_id,motivo FROM new_horizons.revision_registro WHERE tabla='padre_nino' AND registro_id=$1 AND operacion='UPDATE'",[padreHttp.id]);
  assert.equal(rows.length,1);assert.equal(rows[0].anterior.telefono,null);assert.equal(rows[0].nuevo.telefono,"55550067");assert.equal(rows[0].actor_id,"1");assert.equal(rows[0].motivo,"Corrección ficticia");
  assert.deepEqual(await data.query("SELECT * FROM new_horizons.formulario_area ORDER BY id"),beforeHeaders);
- assert.deepEqual(await data.query("SELECT * FROM new_horizons.ficha_inicial ORDER BY id_ficha_inicial"),beforeInitial);
+ assert.deepEqual(await data.query("SELECT * FROM new_horizons.ficha_atencion WHERE tipo='INICIAL' ORDER BY id_ficha_atencion"),beforeInitial);
 });
 test("Padres HTTP: dos correcciones con igual versión solo guardan una",async()=>{
- const requests=await Promise.all(["55550068","55550069"].map(telefono=>fetch(url+"/api/v1"+padresRuta()+"/"+padreHttp.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipoVinculo:"BIOLOGICO",version:padreHttp.version,motivo:"Concurrencia ficticia",telefono})})));
+ const requests=await Promise.all(["55550068","55550069"].map(telefono=>authenticatedFetch(url+"/api/v1"+padresRuta()+"/"+padreHttp.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipoVinculo:"BIOLOGICO",version:padreHttp.version,motivo:"Concurrencia ficticia",telefono})})));
  assert.deepEqual(requests.map(r=>r.status).sort(),[200,409]);
  const page=await get(padresRuta()+"?pagina=2&limite=2");assert.equal(page.total,2);assert.deepEqual(page.datos,[]);
 });

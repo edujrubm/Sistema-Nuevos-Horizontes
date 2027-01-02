@@ -1,7 +1,8 @@
 param(
   [string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin',
   [int]$Port = 55482,
-  [string]$NodeExe = 'node'
+  [string]$NodeExe = 'node',
+  [string]$NombrePrueba
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -69,6 +70,15 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'No se pudo construir el plan de migraciones.' }
   $files += 'test/fixtures/registros-area.sql'
   foreach ($file in $files) {
+    if ($file -like '*066_catalogo_tipos_violencia.sql' -or $file -eq 'test/fixtures/registros-area.sql') {
+      if (-not $rolesInstalados) {
+        foreach ($seed in @('002_roles_capacitacion.sql', '003_matriz_permisos_aprobada.sql')) {
+          & (Join-Path $PostgresBin 'psql.exe') -h 127.0.0.1 -p $Port -U legal_test -d $database -v ON_ERROR_STOP=1 -v "base_objetivo=$database" -q -f "database/seeds/$seed" 2>&1 | Out-File (Join-Path $results 'legal-schema.log') -Append
+          if ($LASTEXITCODE -ne 0) { throw "Falló la semilla del laboratorio $seed" }
+        }
+        $rolesInstalados = $true
+      }
+    }
     & (Join-Path $PostgresBin 'psql.exe') -h 127.0.0.1 -p $Port -U legal_test -d $database -v ON_ERROR_STOP=1 -q -f $file 2>&1 | Out-File (Join-Path $results 'legal-schema.log') -Append
     if ($LASTEXITCODE -ne 0) { throw "Falló el script de ensayo $file" }
   }
@@ -80,7 +90,9 @@ try {
       throw "No existe el archivo de pruebas requerido: $suite"
     }
   }
-  & $NodeExe --test --test-concurrency=1 @suites 2>&1 | Tee-Object (Join-Path $results $report)
+  $argumentos = @('--test', '--test-concurrency=1')
+  if ($NombrePrueba) { $argumentos += "--test-name-pattern=$NombrePrueba" }
+  & $NodeExe @argumentos @suites 2>&1 | Tee-Object (Join-Path $results $report)
   if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de Guardería.' }
 } finally {
   if ($started) {

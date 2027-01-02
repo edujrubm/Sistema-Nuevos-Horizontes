@@ -14,6 +14,7 @@ export function GuarderiaListPage({ soloHistorial = false }: { soloHistorial?: b
     setArea("Guardería");
     return () => setArea("");
   }, [setArea]);
+  const crear = useCan("crear", "fichas_guarderia");
   const editar = useCan("editar", "fichas_guarderia");
   const { data } = useQuery({
     queryKey: ["guarderia", "beneficiaria", beneficiariaId, "hijos", childPage],
@@ -50,7 +51,7 @@ export function GuarderiaListPage({ soloHistorial = false }: { soloHistorial?: b
       }
       open={(id) => base + "/fichas/" + id + "?paginaHijos=" + childPage}
       create={base + "/nueva?ninoId=" + hijoId + "&paginaHijos=" + childPage}
-      canCreate={false}
+      canCreate={!soloHistorial && crear && data?.admisionConfirmada === true && child?.puedeInscribir === true}
       discard={!soloHistorial && editar ? guarderiaApi.discard : undefined}
     />
     </>

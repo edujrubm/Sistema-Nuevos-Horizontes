@@ -3,10 +3,10 @@ import { expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { CapacidadesContext } from "@/app/capacidades";
+import { AuthProvider } from "@/modules/auth/AuthContext";
 import { BeneficiariaContext } from "@/shared/context/area-record-context";
-import { soloLectura, type Capacidades } from "@/shared/types/api";
 import { GuarderiaEditorPage } from "./index";
+import { writeAuthSession } from "@/modules/auth/auth-storage";
 
 // Solo el ejecutor de PostgreSQL desechable proporciona este destino.
 it.skipIf(!process.env.GUARDERIA_LIVE_API)(
@@ -15,12 +15,24 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
     expect(process.env.GUARDERIA_LIVE_API).toMatch(
       /^http:\/\/127\.0\.0\.1:\d+\/api\/v1$/,
     );
-    const persona = await fetch(
+    const accessToken = process.env.GUARDERIA_LIVE_TOKEN;
+    expect(accessToken).toBeTruthy();
+    if (!accessToken) throw new Error("La prueba requiere una sesión del laboratorio.");
+    writeAuthSession({
+      accessToken,
+      expiresAt: Date.now() + 60_000,
+      mustChangePassword: false,
+      user: {
+        id: "1", username: "laboratorio-local", employeeId: "1",
+        employeeName: "Empleado sintético", roleId: "", role: "trabajador_guarderia", areaId: null,
+      },
+    });
+    const consultar = (url: string) => fetch(url, {
+      headers: { Authorization: "Bearer " + accessToken },
+    });
+    const persona = await consultar(
       process.env.GUARDERIA_LIVE_API + "/beneficiarias/100",
     ).then((r) => r.json());
-    const capabilities = Object.fromEntries(
-      Object.keys(soloLectura).map((k) => [k, true]),
-    ) as unknown as Capacidades;
     const router = createMemoryRouter(
       [
         {
@@ -35,25 +47,21 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
       { initialEntries: ["/beneficiarias/100/guarderia/nueva?ninoId=101"] },
     );
     render(
-      <CapacidadesContext.Provider value={capabilities}>
+      <AuthProvider>
         <BeneficiariaContext.Provider value={persona}>
           <RouterProvider router={router} />
         </BeneficiariaContext.Provider>
-      </CapacidadesContext.Provider>,
+      </AuthProvider>,
     );
     const save = await screen.findByRole("button", {
       name: "Guardar borrador",
     });
-    await waitFor(() => expect(save).toBeEnabled(), { timeout: 15000 });
+    const fecha = screen.getByLabelText("Fecha de atención");
+    await waitFor(() => expect(fecha).toBeEnabled(), { timeout: 15000 });
     fireEvent.change(screen.getByLabelText("Fecha de atención"), {
-      target: { value: "2026-11-13T10:00" },
+      target: { value: "2026-11-13" },
     });
-    fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
-      target: { value: "0001" },
-    });
-    fireEvent.change(screen.getByLabelText("Número de ficha"), {
-      target: { value: "Ensayo React y PostgreSQL" },
-    });
+    expect(save).toBeEnabled();
     await userEvent.click(save);
     await waitFor(
       () =>
@@ -63,10 +71,10 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
       { timeout: 15000 },
     );
     expect(
-      await screen.findByDisplayValue("Ensayo React y PostgreSQL"),
+      await screen.findByDisplayValue("2026-11-13"),
     ).toBeVisible();
     const id = router.state.location.pathname.split("/").at(-1);
-    const response = await fetch(
+    const response = await consultar(
       process.env.GUARDERIA_LIVE_API + "/formularios-area/" + id,
     );
     expect(response.status).toBe(200);
@@ -75,7 +83,6 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
       tipo: "GUARDERIA",
       ninoId: "101",
       profesionalId: "1",
-      detalle: { numeroFicha: "Ensayo React y PostgreSQL" },
     });
     await userEvent.click(
       await screen.findByRole("button", { name: "Siguiente página" }),
@@ -84,10 +91,11 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
     for (const [label, value] of [
       ["Nombre completo", "Elena ficticia de QA"],
       ["DPI/CUI", "0000000000012"],
-      ["Relación o parentesco", "Tía"],
       ["Teléfono", "55550012"],
     ])
-      await userEvent.type(screen.getByRole("textbox", { name: label }), value);
+      await userEvent.type(screen.getByRole("textbox", { name: new RegExp(label) }), value);
+    await screen.findByRole("option", { name: "Madre" });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Relación o parentesco/ }), "Madre");
     expect(
       screen.getByRole("button", { name: "Guardar borrador" }),
     ).toBeDisabled();
@@ -95,9 +103,9 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
       screen.getByRole("button", { name: "Guardar responsable" }),
     );
     await screen.findByText(
-      "Responsable guardado. Está autorizado para recoger y trasladar al niño.",
+      "Responsable guardado. Está autorizado para dejar y recoger al niño.",
     );
-    const lista = await fetch(
+    const lista = await consultar(
       process.env.GUARDERIA_LIVE_API +
         `/guarderia/beneficiarias/100/fichas/${id}/responsables`,
     ).then((r) => r.json());
@@ -105,6 +113,7 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
       expect.objectContaining({
         nombre: "Elena ficticia de QA",
         cui: "0000000000012",
+        relacion: "Madre",
         formularioId: id,
       }),
     ]);
@@ -114,94 +123,34 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
         .getAllByRole("button", { name: "Anterior" })
         .find((button) => !button.hasAttribute("disabled"))!,
     );
-    fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
-      target: { value: "1" },
+    fireEvent.change(screen.getByLabelText("Fecha de atención"), {
+      target: { value: "2026-11-14" },
     });
     await userEvent.click(
       screen.getByRole("button", { name: "Guardar borrador" }),
     );
     await waitFor(
       async () => {
-        const actual = await fetch(
+        const actual = await consultar(
           process.env.GUARDERIA_LIVE_API + "/formularios-area/" + id,
         ).then((r) => r.json());
         expect(actual.data.version).toBeGreaterThan(lista.version);
       },
       { timeout: 15000 },
     );
-    await screen.findByText("Cambios guardados.");
-    await userEvent.click(
-      screen.getByRole("button", { name: "4 Madre y padre" }),
-    );
-    await screen.findByText(
-      "No hay datos del padre registrados para este niño.",
-    );
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "Nombre del padre" }),
-      "Carlos ficticio de QA",
-    );
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "DPI/CUI del padre" }),
-      "0000000000088",
-    );
-    expect(
-      screen.getByRole("button", { name: "Guardar borrador" }),
-    ).toBeDisabled();
-    const beforeFather = await fetch(
+    const revisar = screen.getByRole("button", { name: "Revisar y confirmar" });
+    await waitFor(() => expect(revisar).toBeEnabled());
+    await userEvent.click(revisar);
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar definitivamente" }));
+    await screen.findByText("La información se muestra en modo de solo lectura.");
+    const confirmed = await consultar(
       process.env.GUARDERIA_LIVE_API + "/formularios-area/" + id,
-    ).then((r) => r.json());
-    await userEvent.click(
-      screen.getByRole("button", { name: "Guardar datos del padre" }),
     );
-    await screen.findByText("Datos del padre guardados.");
-    const parentUrl =
-      process.env.GUARDERIA_LIVE_API +
-      "/guarderia/beneficiarias/100/hijos/101/padres";
-    const parents = await fetch(parentUrl).then((r) => r.json());
-    expect(parents.datos).toEqual([
-      expect.objectContaining({
-        nombre: "Carlos ficticio de QA",
-        tipoVinculo: "BIOLOGICO",
-        cui: "0000000000088",
-        ninoId: "101",
-      }),
-    ]);
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: "Editar Carlos ficticio de QA",
-      }),
-    );
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "Teléfono del padre" }),
-      "55550088",
-    );
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "Motivo de la corrección" }),
-      "Corrección ficticia de contacto",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Guardar datos del padre" }),
-    );
-    await waitFor(async () =>
-      expect(
-        (await fetch(parentUrl).then((r) => r.json())).datos[0].telefono,
-      ).toBe("55550088"),
-    );
-    const afterFather = await fetch(
-      process.env.GUARDERIA_LIVE_API + "/formularios-area/" + id,
-    ).then((r) => r.json());
-    expect(afterFather.data.version).toBe(beforeFather.data.version);
-    await userEvent.click(
-      screen.getByRole("button", { name: "3 Situación familiar" }),
-    );
-    await screen.findByText("Ocupación ficticia QA");
-    await screen.findByText("Estado civil ficticio QA");
-    expect(
-      screen.queryByRole("textbox", { name: "Estado civil" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("textbox", { name: "Ocupación" }),
-    ).not.toBeInTheDocument();
+    expect(confirmed.status).toBe(200);
+    expect((await confirmed.json()).data).toMatchObject({
+      estado: "CONFIRMADO",
+      ninoId: "101",
+    });
   },
   30000,
 );

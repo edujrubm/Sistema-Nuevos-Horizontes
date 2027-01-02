@@ -11,6 +11,7 @@ import { BeneficiariaContext } from "@/shared/context/area-record-context";
 import { soloLectura, type Capacidades, type Ficha } from "@/shared/types/api";
 
 import { guarderiaApi } from "./api/guarderia-api";
+import { guarderiaRoutes } from "./routes";
 import { AppLayout } from "@/app/layouts/AppLayout";
 import * as auth from "@/modules/auth/AuthContext";
 const { AuthProvider } = auth;
@@ -192,10 +193,34 @@ describe("Guardería: vistas propias", () => {
     expect(await screen.findByRole("button", { name: "Agregar hija o hijo" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Editar información" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Quitar" })).toBeVisible();
-    expect(screen.queryByRole("link", { name: /ficha/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Nueva ficha" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Administrar responsables" }));
     expect(await screen.findByText("No hay personas autorizadas registradas.")).toBeVisible();
     expect(responsables).toHaveBeenCalledWith("100", "100", expect.any(AbortSignal));
+  });
+
+  it("abre el listado por hijo y el editor nuevo mediante las rutas de producción", async () => {
+    const child = { ...children[1], puedeInscribir: true };
+    vi.mocked(guarderiaApi.children).mockResolvedValue({
+      datos: [child], total: 1, pagina: 1, limite: 25, admisionConfirmada: true,
+    });
+    vi.spyOn(guarderiaApi, "list").mockResolvedValue({
+      datos: [], total: 0, pagina: 1, limite: 25, child,
+    });
+    vi.spyOn(auth, "useCan").mockReturnValue(true);
+    vi.spyOn(auth, "useEmployeeId").mockReturnValue("67");
+    const router = createMemoryRouter(
+      [{ path: "/beneficiarias/:beneficiariaId", children: guarderiaRoutes }],
+      { initialEntries: ["/beneficiarias/100/guarderia"] },
+    );
+    render(<RouterProvider router={router} />);
+    await userEvent.click(await screen.findByRole("link", { name: "Ver fichas" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Nueva ficha" }));
+    expect(await screen.findByRole("button", { name: "Guardar borrador" })).toBeVisible();
+    expect(router.state.location).toMatchObject({
+      pathname: "/beneficiarias/100/guarderia/nueva",
+      search: expect.stringContaining("ninoId=101"),
+    });
   });
 
   it("permite especificar Otro en el parentesco de un responsable", async () => {

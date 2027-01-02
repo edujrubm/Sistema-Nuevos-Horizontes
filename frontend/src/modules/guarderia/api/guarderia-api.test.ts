@@ -68,6 +68,26 @@ it("no consulta fichas si el niño no está inscrito en la página autorizada de
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+it.each([true, false])("solo muestra el historial vacío cuando se puede inscribir: %s", async (puedeInscribir) => {
+  const child = { ninoId: "101", inscrito: false, puedeInscribir, expedienteId: "1" };
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({
+      datos: [child], total: 1, pagina: 1, limite: 25,
+      admisionConfirmada: true, puedeRegistrarHijo: true,
+    }))
+    .mockResolvedValueOnce(Response.json({
+      codigo: "REGISTRO_NO_ENCONTRADO",
+      mensaje: "No se encontró el registro solicitado.",
+    }, { status: 404 }));
+
+  const listado = guarderiaApi.list("100", "101", 1, 1);
+  if (puedeInscribir) {
+    await expect(listado).resolves.toEqual({ datos: [], total: 0, pagina: 1, limite: 25, child });
+  } else {
+    await expect(listado).rejects.toMatchObject({ estado: 404 });
+  }
+});
+
 it.each([
   { tipo: "GUARDERIA", ninoId: "101", expedienteId: "1", valido: true },
   { tipo: "GUARDERIA", ninoId: "102", expedienteId: "1", valido: false },

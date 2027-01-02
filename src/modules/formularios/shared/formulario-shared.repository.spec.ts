@@ -97,6 +97,30 @@ describe("FormularioSharedRepository", () => {
     );
   });
 
+  it("liga la autorización de alta al expediente y al área antes de escribir", async () => {
+    const query = jest.fn()
+      .mockResolvedValueOnce([{ id: "42", areaId: "3", area: "Psicología", empleadoId: "8" }])
+      .mockResolvedValueOnce([{ autorizado: false }]);
+    const manager = { query } as unknown as EntityManager;
+    const transaction = jest.fn((callback: (manager: EntityManager) => unknown) => callback(manager));
+    const repository = new FormularioSharedRepository(
+      { transaction } as unknown as DataSource, config, registro,
+    );
+
+    await expect(repository.crear("7", {
+      tipo: "PSICOLOGIA_MUJER",
+      fechaAtencion: "2026-12-10T10:00:00-06:00",
+      profesionalId: "8",
+      detalle: {},
+    }, "4")).rejects.toMatchObject({ status: 403 });
+    expect(query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("ae.expediente_id=$7::bigint"),
+      ["4", "3", "fichas_psicologicas", "Psicología", false, "crear", "42"],
+    );
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
   it("rechaza contadores sin persistencia antes de abrir una transacción de alta", async () => {
     const transaction = jest.fn();
     const repository = new FormularioSharedRepository(

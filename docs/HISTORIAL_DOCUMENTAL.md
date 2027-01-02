@@ -28,6 +28,23 @@ de archivos: usar los enlaces de Git, el commit o el pull request.
 
 ## Entregas
 
+### 2027-01-02 — Migraciones de QA 066 a 070
+
+- Ambiente: nuevos_horizontes_qa.
+- Responsable: Codex, con autorización del usuario.
+- Registro: 2027-01-02 00:25, America/Guatemala.
+- Origen: qa/pruebas-reportes-20261216, base 5d7483c.
+- Archivo 066_catalogo_tipos_violencia.sql, SHA-256 f42ad4cd547d57c84130e4ffcebad979bec3370b543417240b56c734a16b2d41.
+- Archivo 067_crear_ficha_inicial_trabajador_guarderia.sql, SHA-256 74213ede2be23da5e303a9928d9f3f3ab03859fa392be4814b1cc377a799a52b.
+- Archivo 068_documentos_y_vinculos_guarderia.sql, SHA-256 e055432ad879f3b8511bcbdc78de6e099d0ffd0a6bc3e7a7fd7a999c3e3cfbc0.
+- Archivo 069_operacion_fichas_guarderia.sql, SHA-256 fb578f4d397c024c01ae4cc00e37abc3895859d20ac616ce6482eb6815850274.
+- Archivo 070_guarderia_gestion_por_hijo.sql, SHA-256 8679c16e923ed4185a6429eb1c9324783998a4bf639927c7e78ff840403ce594.
+- Previo: inventario válido de 68 archivos y cinco pruebas aprobadas. Los efectos de 064 y 065 estaban presentes. No había tablas de historial visibles. Se cotejaron los objetos y permisos faltantes y se aplicó el tramo en una transacción con verificación previa al commit.
+- Resultado: aplicadas las cinco migraciones.
+- Verificación posterior: cinco tablas, tres categorías de violencia, seis permisos operativos, CUI opcional, tres índices, dos triggers de auditoría y función de validación de responsable. Se confirmó la disponibilidad de un expediente sintético con Ficha Inicial confirmada y un menor activo.
+- Siguiente acción: probar creación, reapertura y confirmación de fichas en QA.
+
+
 ### 2026-12-29 — Aplicación reportada de la migración 060 en QA
 
 El usuario responsable del proyecto reportó que aplicó `database/migrations/060_captura_identificacion_salud.sql` en Neon, base `nuevos_horizontes_qa`, alrededor de las 01:05 de Guatemala. La ejecución terminó sin errores, según su reporte.

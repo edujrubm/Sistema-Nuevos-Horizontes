@@ -110,8 +110,17 @@ export const guarderiaApi = {
       signal,
     );
     const child = children.datos.find((n) => n.ninoId === childId);
-    if (!child || (!child.inscrito && !child.tieneBorrador && !children.puedeRegistrarHijo)) throw noEncontrado();
-    const fichas = await records.infantiles(childId, page, signal);
+    if (!child) throw noEncontrado();
+    const primeraFicha = !child.inscrito && !child.tieneBorrador &&
+      children.admisionConfirmada === true && child.puedeInscribir === true;
+    if (!child.inscrito && !child.tieneBorrador && !children.puedeRegistrarHijo && !primeraFicha)
+      throw noEncontrado();
+    const fichas = await records.infantiles(childId, page, signal).catch((error: unknown) => {
+      if (primeraFicha && error instanceof ApiError &&
+          error.estado === 404 && error.codigo === "REGISTRO_NO_ENCONTRADO")
+        return { datos: [], total: 0, pagina: page, limite: children.limite };
+      throw error;
+    });
     if (
       fichas.datos.some(
         (ficha) =>

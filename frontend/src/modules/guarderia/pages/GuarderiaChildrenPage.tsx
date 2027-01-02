@@ -144,6 +144,11 @@ function ListadoGuarderia({ beneficiariaId, ninoId, accionInicial }: {
                       <strong>{child.nombre ?? "Registro infantil"}</strong>
                       <small>CUI: {child.cui ?? "Sin registrar"} · Nacimiento: {child.fechaNac ?? "Sin registrar"}</small>
                     </div>
+                    {(child.inscrito || child.tieneBorrador || (child.puedeInscribir && query.datos?.admisionConfirmada)) && (
+                      <Link className="button secondary" to={`/beneficiarias/${beneficiariaId}/guarderia/${child.ninoId}?paginaHijos=${page}`}>
+                        Ver fichas
+                      </Link>
+                    )}
                     {child.puedeDesvincular && (
                       <div className="actions">
                         {!child.desvinculacionPendiente && (

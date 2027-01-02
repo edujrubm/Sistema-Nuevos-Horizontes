@@ -1,3 +1,4 @@
+import { esIdPostgres } from "../../../common/validation/pg-id.validator";
 import { ErrorApi, type ErrorCampo } from "../../../common/errors/error-api";
 import {
   BadRequestException,
@@ -98,7 +99,7 @@ export class FormularioSharedService {
             (nombreCampo === "horasSueno" && valor > 24)
           );
         case "id":
-          return typeof valor !== "string" || !/^\d+$/.test(valor);
+          return !esIdPostgres(valor);
         case "fecha":
           return (
             typeof valor !== "string" ||

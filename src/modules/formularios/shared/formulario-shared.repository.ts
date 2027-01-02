@@ -364,7 +364,7 @@ export class FormularioSharedRepository {
         [beneficiariaId, tipo, actorId],
       );
       if (!caso) return { estado: "SIN_EXPEDIENTE" as const };
-      await this.exigirGestionEnArea(manager, actorId, caso.areaId, caso.area, false, "crear");
+      await this.exigirGestionEnArea(manager, actorId, caso.areaId, caso.area, false, "crear", caso.id);
       if (tipo === "GUARDERIA" || tipo === "LEGAL" || tipo === "SOCIAL") {
         const [inicial] = await manager.query(
           `SELECT 1 FROM new_horizons.ficha_atencion
@@ -396,6 +396,7 @@ export class FormularioSharedRepository {
         if (!nino) throw new ForbiddenException("Se requiere un niño activo vinculado al expediente.");
       }
 
+      if (tipo === "GUARDERIA") await this.validarCatalogosGuarderia(manager, entrada.detalle);
       await establecerActorAutenticado(manager, actorId, "Creación de formulario de área");
       const [ficha] = await manager.query<Array<{ id: string }>>(
         `INSERT INTO new_horizons.formulario_area(
@@ -468,6 +469,7 @@ export class FormularioSharedRepository {
       const campos = Object.entries(entrada.detalle ?? {});
       const definicion = TIPOS_FORMULARIO[cabecera.tipo];
       validarCamposDetalleFormulario(cabecera.tipo, Object.fromEntries(campos));
+      if (cabecera.tipo === "GUARDERIA") await this.validarCatalogosGuarderia(manager, entrada.detalle ?? {});
       if (entrada.examenMental && !cabecera.tipo.startsWith("PSICOLOGIA_")) {
         throw new ErrorApi("DATOS_INVALIDOS");
       }
@@ -498,6 +500,24 @@ export class FormularioSharedRepository {
       const [formulario] = await manager.query<FormularioAreaRow[]>(consulta, [id]);
       return { estado: "ACTUALIZADO" as const, formulario };
     });
+  }
+
+  private async validarCatalogosGuarderia(manager: EntityManager, detalle: Record<string, unknown>) {
+    for (const [campo, tabla, clave] of [
+      ["etniaId", "etnia", "etnia_id"],
+      ["escolaridadId", "nivel_estudio", "nivel_estudio_id"],
+    ]) {
+      const id = detalle[campo];
+      if (id == null) continue;
+      const filas = await manager.query(
+        `SELECT 1 FROM new_horizons.${tabla} WHERE ${clave}=$1::bigint FOR KEY SHARE`,
+        [id],
+      );
+      if (!filas.length) throw new ErrorApi("DATOS_INVALIDOS", [{
+        campo: `detalle.${campo}`,
+        mensaje: "La opción seleccionada no existe en el catálogo.",
+      }]);
+    }
   }
 
   private async guardarExamenMental(manager: EntityManager, id: string, examen: Record<string, unknown>) {
@@ -641,7 +661,7 @@ export class FormularioSharedRepository {
     });
   }
 
-  private async exigirGestionEnArea(manager: EntityManager, actorId: string, areaId: string, area: string, corregir = false, operacionGuarderia = "editar") {
+  private async exigirGestionEnArea(manager: EntityManager, actorId: string, areaId: string, area: string, corregir = false, operacionGuarderia = "editar", expedienteAltaId: string | null = null) {
     const recursos: Readonly<Record<string, string>> = {
       Medicina: "fichas_medicas",
       "Psicología": "fichas_psicologicas",
@@ -668,6 +688,13 @@ export class FormularioSharedRepository {
          JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
          WHERE ((p.tipo_permisos='gestionar' AND rec.tipo_recursos IN ('fichas_area',$3))
            OR ($4='Guardería' AND p.tipo_permisos=$6 AND rec.tipo_recursos='fichas_guarderia'))
+           AND ($7::bigint IS NULL OR NOT starts_with(r.tipo_rol::text, 'coordinador_') OR EXISTS (
+             SELECT 1 FROM new_horizons.asignacion_expediente ae
+             JOIN new_horizons.usuario u ON u.id_empleado=ae.empleado_id
+             WHERE u.id_usuario=$1::bigint AND ae.expediente_id=$7::bigint
+               AND ae.area_id=$2::bigint AND ae.fecha_inicio<=CURRENT_TIMESTAMP
+               AND (ae.fecha_fin IS NULL OR ae.fecha_fin>CURRENT_TIMESTAMP)
+           ))
            AND (NOT $5::boolean OR EXISTS (
              SELECT 1 FROM new_horizons.rol_permisos_por_recurso cp
              JOIN new_horizons.permisos pc ON pc.id_permisos=cp.id_permisos
@@ -675,7 +702,7 @@ export class FormularioSharedRepository {
              WHERE cp.id_rol=r.id_rol AND pc.tipo_permisos='corregir' AND rc.tipo_recursos='registros_area'
            ))
        ) AS autorizado`,
-      [actorId, areaId, recursos[area] ?? null, area, corregir, operacionGuarderia],
+      [actorId, areaId, recursos[area] ?? null, area, corregir, operacionGuarderia, expedienteAltaId],
     );
     if (permiso?.autorizado !== true) throw new ForbiddenException("Se requiere autorización vigente del área.");
   }

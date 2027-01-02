@@ -503,6 +503,8 @@ arrancar. No se retiran funciones activas de serialización o protección docume
 - Evidencia: el alta común de fichas de área en `src/modules/formularios/shared/formulario-shared.repository.ts` comprueba la capacidad del área y la asignación personal vigente, sin consultar la referencia interna. En QA, el expediente ficticio 37 tenía referencia a Medicina. La cuenta `qa.medico` tenía capacidad de gestión y carecía de asignación vigente. El alta fue denegada y no creó una ficha.
 - Resolución confirmada el 2026-12-31 por el usuario responsable del proyecto. Para crear una ficha específica basta la capacidad de creación o gestión que corresponda al área y un expediente activo. El alta no exige referencia interna ni asignación personal vigente. Se retira la comprobación de asignación en `src/modules/formularios/shared/formulario-shared.repository.ts`. La referencia se conserva para auditoría e intercambio autorizado. Los requisitos de consulta, edición, confirmación y de vinculación con el sujeto de la ficha se rigen por sus reglas vigentes.
 
+- Aclaración posterior de QA para Coordinación: una capacidad de alta concedida por un rol de coordinación exige asignación personal vigente al expediente en el área de la ficha. Se mantiene el alta sin asignación cuando existe una concesión operativa independiente que la permite. La referencia interna sigue sin ser requisito del alta.
+
 #### Contrato público de Hoja Evolutiva
 
 - Fecha de registro: 2026-12-09. Responsables: A, B y C.

@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Navigate, type RouteObject } from "react-router-dom";
+import type { RouteObject } from "react-router-dom";
 import { lazyPage } from "@/shared/components/LazyPage";
 /** Rutas públicas: no modifica la composición de otros módulos. */
 const GuarderiaChildrenPage = lazy(() =>
@@ -13,10 +13,10 @@ const GuarderiaEditorPage = lazy(() =>
 );
 export const guarderiaRoutes: RouteObject[] = [
   { path: "guarderia", element: lazyPage(<GuarderiaChildrenPage />) },
-  { path: "guarderia/nueva", element: <Navigate to="../guarderia" replace /> },
+  { path: "guarderia/nueva", element: lazyPage(<GuarderiaEditorPage />) },
   {
     path: "guarderia/fichas/:fichaId",
-    element: lazyPage(<GuarderiaEditorPage soloHistorial />),
+    element: lazyPage(<GuarderiaEditorPage />),
   },
-  { path: "guarderia/:hijoId", element: lazyPage(<GuarderiaListPage soloHistorial />) },
+  { path: "guarderia/:hijoId", element: lazyPage(<GuarderiaListPage />) },
 ];
