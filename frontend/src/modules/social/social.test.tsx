@@ -156,7 +156,7 @@ describe("Social: páginas propias", () => {
     const create = vi.spyOn(socialApi, "create").mockResolvedValue(draft);
     const router = mount("/beneficiarias/100/social/nueva");
     fireEvent.change(await screen.findByLabelText("Fecha de atención"), {
-      target: { value: "2026-11-13T09:30" },
+      target: { value: "2026-11-13" },
     });
     fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
       target: { value: "0067" },
@@ -166,7 +166,7 @@ describe("Social: páginas propias", () => {
     );
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith("100", {
-        fechaAtencion: "2026-11-13T15:30:00.000Z",
+        fechaAtencion: "2026-11-13T06:00:00.000Z",
         profesionalId: "67",
         detalle: {},
       }),

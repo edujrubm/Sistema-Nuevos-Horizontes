@@ -10,7 +10,7 @@ export class GuarderiaResponsable {
   id!: string;
   @Column({ name: "formulario_id", type: "bigint" }) formularioId!: string;
   @Column({ type: "text" }) nombre!: string;
-  @Column({ type: "text" }) cui!: string;
+  @Column({ type: "text", nullable: true }) cui!: string | null;
   @Column({ type: "text" }) relacion!: string;
   @Column({ type: "text" }) telefono!: string;
   @Column({ name: "creado_en", type: "timestamptz" }) creadoEn!: Date;

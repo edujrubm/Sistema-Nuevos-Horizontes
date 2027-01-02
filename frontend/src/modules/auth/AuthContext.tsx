@@ -214,6 +214,10 @@ export function useCan(action: string, resource: string, area?: string) {
   return useContext(AuthContext)?.can(action, resource, area) ?? false;
 }
 
+export function useEmployeeId() {
+  return useContext(AuthContext)?.session?.user.employeeId;
+}
+
 export function useAuth() {
   const value = useContext(AuthContext);
   if (!value)

@@ -15,6 +15,7 @@ interface AreaFormListProps {
   createDisabled?: boolean;
   createDisabledReason?: string;
   onOpen: (form: AreaForm) => void;
+  onUpdate?: (form: AreaForm) => void;
   canDiscard?: (form: AreaForm) => boolean;
   onDiscard?: (form: AreaForm, reason: string) => Promise<void>;
   onPrepareDiscard?: () => void;
@@ -56,6 +57,7 @@ export function AreaFormList({
   createDisabled = false,
   createDisabledReason,
   onOpen,
+  onUpdate,
   canDiscard,
   onDiscard,
   onPrepareDiscard,
@@ -180,6 +182,11 @@ export function AreaFormList({
                           >
                             {draft ? "Continuar" : "Consultar"}
                           </button>
+                          {!draft && onUpdate && (
+                            <button type="button" className="button secondary" onClick={() => onUpdate(form)}>
+                              Actualizar
+                            </button>
+                          )}
                           {draft && onDiscard && (!canDiscard || canDiscard(form)) ? (
                             <button
                               className="button danger-outline"

@@ -32,6 +32,7 @@ export function LegalListPage({ reference = false }: { reference?: boolean }) {
       }
       open={(id) => base + "/" + id}
       create={base + "/nueva"}
+      update={!reference && puedeGestionarFicha ? (id) => `${base}/${id}#correccion` : undefined}
       canCreate={reference ? caps.crearReferencia : caps.crearFicha || puedeGestionarFicha}
       discard={!reference && (caps.editarFicha || puedeGestionarFicha) ? legalApi.discard : undefined}
     />

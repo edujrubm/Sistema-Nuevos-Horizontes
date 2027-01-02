@@ -4,11 +4,35 @@ import { api as records } from "@/shared/api/area-records";
 
 import type { Ficha, Pagina } from "@/shared/types/api";
 
+export type CoincidenciaGuarderia = {
+  tipo: "beneficiaria" | "hijo" | "responsable";
+  id: string;
+  beneficiariaId: string;
+  nombre: string | null;
+  ninoId: string | null;
+  nombreNino: string | null;
+  nombreBeneficiaria: string | null;
+};
+export type DatosHijoGuarderia = { nombre: string; cui?: string | null; fechaNacimiento: string };
+export type ResponsableDelNino = {
+  id: string;
+  nombre: string;
+  tipoDocumento: "DPI_CUI" | "PASAPORTE" | "OTRO";
+  numeroDocumento: string;
+  relacion: string;
+  telefono: string;
+  version: number;
+};
 export interface GuarderiaChild {
   ninoId: string;
   nombre: string | null;
   inscrito: boolean;
+  tieneBorrador?: boolean;
   puedeInscribir?: boolean;
+  puedeDesvincular?: boolean;
+  cui?: string | null;
+  desvinculacionPendiente?: boolean;
+  edicionPendiente?: (DatosHijoGuarderia & { motivo: string }) | null;
   fechaNac: string | null;
   expedienteId: string;
 }
@@ -25,11 +49,52 @@ const noEncontrado = () =>
     idSolicitud: "no-disponible",
   });
 
+const rutaHijo = (beneficiaria: string, nino: string) =>
+  `/guarderia/beneficiarias/${beneficiaria}/hijos/${nino}`;
+
 export const guarderiaApi = {
-  children: (id: string, page: number, signal?: AbortSignal) =>
-    apiRequest<Pagina<GuarderiaChild>>(
-      `/guarderia/beneficiarias/${id}/hijos?pagina=${page}`,
+  editarHijo: (beneficiaria: string, nino: string, datos: DatosHijoGuarderia & { motivo: string }) =>
+    apiRequest<{ estado: string }>(rutaHijo(beneficiaria, nino) + "/edicion",
+      { method: "POST", body: JSON.stringify(datos) }, areaRequestOptions),
+  resolverEdicion: (beneficiaria: string, nino: string, accion: "aprobar" | "rechazar", motivo: string) =>
+    apiRequest<{ estado: string }>(rutaHijo(beneficiaria, nino) + "/edicion/resolver",
+      { method: "POST", body: JSON.stringify({ accion, motivo }) }, areaRequestOptions),
+  responsablesDelNino: (beneficiaria: string, nino: string, signal?: AbortSignal) =>
+    apiRequest<{ datos: ResponsableDelNino[] }>(rutaHijo(beneficiaria, nino) + "/responsables",
+      { signal }, areaRequestOptions),
+  guardarResponsableDelNino: (beneficiaria: string, nino: string, datos: Omit<ResponsableDelNino, "id">, id?: string) =>
+    apiRequest<{ guardado: boolean }>(rutaHijo(beneficiaria, nino) + "/responsables" + (id ? "/" + id : ""),
+      {
+        method: id ? "PATCH" : "POST",
+        body: JSON.stringify({
+          ...datos, motivo: id ? "Actualización de persona autorizada" : "Alta de persona autorizada",
+          cui: datos.tipoDocumento === "DPI_CUI" ? datos.numeroDocumento : undefined,
+          numeroDocumento: datos.tipoDocumento === "DPI_CUI" ? undefined : datos.numeroDocumento,
+        }),
+      }, areaRequestOptions),
+  eliminarResponsableDelNino: (beneficiaria: string, nino: string, id: string, version: number) =>
+    apiRequest<{ eliminado: boolean }>(rutaHijo(beneficiaria, nino) + "/responsables/" + id + "/eliminar",
+      { method: "POST", body: JSON.stringify({ version, motivo: "Retiro de autorización de Guardería" }) },
+      areaRequestOptions),
+  buscar: (termino: string, pagina: number, signal?: AbortSignal) =>
+    apiRequest<Pagina<CoincidenciaGuarderia>>("/guarderia/buscar",
+      { signal, method: "POST", body: JSON.stringify({ termino, pagina }) }, areaRequestOptions),
+  children: (id: string, page: number, signal?: AbortSignal, ninoId?: string) =>
+    apiRequest<Pagina<GuarderiaChild> & { puedeRegistrarHijo?: boolean; puedeAprobarDesvinculacion?: boolean; admisionConfirmada?: boolean }>(
+      `/guarderia/beneficiarias/${id}/hijos?pagina=${page}${ninoId ? "&ninoId=" + encodeURIComponent(ninoId) : ""}`,
       { signal },
+      areaRequestOptions,
+    ),
+  registrarHijo: (id: string, datos: { nombre: string; cui?: string; fechaNacimiento?: string }) =>
+    apiRequest<{ data: { id: string } }>(
+      `/guarderia/beneficiarias/${id}/hijos`,
+      { method: "POST", body: JSON.stringify(datos) },
+      areaRequestOptions,
+    ),
+  quitarHijo: (id: string, ninoId: string, motivo: string, accion = "solicitar") =>
+    apiRequest<{ estado: string }>(
+      `/guarderia/beneficiarias/${id}/hijos/${ninoId}/desvinculacion`,
+      { method: "POST", body: JSON.stringify({ motivo, accion }) },
       areaRequestOptions,
     ),
   list: async (
@@ -45,7 +110,7 @@ export const guarderiaApi = {
       signal,
     );
     const child = children.datos.find((n) => n.ninoId === childId);
-    if (!child?.inscrito) throw noEncontrado();
+    if (!child || (!child.inscrito && !child.tieneBorrador && !children.puedeRegistrarHijo)) throw noEncontrado();
     const fichas = await records.infantiles(childId, page, signal);
     if (
       fichas.datos.some(

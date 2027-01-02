@@ -6,17 +6,17 @@ export function validarCabeceraGuarderia(
   profesional: string,
 ) {
   const errores: { campo: string; mensaje: string }[] = [];
-  const fecha = new Date(atencion + "-06:00");
+  const fecha = new Date(atencion + "T00:00:00-06:00");
   const fechaValida =
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(atencion) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(atencion) &&
     Number.isFinite(fecha.getTime()) &&
     new Date(fecha.getTime() - 6 * 60 * 60 * 1000)
       .toISOString()
-      .slice(0, 16) === atencion;
+      .slice(0, 10) === atencion;
   if (!fechaValida)
     errores.push({
       campo: "fechaAtencion",
-      mensaje: "Ingresa una fecha y hora de atención válidas.",
+      mensaje: "Ingresa una fecha de atención válida.",
     });
   const numerico = /^\d+$/.test(profesional);
   const id = numerico ? BigInt(profesional) : 0n;

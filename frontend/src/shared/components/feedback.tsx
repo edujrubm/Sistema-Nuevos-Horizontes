@@ -11,7 +11,7 @@ export function ErrorVista({
   return (
     <div role="alert" className="alert error">
       <strong>
-        {e?.estado === 409
+        {e?.codigo === "VERSION_DESACTUALIZADA" || e?.codigo === "VERSION_CONFLICT"
           ? "La información cambió. Recarga la versión vigente antes de guardar."
           : e?.message || "No se pudo completar la operación."}
       </strong>
@@ -20,7 +20,7 @@ export function ErrorVista({
           {x.campo}: {x.mensaje}
         </p>
       ))}
-      {e?.idSolicitud && <small>Solicitud: {e.idSolicitud}</small>}
+      {e?.idSolicitud && e.idSolicitud !== "no-disponible" && <small>Solicitud: {e.idSolicitud}</small>}
       {reintentar && <button onClick={reintentar}>Volver a intentar</button>}
     </div>
   );

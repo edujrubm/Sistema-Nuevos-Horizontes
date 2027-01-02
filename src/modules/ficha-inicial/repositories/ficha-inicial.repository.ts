@@ -417,8 +417,9 @@ export class FichaInicialRepository {
             faltanRespuestas.map((campo) => ({ campo: `salud.${campo}`, mensaje: "Este campo es obligatorio." })),
           );
       }
-      await manager.query(
-        `UPDATE new_horizons.ficha_atencion_foto_demografica foto SET
+      const [demografia] = await manager.query<Array<{ alfabetismo: boolean | null }>>(
+        `WITH actualizada AS (
+         UPDATE new_horizons.ficha_atencion_foto_demografica foto SET
            nombre_atencion=coalesce(b.nombre,foto.nombre_atencion),
            fecha_nacimiento=coalesce(b.fecha_nac,foto.fecha_nacimiento),
            estado_civil_id=coalesce(b.estado_civil_id,foto.estado_civil_id),
@@ -437,9 +438,20 @@ export class FichaInicialRepository {
          FROM new_horizons.expediente e
          JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=e.beneficiaria_id
          LEFT JOIN new_horizons.residencia r ON r.id_residencia=b.residencia_id
-         WHERE foto.ficha_atencion_id=$1::bigint AND e.id_expediente=$2::bigint`,
+         WHERE foto.ficha_atencion_id=$1::bigint AND e.id_expediente=$2::bigint
+         RETURNING foto.alfabetismo
+        ) SELECT alfabetismo FROM actualizada`,
         [id, ficha.expedienteId],
       );
+      if (demografia?.alfabetismo === null) {
+        throw new ErrorPublicoException(
+          400, "SOLICITUD_INCOMPLETA", "Falta una respuesta en Datos y salud.",
+          [{
+            campo: "datos-generales.alfabetismo",
+            mensaje: "Responde «¿Sabe leer y escribir?» y guarda el paso 3, Datos y salud.",
+          }],
+        );
+      }
       ficha.estado = "CONFIRMADA";
       ficha.confirmadaEn = new Date();
       await repository.save(ficha);

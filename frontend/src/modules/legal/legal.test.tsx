@@ -135,7 +135,7 @@ describe("Legal: formularios y rutas propias", () => {
     const router = mount("/beneficiarias/100/legal/nueva");
     await screen.findByLabelText("Fecha de atención");
     fireEvent.change(screen.getByLabelText("Fecha de atención"), {
-      target: { value: "2026-11-12T10:00" },
+      target: { value: "2026-11-12" },
     });
     fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
       target: { value: "1" },
@@ -150,7 +150,7 @@ describe("Legal: formularios y rutas propias", () => {
       expect(create).toHaveBeenCalledWith(
         "100",
         false,
-        expect.objectContaining({ fechaAtencion: "2026-11-12T16:00:00.000Z" }),
+        expect.objectContaining({ fechaAtencion: "2026-11-12T06:00:00.000Z" }),
       ),
     );
     await waitFor(() =>
@@ -411,7 +411,7 @@ describe("Legal: protección de escrituras y estado del editor", () => {
       );
       mount("/beneficiarias/100/legal/nueva");
       fireEvent.change(await screen.findByLabelText("Fecha de atención"), {
-        target: { value: "2026-11-12T10:00" },
+        target: { value: "2026-11-12" },
       });
       fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
         target: { value: "1" },
@@ -472,7 +472,7 @@ describe("Legal: errores de campo y profesional de prueba", () => {
     );
     mount("/beneficiarias/100/legal/nueva");
     fireEvent.change(await screen.findByLabelText("Fecha de atención"), {
-      target: { value: "2026-11-13T10:00" },
+      target: { value: "2026-11-13" },
     });
     fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
       target: { value: "99999" },
@@ -548,7 +548,7 @@ describe("Legal: errores de campo y profesional de prueba", () => {
     });
     mount("/beneficiarias/100/legal/nueva");
     fireEvent.change(await screen.findByLabelText("Fecha de atención"), {
-      target: { value: "2026-11-13T10:00" },
+      target: { value: "2026-11-13" },
     });
     fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
       target: { value: "0067" },

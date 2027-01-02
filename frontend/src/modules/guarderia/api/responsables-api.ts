@@ -5,7 +5,9 @@ export interface ResponsableGuarderia {
   id: string;
   formularioId: string;
   nombre: string;
-  cui: string;
+  cui: string | null;
+  tipoDocumento?: "DPI_CUI" | "PASAPORTE" | "OTRO";
+  numeroDocumento?: string;
   relacion: string;
   telefono: string;
   creadoEn: string;
@@ -13,8 +15,8 @@ export interface ResponsableGuarderia {
 }
 export type DatosResponsable = Pick<
   ResponsableGuarderia,
-  "nombre" | "cui" | "relacion" | "telefono"
->;
+  "nombre" | "relacion" | "telefono" | "tipoDocumento" | "numeroDocumento"
+> & { cui?: string };
 const ruta = (beneficiaria: string, ficha: string) =>
   `/guarderia/beneficiarias/${beneficiaria}/fichas/${ficha}/responsables`;
 export const responsablesApi = {

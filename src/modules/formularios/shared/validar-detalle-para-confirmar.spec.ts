@@ -41,18 +41,16 @@ describe("Campos aprobados para confirmar", () => {
 
   it("exige el detalle jurídico sin imponer campos adicionales", () => {
     const detalle = {
-      demandadoNombreDeclarado: "Registro sintético",
       diagnosticoJuridico: "Ensayo",
+      objetivoLegal: "Ensayo",
       planTratamiento: "Ensayo",
-      referencia: "Ensayo",
-      inicioProcesoDescripcion: "Ensayo",
-      juzgado: "Ensayo",
-      numeroJuicio: "Ensayo",
-      juezOficial: "Ensayo",
       diligenciamiento: "Ensayo",
     };
 
     expect(() => validarDetalleParaConfirmar("LEGAL", detalle)).not.toThrow();
+    expect(() => validarDetalleParaConfirmar("LEGAL", {
+      ...detalle, diligenciamiento: null, acuerdosProximosPasos: "Ensayo",
+    })).not.toThrow();
     expect(() => validarDetalleParaConfirmar("LEGAL", { ...detalle, diligenciamiento: "  " }))
       .toThrow(expect.objectContaining({
         codigo: "DATOS_INVALIDOS",

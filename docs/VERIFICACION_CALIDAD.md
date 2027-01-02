@@ -1859,3 +1859,11 @@ productiva de permisos/almacenamiento pendientes ni se fusiona automáticamente.
 - La inspección estática aún detecta consultas públicas de Hoja Evolutiva a `entrada_evolutiva.formulario_id` y `formulario_area.area_id`, además del endpoint de estados de Albergue que consulta `estado_albergue`. No se cambiaron porque los contratos están pendientes en D-25 y D-26. Los campos capturables retirados de Psicología siguen pendientes de D-28; la identidad histórica, D-33.
 - No se ejecutaron pruebas de integración con PostgreSQL ni se consultó Neon en esta verificación, para mantener las bases sin cambios. La inspección de esquema local de solo lectura y sus equivalencias se registran en `INTEGRACION_MODULOS.md`; no certifica otro ambiente.
 - Alcance: compilación, pruebas unitarias y revisión estática. No acredita autorización dinámica por rol, recorridos HTTP contra PostgreSQL ni disponibilidad institucional.
+
+### Integración de Ficha Inicial, Legal, Trabajo Social y Guardería
+
+- Ficha Inicial identifica la respuesta de alfabetismo pendiente y enlaza con el paso de Datos y salud.
+- Legal y Trabajo Social conservan los borradores propios, validan la admisión confirmada al crear una ficha y usan la autorización vigente para corregir fichas confirmadas.
+- Guardería gestiona hijos, solicitudes de edición y desvinculación, y responsables por niño. La búsqueda por documento se envía en el cuerpo de la solicitud.
+- La verificación local contra main del PR 74 incluyó compilación de API y web, 246 pruebas de backend, 376 de frontend y cinco verificaciones de migraciones. La prueba de descarga PDF falla también en main con el mismo entorno.
+- Las migraciones 067 a 070 se aplicaron en una copia local del respaldo. Una segunda prueba con una ficha previa comprobó el traspaso del responsable a la tabla por niño. La actualización de un entorno compartido requiere revisar su historial antes de ejecutar los archivos pendientes.

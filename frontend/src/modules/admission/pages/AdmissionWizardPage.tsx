@@ -898,6 +898,15 @@ export function AdmissionWizardPage() {
                   {item.mensaje}
                 </span>
               ))}
+              {apiError.errores.some((item) => item.campo === "datos-generales.alfabetismo") && (
+                <button type="button" onClick={() => {
+                  const indice = admissionPages.findIndex((paso) =>
+                    paso.sections.some((seccion) => seccion.key === "datos-generales"),
+                  );
+                  if (indice >= 0) setActiveIndex(indice);
+                  confirmMutation.reset();
+                }}>Ir a Datos y salud</button>
+              )}
               <small>Solicitud: {apiError.idSolicitud}</small>
             </div>
           )}

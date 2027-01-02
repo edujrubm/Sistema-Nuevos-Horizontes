@@ -27,6 +27,7 @@ export function SocialListPage() {
       load={(page, signal) => socialApi.list(beneficiariaId, page, signal)}
       open={(id) => base + "/" + id}
       create={base + "/nueva"}
+      update={puedeGestionarFicha ? (id) => `${base}/${id}#correccion` : undefined}
       canCreate={caps.crearFicha || puedeGestionarFicha}
       discard={caps.editarFicha || puedeGestionarFicha ? socialApi.discard : undefined}
     />

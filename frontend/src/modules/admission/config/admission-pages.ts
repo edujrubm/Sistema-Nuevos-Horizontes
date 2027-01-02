@@ -339,6 +339,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
           {
             name: "alfabetismo",
             label: "¿Sabe leer y escribir?",
+            required: true,
             type: "select",
             options: [
               { value: "true", label: "Sí" },

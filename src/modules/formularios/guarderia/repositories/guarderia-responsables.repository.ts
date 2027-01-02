@@ -61,19 +61,16 @@ export class GuarderiaResponsablesRepository {
                 WHERE n.nino_id=$3::bigint AND n.expediente_id=$4::bigint AND n.activo
               ) AS inscrito
        FROM roles
+       JOIN new_horizons.formulario_area f ON f.id=$5::bigint
        JOIN new_horizons.rol r ON r.id_rol=roles.rol_id AND r.id_area=$2::bigint
        JOIN new_horizons.area ar ON ar.id_area=r.id_area AND ar.nombre_area='Guardería'
        JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=r.id_rol
        JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
        JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
          AND rec.tipo_recursos='responsables_guarderia'
-       WHERE roles.id_area=$2::bigint AND EXISTS (
-         SELECT 1 FROM new_horizons.asignacion_expediente ae
-         WHERE ae.expediente_id=$4::bigint AND ae.area_id=roles.id_area
-           AND ae.empleado_id=roles.id_empleado AND ae.fecha_inicio<=CURRENT_TIMESTAMP
-           AND (ae.fecha_fin IS NULL OR ae.fecha_fin>CURRENT_TIMESTAMP)
-       )`,
-      [usuario?.id_usuario ?? null, ficha.areaId, ficha.ninoId, expediente.id, ficha.id],
+       WHERE roles.id_area=$2::bigint
+         AND (f.estado_codigo=$6 OR f.capturado_por=$1::bigint)`,
+      [usuario?.id_usuario ?? null, ficha.areaId, ficha.ninoId, expediente.id, ficha.id, process.env.FORM_CONFIRMED_STATE_CODE || "CONFIRMADO"],
     );
     const gestionar = permisos?.gestionar === true;
     const consultar = permisos?.consultar === true;
@@ -99,8 +96,19 @@ export class GuarderiaResponsablesRepository {
           skip: (filtro.pagina - 1) * filtro.limite,
           take: filtro.limite,
         });
+      const documentos = gestionar && datos.length
+        ? await manager.query<Array<{ id: string; tipoDocumento: string; numeroDocumento: string }>>(
+            `SELECT responsable_id::text AS id, tipo_documento AS "tipoDocumento",
+                    numero_documento AS "numeroDocumento"
+             FROM new_horizons.guarderia_responsable_documento_alterno
+             WHERE responsable_id=ANY($1::bigint[])`,
+            [datos.map((dato) => dato.id)],
+          )
+        : [];
+      const alternos = new Map(documentos.map(({ id, ...documento }) => [id, documento]));
       return {
-        datos: gestionar ? datos : datos.map(({ nombre, cui, relacion }) => ({ nombre, cui, relacion })),
+        datos: gestionar ? datos.map((dato) => ({ ...dato, ...alternos.get(dato.id) }))
+          : datos.map(({ nombre, cui, relacion }) => ({ nombre, cui, relacion })),
         total,
         pagina: filtro.pagina,
         limite: filtro.limite,
@@ -137,14 +145,25 @@ export class GuarderiaResponsablesRepository {
         : null;
       if (responsableId && !anterior)
         throw new ErrorApi("REGISTRO_NO_ENCONTRADO");
+      const alternativo = input.tipoDocumento === "PASAPORTE" || input.tipoDocumento === "OTRO";
+      const [documentoAnterior] = anterior
+        ? await manager.query<Array<{ tipo: string; numero: string }>>(
+            `SELECT tipo_documento AS tipo, numero_documento AS numero
+             FROM new_horizons.guarderia_responsable_documento_alterno WHERE responsable_id=$1`,
+            [anterior.id],
+          )
+        : [];
       const campos = {
         nombre: input.nombre,
-        cui: input.cui,
+        cui: alternativo ? null : input.cui!,
         relacion: input.relacion,
         telefono: input.telefono,
       };
       if (
         anterior &&
+        (alternativo
+          ? documentoAnterior?.tipo === input.tipoDocumento && documentoAnterior?.numero === input.numeroDocumento
+          : !documentoAnterior) &&
         Object.entries(campos).every(
           ([key, value]) => anterior[key as keyof typeof campos] === value,
         )
@@ -158,16 +177,27 @@ export class GuarderiaResponsablesRepository {
           actualizadoEn: new Date(),
         }),
       );
+      if (alternativo) {
+        await manager.query(
+          `INSERT INTO new_horizons.guarderia_responsable_documento_alterno
+             (responsable_id,tipo_documento,numero_documento) VALUES ($1,$2,$3)
+           ON CONFLICT (responsable_id) DO UPDATE SET tipo_documento=EXCLUDED.tipo_documento,
+             numero_documento=EXCLUDED.numero_documento`,
+          [responsable.id, input.tipoDocumento, input.numeroDocumento],
+        );
+      } else if (documentoAnterior) {
+        await manager.query(
+          "DELETE FROM new_horizons.guarderia_responsable_documento_alterno WHERE responsable_id=$1",
+          [responsable.id],
+        );
+      }
       // El trigger existente versiona la cabecera y audita en esta misma transacción.
       const [actual] = await manager.query<Array<{ version: number }>>(
         "SELECT version FROM new_horizons.formulario_area WHERE id=$1::bigint",
         [id],
       );
       return {
-        responsable: await repo.findOneByOrFail({
-          id: responsable.id,
-          formularioId: id,
-        }),
+        responsable: { ...responsable, tipoDocumento: input.tipoDocumento, numeroDocumento: alternativo ? input.numeroDocumento : undefined },
         version: actual.version,
       };
     }, usuario.id_usuario);

@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -11,6 +12,8 @@ import {
   listAdmissions,
   type AdmissionListItem,
 } from "../api/admission-api";
+import { api as fichasArea } from "@/shared/api/area-records";
+import { ErrorVista, Paginacion } from "@/shared/components/feedback";
 import { ApiError } from "@/shared/api/api-error";
 import { PageHeader } from "@/shared/components/PageHeader";
 
@@ -37,6 +40,15 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
       listAdmissions(status, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.page.nextCursor ?? undefined,
+  });
+  const [paginaAreas, setPaginaAreas] = useState(1);
+  const areas = useQuery({
+    queryKey: ["borradores-area", paginaAreas],
+    queryFn: ({ signal }) => fichasArea.borradoresPropios(paginaAreas, signal),
+    enabled: isDraft,
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const records = query.data?.pages.flatMap((page) => page.data) ?? [];
   const error = query.error instanceof ApiError ? query.error.body : undefined;
@@ -66,7 +78,7 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
   return (
     <section>
       <PageHeader
-        title={isDraft ? "Borradores de ficha inicial" : "Fichas confirmadas"}
+        title={isDraft ? "Borradores" : "Fichas confirmadas"}
         description={
           isDraft
             ? "Continúa las fichas pendientes desde el último dato guardado."
@@ -93,7 +105,7 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
           <small>Solicitud: {error.idSolicitud}</small>
         </div>
       )}
-      {!query.isLoading && records.length === 0 && !error && (
+      {!query.isLoading && records.length === 0 && !error && (!isDraft || (!areas.isLoading && !areas.error && !areas.data?.total)) && (
         <div className="panel empty-state">
           <h2>
             {isDraft
@@ -233,6 +245,32 @@ export function AdmissionListPage({ status }: AdmissionListPageProps) {
             </div>
           )}
         </div>
+      )}
+      {isDraft && (
+        <>
+          <ErrorVista error={areas.error} reintentar={() => void areas.refetch()} />
+          {areas.isLoading && <p role="status">Cargando borradores de área…</p>}
+          {areas.data && areas.data.total > 0 && (
+            <section className="panel table-panel" aria-label="Borradores de Legal y Trabajo Social">
+              <h2>Borradores de Legal y Trabajo Social</h2>
+              <table>
+                <thead><tr><th>Ficha</th><th>Beneficiaria</th><th>Fecha de atención</th><th>Acción</th></tr></thead>
+                <tbody>
+                  {areas.data.datos.map((ficha) => (
+                    <tr key={ficha.id}>
+                      <td>{ficha.tipo === "LEGAL" ? "Legal" : "Trabajo Social"} · #{ficha.id}</td>
+                      <td>{ficha.nombre}</td>
+                      <td>{formatDate(ficha.fechaAtencion)}</td>
+                      <td><Link className="button text"
+                        to={`/beneficiarias/${ficha.beneficiariaId}/${ficha.tipo.toLowerCase()}/${ficha.id}`}>Continuar</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Paginacion {...areas.data} cambiar={setPaginaAreas} />
+            </section>
+          )}
+        </>
       )}
     </section>
   );

@@ -66,10 +66,11 @@ export const socialApi = {
     detalle: Record<string, unknown>,
     fechaAtencion: string,
     profesionalId: string,
+    motivo = "Guardado de borrador",
   ) =>
     records.guardarFicha(id, {
       version,
-      motivo: "Guardado de borrador",
+      motivo,
       detalle,
       fechaAtencion,
       profesionalId,

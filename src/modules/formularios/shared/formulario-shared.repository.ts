@@ -1,6 +1,7 @@
 import { validarConfirmacionGuarderia } from "../guarderia/validation/validar-confirmacion-guarderia";
 import { validarDetalleMedicina, validarDetalleParaConfirmar } from "./validar-detalle-para-confirmar";
 import { ErrorApi } from "../../../common/errors/error-api";
+import { ErrorPublicoException } from "../../../common/errors/error-publico.exception";
 import { ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { DataSource, EntityManager } from "typeorm";
@@ -135,7 +136,6 @@ export class FormularioSharedRepository {
 
   /** Los filtros del cliente pueden acotar el listado, pero nunca añadir expedientes o áreas. */
   private consultaAutorizadaSql(actorParametro: number) {
-    // La edición de Guardería necesita reabrir el borrador propio en el caso referido y asignado.
     const actor = `$${actorParametro}::bigint`;
     const borrador = `$${actorParametro + 1}::text`;
     const confirmado = `$${actorParametro + 2}::text`;
@@ -150,12 +150,21 @@ export class FormularioSharedRepository {
          JOIN new_horizons.recursos rec ON rec.id_recursos=rp.id_recursos
          WHERE (p.tipo_permisos='consultar' AND rec.tipo_recursos='expediente_completo')
            OR (roles.id_area=tf.area_id AND f.estado_codigo=${confirmado}
-             AND p.tipo_permisos='consultar' AND rec.tipo_recursos='fichas_area')
+             AND (p.tipo_permisos='consultar' AND rec.tipo_recursos='fichas_area'
+               OR (f.tipo='GUARDERIA' AND f.capturado_por=${actor}
+                 AND p.tipo_permisos='editar' AND rec.tipo_recursos='fichas_guarderia')))
            OR (expediente.activo AND roles.id_area=tf.area_id
-             AND (f.nino_id IS NULL OR ${CASO_REFERIDO_Y_ASIGNADO_SQL})
+             AND (f.nino_id IS NULL OR (f.tipo='GUARDERIA' AND EXISTS (
+               SELECT 1 FROM new_horizons.nino n
+               WHERE n.nino_id=f.nino_id AND n.expediente_id=f.expediente_id AND n.activo
+             )) OR (f.tipo<>'GUARDERIA' AND ${CASO_REFERIDO_Y_ASIGNADO_SQL}))
              AND (
                (f.estado_codigo=${borrador} AND f.capturado_por=${actor}
-                 AND p.tipo_permisos='gestionar' AND rec.tipo_recursos='fichas_area')
+                 AND p.tipo_permisos='gestionar' AND (
+                   rec.tipo_recursos='fichas_area'
+                   OR (f.tipo='LEGAL' AND rec.tipo_recursos='fichas_legales')
+                   OR (f.tipo='SOCIAL' AND rec.tipo_recursos='fichas_sociales')
+                 ))
                OR (f.tipo='GUARDERIA' AND f.nino_id IS NOT NULL
                  AND f.estado_codigo=${borrador} AND f.capturado_por=${actor}
                  AND p.tipo_permisos='editar' AND rec.tipo_recursos='fichas_guarderia')
@@ -183,7 +192,9 @@ export class FormularioSharedRepository {
   }
 
   listarHistorialGuarderia(ninoId: string, pagina: number, limite: number, actorId: string) {
-    const filtro = "f.nino_id=$1::bigint AND f.tipo=$2 AND f.estado_codigo=$3";
+    // El historial conserva las confirmadas y permite retomar únicamente el borrador propio.
+    const filtro = `f.nino_id=$1::bigint AND f.tipo=$2
+      AND (f.estado_codigo=$3 OR (f.estado_codigo=$5 AND f.capturado_por=$4::bigint))`;
     return this.paginarConsultaAutorizada(filtro, [ninoId, "GUARDERIA", this.estadoConfirmado], pagina, limite, actorId);
   }
 
@@ -202,6 +213,80 @@ export class FormularioSharedRepository {
       );
       return { datos, total: conteo.total, pagina, limite };
     });
+  }
+
+  async listarBorradoresPropios(actorId: string, pagina: number, limite: number) {
+    return this.dataSource.transaction("REPEATABLE READ", async (manager) => {
+      const consulta = `SELECT f.id::text,f.tipo,
+          e.beneficiaria_id::text AS "beneficiariaId",b.nombre,
+          f.fecha_atencion AS "fechaAtencion"
+        FROM new_horizons.formulario_area f
+        JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id AND e.activo
+        JOIN new_horizons.beneficiaria b ON b.id_beneficiaria=e.beneficiaria_id
+        JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo
+        WHERE f.capturado_por=$1::bigint AND f.estado_codigo=$2
+          AND f.tipo IN ('LEGAL','SOCIAL') AND EXISTS (
+            SELECT 1 FROM roles
+            JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+            JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+            JOIN new_horizons.recursos r ON r.id_recursos=rp.id_recursos
+            WHERE roles.id_area=t.area_id AND p.tipo_permisos='gestionar'
+              AND r.tipo_recursos IN ('fichas_area', CASE f.tipo WHEN 'LEGAL' THEN 'fichas_legales' ELSE 'fichas_sociales' END)
+          )`;
+      const roles = ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$1::bigint");
+      const parametros = [actorId, this.estadoBorrador];
+      const [{ total }] = await manager.query(
+        `WITH roles AS (${roles}) SELECT count(*)::int AS total FROM (${consulta}) borradores`, parametros,
+      );
+      const datos = await manager.query(
+        `WITH roles AS (${roles}) ${consulta} ORDER BY f.fecha_atencion DESC,f.id DESC LIMIT $3 OFFSET $4`,
+        [...parametros, limite, (pagina - 1) * limite],
+      );
+      return { datos, total, pagina, limite };
+    });
+  }
+
+  async consultarCorreccion(id: string, actorId: string) {
+    const roles = ROLES_VIGENTES_CASO_SQL.replaceAll(":actorId", "$2::bigint");
+    const [estado] = await this.dataSource.query(
+      `WITH roles AS (${roles}), acceso AS (
+         SELECT p.tipo_permisos AS permiso,r.tipo_recursos AS recurso,f.profesional_id,
+                roles.id_empleado,f.expediente_id,t.area_id
+         FROM new_horizons.formulario_area f
+         JOIN new_horizons.expediente e ON e.id_expediente=f.expediente_id AND e.activo
+         JOIN new_horizons.tipo_formulario t ON t.codigo=f.tipo
+         JOIN roles ON roles.id_area=t.area_id
+         JOIN new_horizons.rol_permisos_por_recurso rp ON rp.id_rol=roles.rol_id
+         JOIN new_horizons.permisos p ON p.id_permisos=rp.id_permisos
+         JOIN new_horizons.recursos r ON r.id_recursos=rp.id_recursos
+         WHERE f.id=$1::bigint AND f.tipo IN ('LEGAL','SOCIAL') AND f.estado_codigo=$3
+       ), capacidades AS (
+         SELECT EXISTS (SELECT 1 FROM acceso a WHERE a.permiso='solicitar_correccion' AND a.recurso='correcciones'
+           AND (a.profesional_id=a.id_empleado OR EXISTS (
+             SELECT 1 FROM new_horizons.asignacion_expediente ae
+             WHERE ae.expediente_id=a.expediente_id AND ae.area_id=a.area_id AND ae.empleado_id=a.id_empleado
+               AND ae.fecha_inicio<=CURRENT_TIMESTAMP AND (ae.fecha_fin IS NULL OR ae.fecha_fin>CURRENT_TIMESTAMP)
+           ))) AS solicitar,
+           EXISTS (SELECT 1 FROM acceso a JOIN new_horizons.coordinacion_usuario c
+             ON c.usuario_id=$2::bigint AND c.area_id=a.area_id AND c.revocado_en IS NULL
+             WHERE a.permiso='aprobar' AND a.recurso='correcciones') AS aprobar
+       )
+       SELECT solicitar AS "puedeSolicitar",
+         EXISTS (SELECT 1 FROM new_horizons.autorizacion_modificacion_ficha x
+           WHERE x.formulario_area_id=$1 AND x.solicitante_usuario_id=$2 AND x.estado='PENDIENTE') AS pendiente,
+         (EXISTS (SELECT 1 FROM acceso WHERE permiso='corregir' AND recurso='registros_area') AND
+           EXISTS (SELECT 1 FROM new_horizons.autorizacion_modificacion_ficha x
+             WHERE x.formulario_area_id=$1 AND x.solicitante_usuario_id=$2 AND x.estado='APROBADA'
+               AND x.vence_en>clock_timestamp())) AS "puedeActualizar",
+         CASE WHEN aprobar THEN coalesce((
+           SELECT jsonb_agg(jsonb_build_object('id',x.id_autorizacion::text,'motivo',x.motivo_solicitud,'solicitante',u.nombre_usuario)
+             ORDER BY x.solicitado_en,x.id_autorizacion)
+           FROM new_horizons.autorizacion_modificacion_ficha x
+           JOIN new_horizons.usuario u ON u.id_usuario=x.solicitante_usuario_id
+           WHERE x.formulario_area_id=$1 AND x.estado='PENDIENTE'), '[]'::jsonb) ELSE '[]'::jsonb END AS solicitudes
+       FROM capacidades`, [id, actorId, this.estadoConfirmado],
+    );
+    return estado;
   }
 
   async obtenerAutorizado(id: string, actorId: string) {
@@ -280,6 +365,20 @@ export class FormularioSharedRepository {
       );
       if (!caso) return { estado: "SIN_EXPEDIENTE" as const };
       await this.exigirGestionEnArea(manager, actorId, caso.areaId, caso.area, false, "crear");
+      if (tipo === "GUARDERIA" || tipo === "LEGAL" || tipo === "SOCIAL") {
+        const [inicial] = await manager.query(
+          `SELECT 1 FROM new_horizons.ficha_atencion
+           WHERE expediente_id=$1::bigint AND tipo='INICIAL' AND estado='CONFIRMADA' FOR SHARE`,
+          [caso.id],
+        );
+        if (!inicial) {
+          const mensaje = "Confirma primero la ficha inicial del expediente para guardar este borrador.";
+          if (tipo === "GUARDERIA") throw new ErrorApi("DATOS_INVALIDOS", [
+            { campo: "ninoId", mensaje },
+          ]);
+          throw new ErrorApi("FICHA_INICIAL_NO_CONFIRMADA");
+        }
+      }
       if (entrada.profesionalId !== caso.empleadoId)
         return { estado: "PROFESIONAL_NO_ENCONTRADO" as const };
       if (!(await this.estadoExiste(manager, this.estadoBorrador)))
@@ -477,7 +576,7 @@ export class FormularioSharedRepository {
       const detalle = Object.fromEntries(
         Object.entries(actual?.detalle ?? {}).map(([campo, valor]) => [aCamelCase(campo), valor]),
       );
-      if (cabecera.tipo === "GUARDERIA") await validarConfirmacionGuarderia(manager, id, actorId, detalle);
+      if (cabecera.tipo === "GUARDERIA") await validarConfirmacionGuarderia(manager, id);
       else if (cabecera.tipo === "LEGAL" || cabecera.tipo === "SOCIAL") validarDetalleParaConfirmar(cabecera.tipo, detalle);
       else if (cabecera.tipo === "MEDICINA_NINEZ" || cabecera.tipo === "MEDICINA_ADOLESCENTE" || cabecera.tipo === "MEDICINA_MUJER") {
         const [caso] = await manager.query(

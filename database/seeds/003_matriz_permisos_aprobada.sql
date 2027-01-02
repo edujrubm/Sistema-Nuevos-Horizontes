@@ -149,6 +149,12 @@ INSERT INTO seed_capacidad VALUES
   ('coordinador_guarderia','revocar','correcciones'),
   ('coordinador_guarderia','consultar','reportes_area'),
   ('trabajador_guarderia','consultar','perfil_compartido'),
+  ('trabajador_guarderia','crear','ficha_inicial'),
+  ('trabajador_guarderia','crear','fichas_guarderia'),
+  ('trabajador_guarderia','editar','fichas_guarderia'),
+  ('trabajador_guarderia','confirmar','fichas_guarderia'),
+  ('trabajador_guarderia','inscribir','datos_infantiles'),
+  ('trabajador_guarderia','gestionar','responsables_guarderia'),
   ('trabajador_guarderia','consultar','responsables_guarderia'),
   ('trabajador_guarderia','consultar','cui_responsables');
 

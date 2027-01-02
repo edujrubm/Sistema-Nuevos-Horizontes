@@ -17,6 +17,7 @@ export function RecordList({
   queryKey,
   load,
   open,
+  update,
   create,
   canCreate,
   discard,
@@ -32,6 +33,7 @@ export function RecordList({
     Pagina<Ficha> & { child?: { nombre: string | null; puedeInscribir?: boolean } }
   >;
   open: (id: string) => string;
+  update?: (id: string) => string;
   create: string;
   canCreate: boolean;
   discard?: (id: string, version: number, reason: string) => Promise<unknown>;
@@ -100,6 +102,7 @@ export function RecordList({
         }
         onCreate={() => navigate(create)}
         onOpen={(form) => navigate(open(form.id))}
+        onUpdate={update ? (form) => navigate(update(form.id)) : undefined}
         onRetry={() => {
           void query.refetch();
         }}
